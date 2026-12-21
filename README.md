@@ -1,0 +1,40 @@
+# Bookworm
+
+Bookworm turns public Lichess studies into opening practice. Play your side of the line and revisit the moves that haven’t stuck yet.
+
+Paste a study link, choose a chapter and a color, then play your repertoire on the board. Bookworm plays the other side and schedules your next reviews. Your progress is saved in this browser.
+
+## MVP
+
+- Multiple public Lichess studies, imported by URL or ID
+- Study sync that merges old and new move trees without losing card IDs
+- All chapters and PGN variations
+- White or Black training with an interactive board
+- Guided first encounters, followed by unaided recall
+- Automatic opponent moves and multiple accepted repertoire moves
+- Spaced repetition per study, chapter, color and repertoire move
+- Browser-local study data, preferences and progress
+- No account, backend or tracking
+
+A new move is first shown with an arrow, then returns for unaided recall after 10 minutes. A mistake ends the current line after its correction and makes that position immediately available again. A correct unaided answer schedules a card for the next day; subsequent intervals double. Due reviews are selected by date; new cards are introduced while learning cards wait. When no new cards remain, learning starts automatically by the nearest due date.
+
+## Development
+
+Requires Node 24+.
+
+```sh
+npm install
+npm run dev
+```
+
+Checks:
+
+```sh
+npm run format:check
+npm run types:check
+npm run lint:check
+npm test
+npm run build
+```
+
+The production build is a static site in `dist`. Only public, non-unlisted Lichess studies are available without authentication. Standard chess is supported.

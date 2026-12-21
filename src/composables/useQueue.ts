@@ -1,0 +1,51 @@
+import { computed, onUnmounted, ref } from "vue";
+import type { ComputedRef, Ref } from "vue";
+
+import { getQueueStats, pickNextCard } from "../lib/queue";
+import { chapterCards } from "../lib/repertoire";
+import { nextDue } from "../lib/scheduler";
+import type { BoardColor, CardProgress, Chapter, TrainingCard } from "../lib/types";
+
+export function useQueue({
+	currentChapter,
+	selectedColor,
+	progressFor,
+}: {
+	currentChapter: ComputedRef<Chapter | undefined>;
+	selectedColor: Ref<BoardColor>;
+	progressFor: (card: TrainingCard) => CardProgress | undefined;
+}) {
+	const now = ref(new Date());
+	const clock = window.setInterval(() => (now.value = new Date()), 60_000);
+	onUnmounted(() => window.clearInterval(clock));
+
+	const cards = computed(() =>
+		currentChapter.value
+			? chapterCards({ chapter: currentChapter.value, color: selectedColor.value })
+			: []
+	);
+	const stats = computed(() =>
+		getQueueStats({ cards: cards.value, progressFor, now: now.value })
+	);
+	const upcomingReviewText = computed(() => {
+		const progress = cards.value.flatMap((card) => {
+			const value = progressFor(card);
+			return value ? [value] : [];
+		});
+		const upcoming = nextDue({ cards: progress, now: now.value });
+		if (!upcoming) return "";
+
+		return new Intl.DateTimeFormat(undefined, {
+			day: "numeric",
+			month: "short",
+			hour: "numeric",
+			minute: "2-digit",
+		}).format(upcoming);
+	});
+
+	function nextCard({ force }: { force: boolean }) {
+		return pickNextCard({ cards: cards.value, progressFor, force, now: now.value });
+	}
+
+	return { cards, stats, upcomingReviewText, nextCard };
+}

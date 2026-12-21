@@ -1,0 +1,73 @@
+export type BoardColor = "white" | "black";
+
+export type SessionStatus =
+	| "learn"
+	| "ready"
+	| "wrong"
+	| "correct"
+	| "opponent"
+	| "complete"
+	| "caughtUp"
+	| "empty";
+
+export type RepertoireMove = {
+	id: string;
+	san: string;
+	from: string;
+	to: string;
+	promotion?: string;
+	fen: string;
+	comment?: string;
+	children: RepertoireMove[];
+};
+
+export type Chapter = {
+	id: string;
+	title: string;
+	fen: string;
+	moves: RepertoireMove[];
+};
+
+export type Study = {
+	id: string;
+	url: string;
+	title: string;
+	importedAt: string;
+	chapters: Chapter[];
+};
+
+export type TrainingCard = {
+	position: TrainingPosition;
+	move: RepertoireMove;
+};
+
+export type TrainingPosition = {
+	id: string;
+	fen: string;
+	moves: RepertoireMove[];
+	path: RepertoireMove[];
+	branchLevel: number;
+};
+
+export type ReviewResult = "guided" | "recalled" | "failed";
+
+export type CardProgress = {
+	due: string;
+	interval: number;
+	reviews: number;
+	lapses: number;
+	lastReviewed?: string;
+};
+
+export type Preferences = {
+	chapterId?: string;
+	color: BoardColor;
+};
+
+export type PersistedState = {
+	version: 3;
+	studies: Study[];
+	activeStudyId?: string;
+	progress: Record<string, CardProgress>;
+	preferences: Preferences;
+};

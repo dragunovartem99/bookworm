@@ -1,0 +1,89 @@
+import { positionAfterMove } from "../lib/repertoire";
+import { resolveTrainingMove } from "../lib/training-move";
+import type { RepertoireMove, ReviewResult, TrainingPosition } from "../lib/types";
+import type { TrainingSession } from "./useTrainingSession";
+
+type MoveTools = {
+	session: TrainingSession;
+	reviewMove: (review: { move: RepertoireMove; result: ReviewResult }) => void;
+	isMoveNew: (move: RepertoireMove) => boolean;
+	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
+	runOpponent: (token: number) => Promise<void>;
+	getToken: () => number;
+};
+
+function registerMistake({ move, session, reviewMove }: MoveTools & { move?: RepertoireMove }) {
+	if (!move || session.hadMistake.value) return;
+
+	session.hadMistake.value = true;
+	reviewMove({ move, result: "failed" });
+	session.sessionReviews.value += 1;
+}
+
+function advancePosition({
+	position,
+	move,
+	session,
+}: MoveTools & { position: TrainingPosition; move: RepertoireMove }) {
+	session.visitedFens.add(position.fen);
+	session.currentPosition.value = positionAfterMove({ position, move });
+	session.displayFen.value = session.currentPosition.value.fen;
+	session.lastMove.value = move;
+}
+
+function playTrainingMove({ from, to, ...tools }: { from: string; to: string } & MoveTools) {
+	const { session } = tools;
+	const position = session.currentPosition.value;
+	const playable = ["learn", "ready", "wrong"].includes(session.status.value);
+	if (!position || !playable) return;
+
+	const result = resolveTrainingMove({
+		...tools,
+		position,
+		from,
+		to,
+		hadMistake: session.hadMistake.value,
+	});
+
+	if (result.kind === "mistake") {
+		registerMistake({ ...tools, move: result.target });
+		session.status.value = "wrong";
+		session.statusMessage.value = `Try ${result.target?.san} instead`;
+		session.resetKey.value += 1;
+		return;
+	}
+
+	if (result.kind === "continue") {
+		tools.reviewMove({ move: result.move, result: result.review });
+		session.sessionReviews.value += 1;
+	}
+
+	advancePosition({ ...tools, position, move: result.move });
+
+	if (result.kind === "retry") {
+		session.status.value = "complete";
+		session.statusMessage.value = "Review the missed position next";
+		return;
+	}
+
+	session.status.value = "correct";
+	void tools.runOpponent(tools.getToken());
+}
+
+function revealTrainingMove(tools: MoveTools) {
+	const { session } = tools;
+	const position = session.currentPosition.value;
+	if (!position) return;
+
+	const target = tools.eligibleMoves(position)[0];
+	registerMistake({ ...tools, move: target });
+	session.status.value = "wrong";
+	session.statusMessage.value = `Play ${target?.san}`;
+}
+
+export function useTrainingMoves(tools: MoveTools) {
+	return {
+		playMove: (move: { from: string; to: string }) => playTrainingMove({ ...move, ...tools }),
+		revealMove: () => revealTrainingMove(tools),
+	};
+}

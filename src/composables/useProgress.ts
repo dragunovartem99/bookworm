@@ -1,0 +1,69 @@
+import type { ComputedRef, Ref } from "vue";
+
+import { eligibleReplies, recentReply } from "../lib/replies";
+import { cardKey, reviewCard } from "../lib/scheduler";
+import type {
+	BoardColor,
+	Chapter,
+	PersistedState,
+	RepertoireMove,
+	Study,
+	TrainingCard,
+	TrainingPosition,
+	ReviewResult,
+} from "../lib/types";
+
+export function useProgress({
+	state,
+	study,
+	currentChapter,
+	selectedColor,
+}: {
+	state: Ref<PersistedState>;
+	study: ComputedRef<Study | null>;
+	currentChapter: ComputedRef<Chapter | undefined>;
+	selectedColor: Ref<BoardColor>;
+}) {
+	function keyFor(move: RepertoireMove) {
+		return cardKey({
+			studyId: study.value?.id ?? "",
+			chapterId: currentChapter.value?.id ?? "",
+			color: selectedColor.value,
+			moveId: move.id,
+		});
+	}
+
+	function progressForMove(move: RepertoireMove) {
+		return state.value.progress[keyFor(move)];
+	}
+
+	function progressFor(card: TrainingCard) {
+		return progressForMove(card.move);
+	}
+
+	function isMoveNew(move: RepertoireMove) {
+		return !state.value.progress[keyFor(move)];
+	}
+
+	function hasUnseenMoves(position: TrainingPosition) {
+		return position.moves.some(isMoveNew);
+	}
+
+	function reviewMove({ move, result }: { move: RepertoireMove; result: ReviewResult }) {
+		const key = keyFor(move);
+		state.value.progress = {
+			...state.value.progress,
+			[key]: reviewCard({ progress: state.value.progress[key], result }),
+		};
+	}
+
+	function eligibleMoves(position: TrainingPosition) {
+		return eligibleReplies({ position, isMoveNew, progressForMove });
+	}
+
+	function recentMove(position: TrainingPosition) {
+		return recentReply({ position, progressForMove });
+	}
+
+	return { progressFor, isMoveNew, hasUnseenMoves, eligibleMoves, recentMove, reviewMove };
+}

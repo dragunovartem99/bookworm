@@ -1,0 +1,51 @@
+{
+	"name": "bookworm",
+	"private": true,
+	"description": "A local-first opening trainer that turns Lichess studies into spaced repetition",
+	"homepage": "https://dragunovartem99.github.io/bookworm",
+	"author": {
+		"name": "Artem Dragunov",
+		"email": "dragunovartem99@gmail.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/dragunovartem99/bookworm.git"
+	},
+	"type": "module",
+	"scripts": {
+		"build": "vue-tsc --noEmit && vite build",
+		"dev": "vite",
+		"format": "oxfmt --write",
+		"format:check": "oxfmt --check",
+		"lint": "oxlint --fix",
+		"lint:check": "oxlint",
+		"prepare": "husky",
+		"preview": "vite preview",
+		"test": "vitest run",
+		"test:coverage": "vitest run --coverage",
+		"types:check": "vue-tsc --noEmit"
+	},
+	"dependencies": {
+		"chess.js": "^1.4.0",
+		"chessground": "^9.2.1",
+		"chessops": "^0.15.2",
+		"vue": "^3.5.48"
+	},
+	"devDependencies": {
+		"@dragunovartem99/oxfmt-config": "^2.2.0",
+		"@dragunovartem99/oxlint-config": "^3.1.0",
+		"@types/node": "^26.6.5",
+		"@vitejs/plugin-vue": "^6.1.2",
+		"@vitest/coverage-v8": "^5.0.4",
+		"husky": "^9.1.7",
+		"oxfmt": "^0.80.0",
+		"oxlint": "^1.85.0",
+		"typescript": "~6.0.3",
+		"vite": "^8.3.4",
+		"vitest": "^5.0.4",
+		"vue-tsc": "^3.2.5"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

@@ -2,6 +2,7 @@ import { computed, ref, watch } from "vue";
 
 import { loadState, saveState } from "../lib/storage";
 import type { BoardColor } from "../lib/types";
+import { useLichessAuth } from "./useLichessAuth";
 import { useStudyImport } from "./useStudyImport";
 import { useStudySync } from "./useStudySync";
 
@@ -13,6 +14,10 @@ export function useStudy() {
 		() => studies.value.find((item) => item.id === activeStudyId.value) ?? studies.value[0]
 	);
 	const studyUrl = ref("");
+	const showImport = ref(false);
+	const error = ref("");
+	const { lichessAccessToken, isConnectingLichess, connectLichess, disconnectLichess } =
+		useLichessAuth({ studyUrl, showImport, error });
 	const selectedChapterId = ref(
 		state.value.preferences.chapterId ?? study.value?.chapters[0]?.id ?? ""
 	);
@@ -21,8 +26,6 @@ export function useStudy() {
 		const chapters = study.value?.chapters ?? [];
 		return chapters.find((chapter) => chapter.id === selectedChapterId.value) ?? chapters[0];
 	});
-	const showImport = ref(false);
-	const error = ref("");
 	const { isImporting, importStudy } = useStudyImport({
 		state,
 		studies,
@@ -30,6 +33,7 @@ export function useStudy() {
 		selectedChapterId,
 		selectedColor,
 		studyUrl,
+		lichessAccessToken,
 		showImport,
 		error,
 	});
@@ -38,6 +42,7 @@ export function useStudy() {
 		studies,
 		study,
 		selectedChapterId,
+		lichessAccessToken,
 		error,
 	});
 
@@ -81,6 +86,8 @@ export function useStudy() {
 		study,
 		activeStudyId,
 		studyUrl,
+		lichessAccessToken,
+		isConnectingLichess,
 		currentChapter,
 		selectedChapterId,
 		selectedColor,
@@ -90,6 +97,8 @@ export function useStudy() {
 		error,
 		importStudy,
 		syncStudy,
+		connectLichess,
+		disconnectLichess,
 		switchStudy,
 		removeStudy,
 	};

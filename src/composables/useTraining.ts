@@ -12,7 +12,6 @@ import type {
 } from "../lib/types";
 import { useCardSelection } from "./useCardSelection";
 import { useOpponent } from "./useOpponent";
-import { usePositionPresenter } from "./usePositionPresenter";
 import { useTrainingMoves } from "./useTrainingMoves";
 import { useTrainingPersistence } from "./useTrainingPersistence";
 import { useTrainingSession } from "./useTrainingSession";
@@ -26,7 +25,6 @@ type TrainingOptions = {
 	isMoveNew: (move: RepertoireMove) => boolean;
 	hasUnseenMoves: (position: TrainingPosition) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
-	recentMove: (position: TrainingPosition) => RepertoireMove | undefined;
 	nextCard: (options: { force: boolean }) => TrainingCard | undefined;
 };
 
@@ -39,7 +37,6 @@ export function useTraining({
 	isMoveNew,
 	hasUnseenMoves,
 	eligibleMoves,
-	recentMove,
 	nextCard,
 }: TrainingOptions) {
 	const session = useTrainingSession();
@@ -48,16 +45,12 @@ export function useTraining({
 	const invalidate = () => (advanceToken.value += 1);
 	const choose = (force: boolean) => nextCard({ force });
 	const context = { study, currentChapter, selectedColor };
-	const { presentPosition } = usePositionPresenter({ ...context, session, getToken });
 	const { chooseNextCard, restorePosition } = useCardSelection({
 		session,
 		cards,
 		nextCard: choose,
 		hasUnseenMoves,
 		isMoveNew,
-		eligibleMoves,
-		recentMove,
-		presentPosition,
 	});
 	const { runOpponent } = useOpponent({
 		session,
@@ -65,8 +58,6 @@ export function useTraining({
 		getToken,
 		hasUnseenMoves,
 		isMoveNew,
-		eligibleMoves,
-		recentMove,
 	});
 	const { playMove, revealMove } = useTrainingMoves({
 		session,

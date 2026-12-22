@@ -39,6 +39,7 @@ export type Study = {
 export type TrainingCard = {
 	position: TrainingPosition;
 	move: RepertoireMove;
+	order: number;
 };
 
 export type TrainingPosition = {
@@ -47,6 +48,11 @@ export type TrainingPosition = {
 	moves: RepertoireMove[];
 	path: RepertoireMove[];
 	branchLevel: number;
+};
+
+export type HintArrow = {
+	move: RepertoireMove;
+	status: "new" | "review" | "learned";
 };
 
 export type ReviewResult = "guided" | "recalled" | "failed";

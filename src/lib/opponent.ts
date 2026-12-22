@@ -17,20 +17,22 @@ export async function advanceOpponent({
 	active: () => boolean;
 	onPosition: (position: TrainingPosition) => void;
 }): Promise<"ready" | "complete" | "interrupted"> {
-	if (!active()) return "interrupted";
-	if (position.moves.length === 0) return "complete";
-
 	const turn = color === "white" ? "w" : "b";
-	if (turnFromFen(position.fen) === turn) return "ready";
+	let current = position;
 
-	await wait(380);
-	if (!active()) return "interrupted";
+	while (active()) {
+		if (current.moves.length === 0) return "complete";
+		if (turnFromFen(current.fen) === turn) return "ready";
 
-	const move = position.moves[0];
-	if (!move) return "complete";
+		await wait(380);
+		if (!active()) return "interrupted";
 
-	const next = positionAfterMove({ position, move });
-	onPosition(next);
+		const move = current.moves[0];
+		if (!move) return "complete";
 
-	return advanceOpponent({ position: next, color, active, onPosition });
+		current = positionAfterMove({ position: current, move });
+		onPosition(current);
+	}
+
+	return "interrupted";
 }

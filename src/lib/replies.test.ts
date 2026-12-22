@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { eligibleReplies, recentReply } from "./replies";
+import { eligibleReplies, needsReplyReview } from "./replies";
 import type { RepertoireMove, TrainingPosition } from "./types";
 
 const makeMove = (san: string): RepertoireMove => ({
@@ -40,36 +40,38 @@ describe("eligibleReplies", () => {
 			progressForMove: () => undefined,
 		});
 
-		expect(replies.map((item) => item.san)).toEqual(["Qxf7+"]);
+		expect(replies.map((item) => item.san)).toEqual(["Qxf7+", "Qh7+"]);
 	});
 
-	it("keeps a learning reply eligible while other replies are new", () => {
+	it("accepts an already seen learning reply while prioritizing the new one", () => {
 		const replies = eligibleReplies({
 			position,
 			isMoveNew: (item) => item.san === "Qh7+",
 			progressForMove: learningReplyProgress,
 		});
 
-		expect(replies.map((item) => item.san)).toEqual(["Qxf7+", "Qh7+"]);
+		expect(replies.map((item) => item.san)).toEqual(["Qh7+", "Qxf7+"]);
 	});
 
-	it("selects the least recently reviewed reply", () => {
+	it("accepts every reply in memory mode and reveals the least recently reviewed first", () => {
 		const replies = eligibleReplies({ position, isMoveNew: () => false, progressForMove });
 
-		expect(replies.map((item) => item.san)).toEqual(["Qh7+"]);
-		expect(recentReply({ position, progressForMove })?.san).toBe("Qh7+");
+		expect(replies.map((item) => item.san)).toEqual(["Qh7+", "Qxf7+"]);
 	});
 
-	it("uses an alternative when mainline is not due", () => {
-		const replies = eligibleReplies({
-			position,
-			isMoveNew: () => false,
-			progressForMove: (item) =>
-				item.san === "Qxf7+"
-					? progress("2999-01-01", "2026-01-01")
-					: progress("2026-01-01", "2026-01-02"),
-		});
+	it("marks every learning reply for review even before its timer", () => {
+		const move = position.moves[0]!;
 
-		expect(replies.map((item) => item.san)).toEqual(["Qh7+"]);
+		expect(
+			needsReplyReview({
+				move,
+				progressForMove: () => ({
+					due: "2999-01-01",
+					interval: 0,
+					reviews: 1,
+					lapses: 0,
+				}),
+			})
+		).toBe(true);
 	});
 });

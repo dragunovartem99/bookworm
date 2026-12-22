@@ -53,7 +53,7 @@ export function pickNextCard({
 
 	return pool.toSorted((a, b) => {
 		if (!a.progress && !b.progress) {
-			return a.card.position.path.length - b.card.position.path.length;
+			return a.card.order - b.card.order;
 		}
 
 		if (!a.progress) return 1;
@@ -61,6 +61,6 @@ export function pickNextCard({
 
 		const aDate = force ? (a.progress.lastReviewed ?? "") : a.progress.due;
 		const bDate = force ? (b.progress.lastReviewed ?? "") : b.progress.due;
-		return aDate.localeCompare(bDate);
+		return aDate.localeCompare(bDate) || a.card.order - b.card.order;
 	})[0]?.card;
 }

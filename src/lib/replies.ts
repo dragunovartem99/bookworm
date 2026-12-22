@@ -1,6 +1,18 @@
+import { isDue } from "./scheduler";
 import type { CardProgress, RepertoireMove, TrainingPosition } from "./types";
 
 type ProgressForMove = (move: RepertoireMove) => CardProgress | undefined;
+
+export function needsReplyReview({
+	move,
+	progressForMove,
+}: {
+	move: RepertoireMove;
+	progressForMove: ProgressForMove;
+}): boolean {
+	const progress = progressForMove(move);
+	return progress?.interval === 0 || isDue({ progress });
+}
 
 export function eligibleReplies({
 	position,
@@ -11,30 +23,14 @@ export function eligibleReplies({
 	isMoveNew: (move: RepertoireMove) => boolean;
 	progressForMove: ProgressForMove;
 }): RepertoireMove[] {
-	const newMoves = position.moves.filter(isMoveNew);
-	if (newMoves.length > 0) {
-		return position.moves.filter(
-			(move) => isMoveNew(move) || progressForMove(move)?.interval === 0
-		);
+	function priority(move: RepertoireMove): number {
+		if (isMoveNew(move)) return 0;
+		return needsReplyReview({ move, progressForMove }) ? 1 : 2;
 	}
 
-	return position.moves
-		.toSorted((a, b) =>
+	return position.moves.toSorted(
+		(a, b) =>
+			priority(a) - priority(b) ||
 			(progressForMove(a)?.due ?? "").localeCompare(progressForMove(b)?.due ?? "")
-		)
-		.slice(0, 1);
-}
-
-export function recentReply({
-	position,
-	progressForMove,
-}: {
-	position: TrainingPosition;
-	progressForMove: ProgressForMove;
-}): RepertoireMove | undefined {
-	return position.moves.toSorted((a, b) =>
-		(progressForMove(b)?.lastReviewed ?? "").localeCompare(
-			progressForMove(a)?.lastReviewed ?? ""
-		)
-	)[0];
+	);
 }

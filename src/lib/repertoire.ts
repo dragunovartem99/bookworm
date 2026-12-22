@@ -79,9 +79,22 @@ export function chapterCards({
 	chapter: Chapter;
 	color: BoardColor;
 }): TrainingCard[] {
-	return chapterPositions({ chapter, color }).flatMap((position) =>
-		position.moves.map((move) => ({ position, move }))
-	);
+	const cards: TrainingCard[] = [];
+	const turn = color === "white" ? "w" : "b";
+
+	function visit(position: TrainingPosition) {
+		for (const move of position.moves) {
+			if (turnFromFen(position.fen) === turn) {
+				cards.push({ position, move, order: cards.length });
+			}
+
+			visit(positionAfterMove({ position, move }));
+		}
+	}
+
+	visit(startPosition(chapter));
+
+	return cards;
 }
 
 export function positionAfterMove({

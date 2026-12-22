@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref } from "vue";
 
-import { eligibleReplies, recentReply } from "../lib/replies";
+import { eligibleReplies, needsReplyReview } from "../lib/replies";
 import { cardKey, reviewCard } from "../lib/scheduler";
 import type {
 	BoardColor,
@@ -61,9 +61,9 @@ export function useProgress({
 		return eligibleReplies({ position, isMoveNew, progressForMove });
 	}
 
-	function recentMove(position: TrainingPosition) {
-		return recentReply({ position, progressForMove });
+	function needsReview(move: RepertoireMove) {
+		return needsReplyReview({ move, progressForMove });
 	}
 
-	return { progressFor, isMoveNew, hasUnseenMoves, eligibleMoves, recentMove, reviewMove };
+	return { progressFor, isMoveNew, needsReview, hasUnseenMoves, eligibleMoves, reviewMove };
 }

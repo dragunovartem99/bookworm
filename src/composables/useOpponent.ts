@@ -11,16 +11,12 @@ export function useOpponent({
 	getToken,
 	hasUnseenMoves,
 	isMoveNew,
-	eligibleMoves,
-	recentMove,
 }: {
 	session: TrainingSession;
 	selectedColor: Ref<BoardColor>;
 	getToken: () => number;
 	hasUnseenMoves: (position: TrainingPosition) => boolean;
 	isMoveNew: (move: RepertoireMove) => boolean;
-	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
-	recentMove: (position: TrainingPosition) => RepertoireMove | undefined;
 }) {
 	async function runOpponent(token: number) {
 		const position = session.currentPosition.value;
@@ -34,8 +30,6 @@ export function useOpponent({
 			active: () => token === getToken(),
 			onPosition: (next) => {
 				session.currentPosition.value = next;
-				session.displayFen.value = next.fen;
-				session.lastMove.value = next.path.at(-1) ?? null;
 			},
 		});
 
@@ -49,10 +43,7 @@ export function useOpponent({
 			current && result === "ready"
 				? positionPrompt({
 						position: current,
-						newCount: current.moves.filter((move) => isMoveNew(move)).length,
-						repeated: session.visitedFens.has(current.fen),
-						lastPlayed: recentMove(current),
-						target: eligibleMoves(current)[0],
+						newMoves: current.moves.filter((move) => isMoveNew(move)),
 					})
 				: "You’ve reached the end of this line";
 		session.hadMistake.value = false;

@@ -16,7 +16,7 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 - Browser-local study data, preferences and progress
 - No account, backend or tracking
 
-A new move is first shown with an arrow, then returns for unaided recall after 10 minutes. A mistake ends the current line after its correction and makes that position immediately available again. A correct unaided answer schedules a card for the next day; subsequent intervals double. Due reviews are selected by date; new cards are introduced while learning cards wait. When no new cards remain, learning starts automatically by the nearest due date.
+A new move is first shown with an arrow, then returns for unaided recall after 10 minutes. New lines follow the study tree in a stable depth-first order: the main line first, then its variations in PGN order. While a position has new replies, only those replies are automatically hinted, but every repertoire reply is accepted. Review positions have no automatic arrows. At a fork, Show branches uses blue for new, gold for every reply that needs review and gray for replies that can wait. Linear reviews have no extra move hints. Reviews rotate by the oldest due date, so replaying one variation sends it to the back of the queue. A mistake ends the current line after its correction and makes that position immediately available again. A correct unaided answer schedules a card for the next day; subsequent intervals double. Due reviews are selected by date; new cards are introduced while learning cards wait. When no new cards remain, learning starts automatically by the nearest due date.
 
 ## Development
 

@@ -11,27 +11,15 @@ export function useCardSelection({
 	nextCard,
 	hasUnseenMoves,
 	isMoveNew,
-	eligibleMoves,
-	recentMove,
-	presentPosition,
 }: {
 	session: TrainingSession;
 	cards: ComputedRef<TrainingCard[]>;
 	nextCard: (force: boolean) => TrainingCard | undefined;
 	hasUnseenMoves: (position: TrainingPosition) => boolean;
 	isMoveNew: (move: RepertoireMove) => boolean;
-	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
-	recentMove: (position: TrainingPosition) => RepertoireMove | undefined;
-	presentPosition: (presentation: {
-		position: TrainingPosition;
-		isNew: boolean;
-		message: string;
-	}) => Promise<void>;
 }) {
 	function showPosition(position: TrainingPosition) {
 		session.currentPosition.value = position;
-		session.displayFen.value = position.fen;
-		session.lastMove.value = position.path.at(-1) ?? null;
 	}
 
 	function restorePosition({
@@ -53,22 +41,14 @@ export function useCardSelection({
 	function setPosition(card: TrainingCard) {
 		const position = card.position;
 		const isNew = hasUnseenMoves(position);
-		const repeated = session.visitedFens.has(position.fen);
-		const newCount = position.moves.filter((move) => isMoveNew(move)).length;
-		const message = positionPrompt({
-			position,
-			newCount,
-			repeated,
-			lastPlayed: recentMove(position),
-			target: eligibleMoves(position)[0],
-		});
+		const newMoves = position.moves.filter((move) => isMoveNew(move));
+		const message = positionPrompt({ position, newMoves });
 
 		session.visitedFens.add(position.fen);
 		showPosition(position);
 		session.hadMistake.value = false;
 		session.status.value = isNew ? "learn" : "ready";
 		session.statusMessage.value = message;
-		void presentPosition({ position, isNew, message });
 	}
 
 	function chooseNextCard(force = false) {
@@ -80,8 +60,6 @@ export function useCardSelection({
 		}
 
 		session.currentPosition.value = null;
-		session.displayFen.value = null;
-		session.lastMove.value = null;
 		session.status.value = cards.value.length === 0 ? "empty" : "caughtUp";
 		session.statusMessage.value =
 			cards.value.length === 0

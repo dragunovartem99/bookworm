@@ -2,10 +2,11 @@
 import { Chessground } from "chessground";
 import type { Api } from "chessground/api";
 import type { Config } from "chessground/config";
+import type { DrawBrushes, DrawShape } from "chessground/draw";
 import type { Key } from "chessground/types";
 import { onMounted, ref, watch } from "vue";
 
-import type { BoardColor, RepertoireMove } from "../lib/types";
+import type { BoardColor, HintArrow, RepertoireMove } from "../lib/types";
 
 const props = defineProps<{
 	fen: string;
@@ -13,7 +14,7 @@ const props = defineProps<{
 	dests: Map<string, string[]>;
 	interactive: boolean;
 	lastMove: RepertoireMove | null;
-	hintMoves: RepertoireMove[];
+	hintArrows: HintArrow[];
 	resetKey: number;
 }>();
 
@@ -23,6 +24,24 @@ const emit = defineEmits<{
 
 const element = ref<HTMLElement>();
 let board: Api | undefined;
+
+const HINT_BRUSHES: DrawBrushes = {
+	green: { key: "g", color: "#15781b", opacity: 1, lineWidth: 10 },
+	red: { key: "r", color: "#882020", opacity: 1, lineWidth: 10 },
+	blue: { key: "b", color: "#003088", opacity: 1, lineWidth: 10 },
+	yellow: { key: "y", color: "#e68f00", opacity: 1, lineWidth: 10 },
+	new: { key: "new", color: "#003088", opacity: 1, lineWidth: 10 },
+	review: { key: "review", color: "#e68f00", opacity: 1, lineWidth: 10 },
+	learned: { key: "learned", color: "#3a3632", opacity: 0.6, lineWidth: 11 },
+};
+
+function arrowShapes(): DrawShape[] {
+	return props.hintArrows.map(({ move, status }) => ({
+		orig: move.from as Key,
+		dest: move.to as Key,
+		brush: status,
+	}));
+}
 
 function config(): Config {
 	const dests = new Map<Key, Key[]>();
@@ -54,11 +73,8 @@ function config(): Config {
 		premovable: { enabled: false },
 		drawable: {
 			enabled: false,
-			autoShapes: props.hintMoves.map((move) => ({
-				orig: move.from as Key,
-				dest: move.to as Key,
-				brush: "blue",
-			})),
+			brushes: HINT_BRUSHES,
+			autoShapes: arrowShapes(),
 		},
 	};
 }
@@ -74,10 +90,13 @@ watch(
 		props.interactive,
 		props.resetKey,
 		props.lastMove?.id,
-		props.hintMoves,
+		props.hintArrows,
 		props.dests,
 	],
-	() => board?.set(config())
+	() => {
+		board?.set(config());
+		board?.setAutoShapes(arrowShapes());
+	}
 );
 </script>
 

@@ -27,8 +27,6 @@ function advancePosition({
 }: MoveTools & { position: TrainingPosition; move: RepertoireMove }) {
 	session.visitedFens.add(position.fen);
 	session.currentPosition.value = positionAfterMove({ position, move });
-	session.displayFen.value = session.currentPosition.value.fen;
-	session.lastMove.value = move;
 }
 
 function playTrainingMove({ from, to, ...tools }: { from: string; to: string } & MoveTools) {

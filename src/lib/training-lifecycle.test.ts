@@ -4,7 +4,7 @@ import { pickNextCard } from "./queue";
 import { reviewCard } from "./scheduler";
 import type { CardProgress, TrainingCard, TrainingPosition } from "./types";
 
-function card(id: string): TrainingCard {
+function card(id: string, order: number): TrainingCard {
 	const move = { id, san: "e4", from: "e2", to: "e4", fen: "", children: [] };
 	const position: TrainingPosition = {
 		id,
@@ -14,13 +14,13 @@ function card(id: string): TrainingCard {
 		path: [move],
 	};
 
-	return { position, move };
+	return { position, move, order };
 }
 
 describe("training card lifecycle", () => {
 	it("mixes delayed learning with new cards and starts learning when new runs out", () => {
 		const now = new Date("2026-01-01T00:00:00.000Z");
-		const cards = [card("first"), card("second")];
+		const cards = [card("first", 0), card("second", 1)];
 		const progressById = new Map<string, CardProgress>();
 		const select = (date: Date) =>
 			pickNextCard({

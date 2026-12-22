@@ -320,6 +320,44 @@ a {
 	color: var(--accent);
 }
 
+.hint-control {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 7px;
+}
+
+.branch-legend {
+	display: flex;
+	gap: 10px;
+	color: #b4c0cc;
+	font-size: 10px;
+}
+
+.branch-legend span {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.branch-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+}
+
+.branch-dot.new {
+	background: #4c9be8;
+}
+
+.branch-dot.review {
+	background: #e68f00;
+}
+
+.branch-dot.learned {
+	background: #8f9ba9;
+}
+
 .text-button.danger:hover {
 	border-color: var(--danger);
 	color: var(--danger);

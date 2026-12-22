@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	chapterCards,
 	chapterPositions,
 	legalDests,
 	parseStudy,
@@ -31,6 +32,14 @@ describe("parseStudy", () => {
 		expect(chapter?.moves).toHaveLength(1);
 		expect(chapter?.moves[0]?.children.map((move) => move.san)).toEqual(["e5", "c5"]);
 		expect(chapter?.moves[0]?.children[1]?.children[0]?.comment).toBe("Sicilian");
+	});
+
+	it("orders new cards along the main line before its variations", () => {
+		const study = parseStudy({ id: "abcd1234", url: "", pgn });
+		const cards = chapterCards({ chapter: study.chapters[0]!, color: "white" });
+
+		expect(cards.map((card) => card.move.id)).toEqual(["0", "0.0.0", "0.1.0"]);
+		expect(cards.map((card) => card.order)).toEqual([0, 1, 2]);
 	});
 
 	it("restores a position from its move IDs", () => {

@@ -26,7 +26,7 @@ const {
 	switchStudy,
 	removeStudy,
 } = useStudy();
-const { progressFor, isMoveNew, hasUnseenMoves, eligibleMoves, recentMove, reviewMove } =
+const { progressFor, isMoveNew, needsReview, hasUnseenMoves, eligibleMoves, reviewMove } =
 	useProgress({
 		state,
 		study,
@@ -41,8 +41,6 @@ const {
 } = useQueue({ currentChapter, selectedColor, progressFor });
 const {
 	currentPosition,
-	displayFen,
-	lastMove,
 	status,
 	statusMessage,
 	sessionReviews,
@@ -60,28 +58,29 @@ const {
 	isMoveNew,
 	hasUnseenMoves,
 	eligibleMoves,
-	recentMove,
 	nextCard: nextTrainingCard,
 });
 const {
 	canMove,
+	isFork,
+	branchesVisible,
+	toggleBranches,
 	boardDests,
 	boardFen,
+	lastMove,
 	traceMoves,
 	currentLineLabel,
 	branchLabel,
 	currentComment,
 	traceElement,
-	hintMoves,
-	replyDetail,
+	hintArrows,
 } = useTrainingBoard({
 	currentChapter,
 	currentPosition,
-	displayFen,
 	status,
 	isMoveNew,
+	needsReview,
 	eligibleMoves,
-	recentMove,
 });
 </script>
 
@@ -318,7 +317,6 @@ const {
 							}}</span>
 							<div>
 								<p><MoveText :text="statusMessage" /></p>
-								<small v-if="replyDetail"><MoveText :text="replyDetail" /></small>
 							</div>
 						</div>
 						<div
@@ -342,14 +340,35 @@ const {
 						>
 							Next position →
 						</button>
-						<button
-							v-else-if="canMove && status !== 'learn'"
-							class="hint-button"
-							type="button"
-							@click="revealMove"
+						<div
+							v-else-if="canMove && (isFork || status !== 'learn')"
+							class="hint-control"
 						>
-							Reveal move
-						</button>
+							<button
+								v-if="isFork"
+								class="hint-button"
+								type="button"
+								@click="toggleBranches"
+							>
+								{{ branchesVisible ? "Hide branches" : "Show branches" }}
+							</button>
+							<button
+								v-else
+								class="hint-button"
+								type="button"
+								@click="revealMove"
+							>
+								Reveal move
+							</button>
+							<div
+								v-if="isFork && branchesVisible"
+								class="branch-legend"
+							>
+								<span><i class="branch-dot new" />New</span>
+								<span><i class="branch-dot review" />Review</span>
+								<span><i class="branch-dot learned" />Learned</span>
+							</div>
+						</div>
 					</div>
 
 					<ChessBoard
@@ -359,7 +378,7 @@ const {
 						:dests="boardDests"
 						:interactive="canMove"
 						:last-move="lastMove"
-						:hint-moves="hintMoves"
+						:hint-arrows="hintArrows"
 						:reset-key="resetKey"
 						@move="playMove"
 					/>

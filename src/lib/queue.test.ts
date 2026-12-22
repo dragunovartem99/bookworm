@@ -4,7 +4,7 @@ import { getQueueStats, pickNextCard } from "./queue";
 import { reviewCard } from "./scheduler";
 import type { CardProgress, TrainingCard, TrainingPosition } from "./types";
 
-function card({ id, line }: { id: string; line: string[] }): TrainingCard {
+function card({ id, line, order }: { id: string; line: string[]; order: number }): TrainingCard {
 	const path = line.map((san, index) => ({
 		id: `${id}-${index}`,
 		san,
@@ -21,7 +21,7 @@ function card({ id, line }: { id: string; line: string[] }): TrainingCard {
 		path,
 	};
 
-	return { position, move: path.at(-1) ?? path[0]! };
+	return { position, move: path.at(-1) ?? path[0]!, order };
 }
 
 const now = new Date("2026-01-01T00:00:00.000Z");
@@ -31,36 +31,49 @@ function progress(due: string): CardProgress {
 	return { due, interval: 1, reviews: 1, lapses: 0, lastReviewed: due };
 }
 
-function progressFor(candidate: TrainingCard): CardProgress {
-	return progress(candidate.position.id === "earlier" ? "2025-12-31" : "2026-01-01");
-}
-
 describe("pickNextCard", () => {
-	it("starts with the shortest new line instead of walking backwards from its end", () => {
-		const end = card({ id: "end", line: ["e4", "e5", "Nf3", "Nc6"] });
-		const middle = card({ id: "middle", line: ["e4", "e5", "Nf3"] });
-		const start = card({ id: "start", line: ["e4"] });
+	it("follows repertoire order instead of jumping to the shortest branch", () => {
+		const mainline = card({ id: "mainline", line: ["e4", "e5", "Nf3", "Nc6"], order: 0 });
+		const variation = card({ id: "variation", line: ["e4", "c5"], order: 1 });
 
-		expect(pickNextCard({ ...options, cards: [end, middle, start] })?.position.id).toBe(
-			"start"
+		expect(pickNextCard({ ...options, cards: [variation, mainline] })?.position.id).toBe(
+			"mainline"
 		);
 	});
 
-	it("selects the oldest due review", () => {
-		const later = card({ id: "later", line: ["d4"] });
-		const earlier = card({ id: "earlier", line: ["e4"] });
-		expect(
-			pickNextCard({ ...options, progressFor, cards: [later, earlier] })?.position.id
-		).toBe("earlier");
+	it("rotates four reviewed variations instead of repeating the first one", () => {
+		const cards = ["A", "B", "C", "D"].map((id, order) => card({ id, line: [id], order }));
+		const progressById = new Map(
+			cards.map((candidate, index) => [
+				candidate.position.id,
+				progress(`2025-12-0${index + 1}`),
+			])
+		);
+		const read = () =>
+			pickNextCard({
+				cards,
+				progressFor: (candidate) => progressById.get(candidate.position.id),
+				force: false,
+				now,
+			});
+
+		for (const id of ["A", "B", "C", "D"]) {
+			const selected = read();
+			expect(selected?.position.id).toBe(id);
+			progressById.set(
+				id,
+				reviewCard({ progress: progressById.get(id), result: "recalled", now })
+			);
+		}
 	});
 });
 
 describe("getQueueStats", () => {
 	it("separates new, learning and due review cards", () => {
 		const cards = [
-			card({ id: "fresh", line: ["e4"] }),
-			card({ id: "learning", line: ["d4"] }),
-			card({ id: "review", line: ["c4"] }),
+			card({ id: "fresh", line: ["e4"], order: 0 }),
+			card({ id: "learning", line: ["d4"], order: 1 }),
+			card({ id: "review", line: ["c4"], order: 2 }),
 		];
 		const progressById = new Map<string, CardProgress>([
 			["learning", reviewCard({ result: "guided", now })],

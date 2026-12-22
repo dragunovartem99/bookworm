@@ -1,39 +1,39 @@
 import { computed, nextTick, ref, watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
-import { replyProgress } from "../lib/position-prompt";
 import { legalDests } from "../lib/repertoire";
 import { buildTrace, traceLabel } from "../lib/trace";
-import type { Chapter, RepertoireMove, TrainingPosition } from "../lib/types";
+import type { Chapter, HintArrow, RepertoireMove, TrainingPosition } from "../lib/types";
 
 export function useTrainingBoard({
 	currentChapter,
 	currentPosition,
-	displayFen,
 	status,
 	isMoveNew,
+	needsReview,
 	eligibleMoves,
-	recentMove,
 }: {
 	currentChapter: ComputedRef<Chapter | undefined>;
 	currentPosition: Ref<TrainingPosition | null>;
-	displayFen: Ref<string | null>;
 	status: Ref<string>;
 	isMoveNew: (move: RepertoireMove) => boolean;
+	needsReview: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
-	recentMove: (position: TrainingPosition) => RepertoireMove | undefined;
 }) {
+	const branchesVisible = ref(false);
 	const canMove = computed(
 		() =>
 			Boolean(currentPosition.value) &&
 			(status.value === "learn" || status.value === "ready" || status.value === "wrong")
 	);
+	const isFork = computed(() => (currentPosition.value?.moves.length ?? 0) > 1);
 	const boardDests = computed(() =>
 		canMove.value && currentPosition.value
 			? legalDests(currentPosition.value.fen)
 			: new Map<string, string[]>()
 	);
-	const boardFen = computed(() => displayFen.value ?? currentChapter.value?.fen ?? "");
+	const boardFen = computed(() => currentPosition.value?.fen ?? currentChapter.value?.fen ?? "");
+	const lastMove = computed(() => currentPosition.value?.path.at(-1) ?? null);
 	const traceMoves = computed(() =>
 		buildTrace({
 			chapterFen: currentChapter.value?.fen ?? "",
@@ -51,31 +51,51 @@ export function useTrainingBoard({
 	const currentComment = computed(() => currentPosition.value?.path.at(-1)?.comment);
 	const traceElement = ref<HTMLElement>();
 
+	function arrowFor(move: RepertoireMove): HintArrow {
+		const arrowStatus = isMoveNew(move) ? "new" : needsReview(move) ? "review" : "learned";
+		return { move, status: arrowStatus };
+	}
+
+	const hintArrows = computed(() => {
+		const position = currentPosition.value;
+		if (!position || !canMove.value) return [];
+
+		if (isFork.value && branchesVisible.value) {
+			return position.moves.map((move) => arrowFor(move));
+		}
+		if (status.value === "learn") {
+			return position.moves.filter((move) => isMoveNew(move)).map((move) => arrowFor(move));
+		}
+		if (status.value === "wrong") {
+			const target = eligibleMoves(position)[0];
+			return target ? [arrowFor(target)] : [];
+		}
+
+		return [];
+	});
+
+	watch(
+		() => currentPosition.value?.id,
+		() => (branchesVisible.value = false)
+	);
 	watch([() => currentPosition.value?.id, status], async () => {
 		await nextTick();
 		if (traceElement.value) traceElement.value.scrollTop = traceElement.value.scrollHeight;
 	});
-	const hintMoves = computed(() => {
-		if (status.value === "wrong" || status.value === "learn")
-			return eligibleMoves(currentPosition.value!);
-		return [];
-	});
-	const replyDetail = computed(() => {
-		const position = currentPosition.value;
-		if (!position || !canMove.value) return "";
-		const newCount = position.moves.filter((move) => isMoveNew(move)).length;
-		return replyProgress({ position, newCount, lastPlayed: recentMove(position) });
-	});
+
 	return {
 		canMove,
+		isFork,
+		branchesVisible,
+		toggleBranches: () => (branchesVisible.value = !branchesVisible.value),
 		boardDests,
 		boardFen,
+		lastMove,
 		traceMoves,
 		currentLineLabel,
 		branchLabel,
 		currentComment,
 		traceElement,
-		hintMoves,
-		replyDetail,
+		hintArrows,
 	};
 }

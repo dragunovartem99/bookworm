@@ -1,12 +1,13 @@
 # Bookworm
 
-Bookworm turns public Lichess studies into opening practice. Play your side of the line and revisit the moves that haven’t stuck yet.
+Bookworm turns public and private Lichess studies into opening practice. Play your side of the line and revisit the moves that haven’t stuck yet.
 
 Paste a study link, choose a chapter and a color, then play your repertoire on the board. Bookworm plays the other side and schedules your next reviews. Your progress is saved in this browser.
 
 ## MVP
 
-- Multiple public Lichess studies, imported by URL or ID
+- Multiple public or private Lichess studies, imported by URL or ID
+- Optional Lichess sign-in with OAuth PKCE and read-only study access
 - Study sync that merges old and new move trees without losing card IDs
 - All chapters and PGN variations
 - White or Black training with an interactive board
@@ -14,7 +15,7 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 - Automatic opponent moves and multiple accepted repertoire moves
 - Spaced repetition per study, chapter, color and repertoire move
 - Browser-local study data, preferences and progress
-- No account, backend or tracking
+- No backend or tracking
 
 A new move is first shown with an arrow, then returns for unaided recall after 10 minutes. New lines follow the study tree in a stable depth-first order: the main line first, then its variations in PGN order. While a position has new replies, only those replies are automatically hinted, but every repertoire reply is accepted. Review positions have no automatic arrows. At a fork, Show branches uses blue for new, gold for every reply that needs review and gray for replies that can wait. Linear reviews have no extra move hints. Reviews rotate by the oldest due date, so replaying one variation sends it to the back of the queue. A mistake ends the current line after its correction and makes that position immediately available again. A correct unaided answer schedules a card for the next day; subsequent intervals double. Due reviews are selected by date; new cards are introduced while learning cards wait. When no new cards remain, learning starts automatically by the nearest due date.
 
@@ -37,4 +38,4 @@ npm test
 npm run build
 ```
 
-The production build is a static site in `dist`. Only public, non-unlisted Lichess studies are available without authentication. Standard chess is supported.
+The production build is a static site in `dist`. Public and unlisted studies work without authentication. To import or sync private studies, connect Lichess with OAuth; Bookworm requests only the `study:read` scope. The access token and PKCE login state are kept in `sessionStorage`, so the connection survives redirects and reloads in the current tab but is not saved permanently. Standard chess is supported.

@@ -10,12 +10,14 @@ export function useStudySync({
 	studies,
 	study,
 	selectedChapterId,
+	lichessAccessToken,
 	error,
 }: {
 	state: Ref<PersistedState>;
 	studies: ComputedRef<Study[]>;
 	study: ComputedRef<Study | undefined>;
 	selectedChapterId: Ref<string>;
+	lichessAccessToken: Ref<string>;
 	error: Ref<string>;
 }) {
 	const isSyncing = ref(false);
@@ -26,7 +28,10 @@ export function useStudySync({
 		error.value = "";
 
 		try {
-			const incoming = await fetchStudy(study.value.url);
+			const incoming = await fetchStudy({
+				input: study.value.url,
+				accessToken: lichessAccessToken.value || undefined,
+			});
 			const merged = mergeStudies({ previous: study.value, incoming });
 			state.value.studies = studies.value.map((item) =>
 				item.id === merged.id ? merged : item

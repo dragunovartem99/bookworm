@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChessBoard from "./components/ChessBoard.vue";
+import LichessAuth from "./components/LichessAuth.vue";
 import MoveText from "./components/MoveText.vue";
 import { useProgress } from "./composables/useProgress";
 import { useQueue } from "./composables/useQueue";
@@ -14,6 +15,8 @@ const {
 	study,
 	activeStudyId,
 	studyUrl,
+	lichessAccessToken,
+	isConnectingLichess,
 	currentChapter,
 	selectedChapterId,
 	selectedColor,
@@ -23,6 +26,8 @@ const {
 	error,
 	importStudy,
 	syncStudy,
+	connectLichess,
+	disconnectLichess,
 	switchStudy,
 	removeStudy,
 } = useStudy();
@@ -118,7 +123,7 @@ const {
 					class="import-form"
 					@submit.prevent="importStudy"
 				>
-					<label for="study-url">Public Lichess study link</label>
+					<label for="study-url">Lichess study link</label>
 					<div class="import-row">
 						<input
 							id="study-url"
@@ -137,9 +142,17 @@ const {
 							{{ isImporting ? "Importing…" : "Import study" }}
 						</button>
 					</div>
-					<p class="form-hint">
-						A study ID works too. Your progress stays in this browser.
-					</p>
+					<div class="import-meta">
+						<p class="form-hint">
+							A study ID works too. Your progress stays in this browser.
+						</p>
+						<LichessAuth
+							:connected="lichessAccessToken !== ''"
+							:connecting="isConnectingLichess"
+							@connect="connectLichess"
+							@disconnect="disconnectLichess"
+						/>
+					</div>
 					<p
 						v-if="error"
 						class="error-message"
@@ -226,7 +239,7 @@ const {
 				class="import-form library-import"
 				@submit.prevent="importStudy"
 			>
-				<label for="new-study-url">Add a public Lichess study</label>
+				<label for="new-study-url">Add a Lichess study</label>
 				<div class="import-row">
 					<input
 						id="new-study-url"
@@ -246,6 +259,14 @@ const {
 					</button>
 				</div>
 			</form>
+
+			<LichessAuth
+				class="workspace-auth"
+				:connected="lichessAccessToken !== ''"
+				:connecting="isConnectingLichess"
+				@connect="connectLichess"
+				@disconnect="disconnectLichess"
+			/>
 
 			<section class="training-controls">
 				<label>

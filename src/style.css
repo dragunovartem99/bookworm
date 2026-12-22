@@ -214,6 +214,69 @@ a {
 	font-size: 11px;
 }
 
+.import-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin: 12px 4px 0;
+}
+
+.import-meta .form-hint {
+	margin: 0;
+}
+
+.lichess-auth {
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: 7px;
+	color: #788797;
+	font-size: 11px;
+	line-height: 1.5;
+}
+
+.lichess-auth-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px solid transparent;
+	background: transparent;
+	color: var(--accent);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.5;
+}
+
+.lichess-auth-button:hover {
+	border-color: currentColor;
+}
+
+.lichess-auth-button.disconnect {
+	color: #788797;
+	font-weight: 400;
+}
+
+.lichess-connection {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--muted);
+}
+
+.lichess-connection > span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #78c6a3;
+}
+
+.workspace-auth {
+	margin: -8px 0 20px;
+}
+
 .error-message {
 	margin: 12px 4px 0;
 	color: var(--danger);
@@ -854,6 +917,12 @@ cg-board square.oc.move-dest {
 	.import-row input {
 		flex: none;
 		height: 48px;
+	}
+
+	.import-meta {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 8px;
 	}
 
 	.study-heading {

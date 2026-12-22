@@ -12,6 +12,7 @@ export function useStudyImport({
 	selectedChapterId,
 	selectedColor,
 	studyUrl,
+	lichessAccessToken,
 	showImport,
 	error,
 }: {
@@ -21,6 +22,7 @@ export function useStudyImport({
 	selectedChapterId: Ref<string>;
 	selectedColor: Ref<BoardColor>;
 	studyUrl: Ref<string>;
+	lichessAccessToken: Ref<string>;
 	showImport: Ref<boolean>;
 	error: Ref<string>;
 }) {
@@ -33,7 +35,10 @@ export function useStudyImport({
 
 		try {
 			const reference = parseStudyReference(studyUrl.value);
-			const imported = await fetchStudy(studyUrl.value);
+			const imported = await fetchStudy({
+				input: studyUrl.value,
+				accessToken: lichessAccessToken.value || undefined,
+			});
 			const previous = studies.value.find((item) => item.id === imported.id);
 
 			if (
@@ -59,7 +64,7 @@ export function useStudyImport({
 		} catch (caught) {
 			error.value =
 				caught instanceof TypeError
-					? "Couldn’t reach Lichess. Check your connection and make sure the study is public."
+					? "Couldn’t reach Lichess. Check your connection and study access."
 					: caught instanceof Error
 						? caught.message
 						: "Couldn’t import this study.";

@@ -23,7 +23,7 @@ export function parseStudyReference(input: string): StudyReference {
 	}
 
 	if (url.hostname !== "lichess.org" && url.hostname !== "www.lichess.org") {
-		throw new Error("Only public Lichess studies are supported");
+		throw new Error("Only Lichess studies are supported");
 	}
 
 	const match = url.pathname.match(/^\/study\/([a-zA-Z0-9]{8})(?:\/([a-zA-Z0-9]{8}))?\/?$/u);
@@ -39,14 +39,27 @@ export function parseStudyReference(input: string): StudyReference {
 	};
 }
 
-export async function fetchStudy(input: string): Promise<Study> {
+export async function fetchStudy({
+	input,
+	accessToken,
+}: {
+	input: string;
+	accessToken?: string;
+}): Promise<Study> {
 	const reference = parseStudyReference(input);
 	const response = await fetch(`https://lichess.org/api/study/${reference.id}.pgn`, {
-		headers: { Accept: "application/x-chess-pgn" },
+		headers: {
+			Accept: "application/x-chess-pgn",
+			...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+		},
 	});
 
+	if (response.status === 401 || response.status === 403) {
+		throw new Error("Lichess authorization failed. Connect Lichess again for private studies");
+	}
+
 	if (response.status === 404) {
-		throw new Error("Study not found. Check the URL and make sure it is public");
+		throw new Error("Study not found. Check the URL or connect Lichess for private studies");
 	}
 
 	if (!response.ok) {

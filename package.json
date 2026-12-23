@@ -30,6 +30,7 @@
 		"chess.js": "^1.4.0",
 		"chessground": "^9.2.1",
 		"chessops": "^0.15.2",
+		"onnxruntime-web": "^1.31.1",
 		"vue": "^3.5.48",
 		"vue-i18n": "^11.5.3",
 		"vue-router": "^5.7.6"

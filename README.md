@@ -15,7 +15,11 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 - Automatic opponent moves and multiple accepted repertoire moves
 - Spaced repetition per study, chapter, color and repertoire move
 - Browser-local study data, preferences and progress
+- Optional continuation against Maia 3 at the end of a line: choose a Lichess blitz rating (600–2600) and play on with no training hints or schedule changes
+- Piece picker on pawn promotion (queen, rook, bishop or knight)
 - No backend or tracking
+
+Maia runs locally in a Web Worker via `onnxruntime-web`: the model is fetched on first use (about 27 MB with the runtime, model kept in Cache Storage) and is never downloaded during ordinary repertoire training. Continuation moves use temperature 0.5 with top-p 0.9 sampling, which keeps typical human moves at the chosen rating while avoiding low-probability tail blunders. The Maia 3 model weights are AGPL-3.0 (`public/maia3/COPYING.txt`), originally from CSSLab's [Maia 3](https://github.com/CSSLab/maia3).
 
 A new move is first shown with an arrow, then returns for unaided recall after 10 minutes. New lines follow the study tree in a stable depth-first order: the main line first, then its variations in PGN order. While a position has new replies, only those replies are automatically hinted, but every repertoire reply is accepted. Review positions have no automatic arrows. At a fork, Show branches uses blue for new, gold for every reply that needs review and gray for replies that can wait. Linear reviews have no extra move hints. Reviews rotate by the oldest due date, so replaying one variation sends it to the back of the queue. A mistake ends the current line after its correction and makes that position immediately available again. A correct unaided answer schedules a card for the next day; subsequent intervals double. Due reviews are selected by date; new cards are introduced while learning cards wait. When no new cards remain, learning starts automatically by the nearest due date.
 

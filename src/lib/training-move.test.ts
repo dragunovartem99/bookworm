@@ -52,4 +52,22 @@ describe("resolveTrainingMove", () => {
 			move,
 		});
 	});
+
+	it("matches the exact promotion piece chosen in the picker", () => {
+		const queen = { ...move, promotion: "q", san: "e8=Q" };
+		const knight = { ...move, promotion: "n", san: "e8=N" };
+		const promoOptions = {
+			...options,
+			eligibleMoves: () => [queen, knight],
+		};
+
+		expect(resolveTrainingMove({ ...promoOptions, promotion: "n" })).toMatchObject({
+			kind: "continue",
+			move: knight,
+		});
+		expect(resolveTrainingMove({ ...promoOptions, promotion: "r" })).toEqual({
+			kind: "mistake",
+			target: queen,
+		});
+	});
 });

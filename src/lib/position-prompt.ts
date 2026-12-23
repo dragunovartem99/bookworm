@@ -1,4 +1,4 @@
-import type { RepertoireMove, TrainingPosition } from "./types";
+import type { RepertoireMove, StatusMessage, TrainingPosition } from "./types";
 
 export function positionPrompt({
 	position,
@@ -6,18 +6,20 @@ export function positionPrompt({
 }: {
 	position: TrainingPosition;
 	newMoves: RepertoireMove[];
-}): string {
+}): StatusMessage {
 	const count = position.moves.length;
 
 	if (count > 1) {
-		if (newMoves.length > 0) return "Choose a new reply";
-		return "Play a reply from memory";
+		if (newMoves.length > 0) return { key: "training.prompt.chooseNewReply" };
+		return { key: "training.prompt.replyFromMemory" };
 	}
 
 	if (count === 1) {
-		if (newMoves.length === 1) return `Play ${newMoves[0]!.san}`;
-		return "Play from memory";
+		if (newMoves.length === 1) {
+			return { key: "training.prompt.playMove", params: { move: newMoves[0]!.san } };
+		}
+		return { key: "training.prompt.playFromMemory" };
 	}
 
-	return "Line complete";
+	return { key: "training.prompt.lineComplete" };
 }

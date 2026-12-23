@@ -63,8 +63,8 @@ export function useCardSelection({
 		session.status.value = cards.value.length === 0 ? "empty" : "caughtUp";
 		session.statusMessage.value =
 			cards.value.length === 0
-				? "No moves to practice for this color. Try switching sides or choosing another chapter"
-				: "No reviews due right now";
+				? { key: "training.prompt.noMovesForColor" }
+				: { key: "training.prompt.noReviewsDue" };
 	}
 
 	return { chooseNextCard, restorePosition };

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
 defineProps<{
 	connected: boolean;
 	connecting: boolean;
@@ -15,27 +19,27 @@ const emit = defineEmits<{
 		<template v-if="connected">
 			<span
 				class="lichess-connection"
-				title="Private study import and sync are enabled for this tab"
+				:title="t('auth.connectedTitle')"
 			>
-				<span aria-hidden="true" /> Lichess connected
+				<span aria-hidden="true" /> {{ t("auth.connected") }}
 			</span>
 			<button
 				class="lichess-auth-button disconnect"
 				type="button"
 				@click="emit('disconnect')"
 			>
-				Disconnect
+				{{ t("auth.disconnect") }}
 			</button>
 		</template>
 		<template v-else>
-			<span>Private study?</span>
+			<span>{{ t("auth.privatePrompt") }}</span>
 			<button
 				class="lichess-auth-button"
 				type="button"
 				:disabled="connecting"
 				@click="emit('connect')"
 			>
-				{{ connecting ? "Connecting…" : "Connect Lichess" }}
+				{{ connecting ? t("auth.connecting") : t("auth.connect") }}
 				<span
 					v-if="!connecting"
 					aria-hidden="true"

@@ -1,6 +1,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
+import { i18n } from "../i18n";
 import { getQueueStats, pickNextCard } from "../lib/queue";
 import { chapterCards } from "../lib/repertoire";
 import { nextDue } from "../lib/scheduler";
@@ -35,7 +36,7 @@ export function useQueue({
 		const upcoming = nextDue({ cards: progress, now: now.value });
 		if (!upcoming) return "";
 
-		return new Intl.DateTimeFormat(undefined, {
+		return new Intl.DateTimeFormat(i18n.global.locale.value, {
 			day: "numeric",
 			month: "short",
 			hour: "numeric",

@@ -1,6 +1,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
+import { i18n } from "../i18n";
 import { legalDests } from "../lib/repertoire";
 import { buildTrace, traceLabel } from "../lib/trace";
 import type { Chapter, HintArrow, RepertoireMove, TrainingPosition } from "../lib/types";
@@ -42,11 +43,13 @@ export function useTrainingBoard({
 	);
 	const currentLineLabel = computed(() => {
 		const last = traceMoves.value.at(-1);
-		return last ? traceLabel(last) : "Start";
+		return last ? traceLabel(last) : i18n.global.t("board.start");
 	});
 	const branchLabel = computed(() => {
 		const level = currentPosition.value?.branchLevel ?? 0;
-		return level === 0 ? "Main line" : `Branch ${level}`;
+		return level === 0
+			? i18n.global.t("board.mainLine")
+			: i18n.global.t("board.branch", { level });
 	});
 	const currentComment = computed(() => currentPosition.value?.path.at(-1)?.comment);
 	const traceElement = ref<HTMLElement>();

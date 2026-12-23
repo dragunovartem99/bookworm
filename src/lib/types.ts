@@ -57,6 +57,11 @@ export type HintArrow = {
 
 export type ReviewResult = "guided" | "recalled" | "failed";
 
+export type StatusMessage = {
+	key: string;
+	params?: Record<string, string | number>;
+};
+
 export type CardProgress = {
 	due: string;
 	interval: number;

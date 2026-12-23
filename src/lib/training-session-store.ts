@@ -1,4 +1,4 @@
-import type { BoardColor, SessionStatus } from "./types";
+import type { BoardColor, SessionStatus, StatusMessage } from "./types";
 
 export type TrainingSessionContext = {
 	studyId: string;
@@ -11,7 +11,7 @@ export type TrainingSessionSnapshot = TrainingSessionContext & {
 	version: 1;
 	path: string[] | null;
 	status: SessionStatus;
-	statusMessage: string;
+	statusMessage: StatusMessage;
 	hadMistake: boolean;
 	sessionReviews: number;
 	visitedFens: string[];
@@ -50,7 +50,7 @@ export function loadSessionSnapshot(
 			snapshot.version === 1 &&
 			(snapshot.path === null || Array.isArray(snapshot.path)) &&
 			statuses.has(snapshot.status as SessionStatus) &&
-			typeof snapshot.statusMessage === "string" &&
+			isStatusMessage(snapshot.statusMessage) &&
 			typeof snapshot.hadMistake === "boolean" &&
 			typeof snapshot.sessionReviews === "number" &&
 			Array.isArray(snapshot.visitedFens);
@@ -59,4 +59,12 @@ export function loadSessionSnapshot(
 	} catch {
 		return undefined;
 	}
+}
+
+function isStatusMessage(value: unknown): value is StatusMessage {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as StatusMessage).key === "string"
+	);
 }

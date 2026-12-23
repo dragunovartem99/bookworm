@@ -1,5 +1,6 @@
 import { computed, ref, watch } from "vue";
 
+import { i18n } from "../i18n";
 import { loadState, saveState } from "../lib/storage";
 import type { BoardColor } from "../lib/types";
 import { useLichessAuth } from "./useLichessAuth";
@@ -64,9 +65,7 @@ export function useStudy() {
 	function removeStudy() {
 		if (
 			!study.value ||
-			!window.confirm(
-				`Remove “${study.value.title}” from this browser? This also deletes its training progress.`
-			)
+			!window.confirm(i18n.global.t("study.removeConfirm", { title: study.value.title }))
 		)
 			return;
 		const removedId = study.value.id;

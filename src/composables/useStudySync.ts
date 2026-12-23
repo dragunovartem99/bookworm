@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
+import { i18n } from "../i18n";
 import { mergeStudies } from "../lib/merge";
 import { fetchStudy } from "../lib/study";
 import type { PersistedState, Study } from "../lib/types";
@@ -42,7 +43,8 @@ export function useStudySync({
 				? selectedChapterId.value
 				: (merged.chapters[0]?.id ?? "");
 		} catch (caught) {
-			error.value = caught instanceof Error ? caught.message : "Could not sync this study";
+			error.value =
+				caught instanceof Error ? caught.message : i18n.global.t("errors.syncFailed");
 		} finally {
 			isSyncing.value = false;
 		}

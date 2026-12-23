@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import { exchangeLichessCode } from "./lichess-token";
 import { clearOAuthCallbackParameters, oauthCodeChallenge, randomOAuthValue } from "./oauth";
 
@@ -81,8 +82,8 @@ export async function finishLichessLogin(): Promise<LichessLoginResult | null> {
 	if (oauthError) {
 		throw new Error(
 			oauthError === "access_denied"
-				? "Lichess sign-in was cancelled"
-				: "Lichess could not complete sign-in"
+				? i18n.global.t("errors.signInCancelled")
+				: i18n.global.t("errors.signInFailed")
 		);
 	}
 

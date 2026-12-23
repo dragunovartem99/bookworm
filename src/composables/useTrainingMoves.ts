@@ -46,7 +46,10 @@ function playTrainingMove({ from, to, ...tools }: { from: string; to: string } &
 	if (result.kind === "mistake") {
 		registerMistake({ ...tools, move: result.target });
 		session.status.value = "wrong";
-		session.statusMessage.value = `Try ${result.target?.san} instead`;
+		session.statusMessage.value = {
+			key: "training.prompt.tryInstead",
+			params: { move: result.target?.san ?? "" },
+		};
 		session.resetKey.value += 1;
 		return;
 	}
@@ -60,7 +63,7 @@ function playTrainingMove({ from, to, ...tools }: { from: string; to: string } &
 
 	if (result.kind === "retry") {
 		session.status.value = "complete";
-		session.statusMessage.value = "Review the missed position next";
+		session.statusMessage.value = { key: "training.prompt.reviewMissedNext" };
 		return;
 	}
 
@@ -76,7 +79,10 @@ function revealTrainingMove(tools: MoveTools) {
 	const target = tools.eligibleMoves(position)[0];
 	registerMistake({ ...tools, move: target });
 	session.status.value = "wrong";
-	session.statusMessage.value = `Play ${target?.san}`;
+	session.statusMessage.value = {
+		key: "training.prompt.playMove",
+		params: { move: target?.san ?? "" },
+	};
 }
 
 export function useTrainingMoves(tools: MoveTools) {

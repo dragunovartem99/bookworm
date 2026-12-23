@@ -1,6 +1,6 @@
 export default {
 	panel: {
-		reviewProgress: "Прогресс повторений",
+		reviewProgress: "Прогресс",
 		recalled: "Усвоено {percent}%",
 		sessionCount: "За сессию повторено: {count}",
 		new: "новые",

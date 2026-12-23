@@ -1,0 +1,25 @@
+export default {
+	errors: {
+		pasteStudyUrl: "Paste a Lichess study URL or its 8-character ID",
+		onlyLichess: "Only Lichess studies are supported",
+		invalidStudyUrl: "This does not look like a Lichess study URL",
+		lichessAuthFailed:
+			"Lichess authorization failed. Connect Lichess again for private studies",
+		studyNotFound: "Study not found. Check the URL or connect Lichess for private studies",
+		lichessHttp: "Lichess could not provide this study (HTTP {status})",
+		studyNoChapters: "This study has no chapters",
+		unknownMove: "Could not understand the move “{move}” in this chapter",
+		fallbackChapter: "Chapter {number}",
+		defaultStudyTitle: "Lichess study {id}",
+		networkError: "Couldn’t reach Lichess. Check your connection and study access.",
+		importFailed: "Couldn’t import this study.",
+		syncFailed: "Could not sync this study",
+		signInStartFailed: "Couldn’t start Lichess sign-in",
+		signInCompleteFailed: "Couldn’t complete Lichess sign-in",
+		signInCancelled: "Lichess sign-in was cancelled",
+		signInFailed: "Lichess could not complete sign-in",
+		signInUnverified: "Lichess sign-in could not be verified. Please try again",
+		tokenHttp: "Lichess could not complete sign-in (HTTP {status})",
+		invalidToken: "Lichess returned an invalid access token",
+	},
+};

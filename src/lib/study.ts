@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import { parseStudy } from "./repertoire";
 import type { Study } from "./types";
 
@@ -19,17 +20,17 @@ export function parseStudyReference(input: string): StudyReference {
 	try {
 		url = new URL(value.startsWith("lichess.org/") ? `https://${value}` : value);
 	} catch {
-		throw new Error("Paste a Lichess study URL or its 8-character ID");
+		throw new Error(i18n.global.t("errors.pasteStudyUrl"));
 	}
 
 	if (url.hostname !== "lichess.org" && url.hostname !== "www.lichess.org") {
-		throw new Error("Only Lichess studies are supported");
+		throw new Error(i18n.global.t("errors.onlyLichess"));
 	}
 
 	const match = url.pathname.match(/^\/study\/([a-zA-Z0-9]{8})(?:\/([a-zA-Z0-9]{8}))?\/?$/u);
 
 	if (!match?.[1]) {
-		throw new Error("This does not look like a Lichess study URL");
+		throw new Error(i18n.global.t("errors.invalidStudyUrl"));
 	}
 
 	return {
@@ -55,15 +56,15 @@ export async function fetchStudy({
 	});
 
 	if (response.status === 401 || response.status === 403) {
-		throw new Error("Lichess authorization failed. Connect Lichess again for private studies");
+		throw new Error(i18n.global.t("errors.lichessAuthFailed"));
 	}
 
 	if (response.status === 404) {
-		throw new Error("Study not found. Check the URL or connect Lichess for private studies");
+		throw new Error(i18n.global.t("errors.studyNotFound"));
 	}
 
 	if (!response.ok) {
-		throw new Error(`Lichess could not provide this study (HTTP ${response.status})`);
+		throw new Error(i18n.global.t("errors.lichessHttp", { status: response.status }));
 	}
 
 	return parseStudy({ id: reference.id, url: reference.url, pgn: await response.text() });

@@ -1,3 +1,5 @@
+import { i18n } from "../i18n";
+
 const TOKEN_URL = "https://lichess.org/api/token";
 
 export async function exchangeLichessCode({
@@ -27,13 +29,13 @@ export async function exchangeLichessCode({
 	});
 
 	if (!response.ok) {
-		throw new Error(`Lichess could not complete sign-in (HTTP ${response.status})`);
+		throw new Error(i18n.global.t("errors.tokenHttp", { status: response.status }));
 	}
 
 	const result = (await response.json()) as { access_token?: unknown };
 
 	if (typeof result.access_token !== "string" || !result.access_token) {
-		throw new Error("Lichess returned an invalid access token");
+		throw new Error(i18n.global.t("errors.invalidToken"));
 	}
 
 	return result.access_token;

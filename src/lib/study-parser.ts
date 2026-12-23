@@ -1,6 +1,7 @@
 import { DEFAULT_POSITION } from "chess.js";
 import { parsePgn } from "chessops/pgn";
 
+import { i18n } from "../i18n";
 import { buildMoves } from "./pgn-moves";
 import type { Chapter, Study } from "./types";
 
@@ -23,7 +24,7 @@ export function parseStudy({
 }): Study {
 	const games = parsePgn(pgn);
 
-	if (games.length === 0) throw new Error("This study has no chapters");
+	if (games.length === 0) throw new Error(i18n.global.t("errors.studyNoChapters"));
 
 	const chapters = games.map((game, index): Chapter => {
 		const fen = game.headers.get("FEN") ?? DEFAULT_POSITION;
@@ -37,7 +38,7 @@ export function parseStudy({
 			title:
 				game.headers.get("ChapterName") ??
 				game.headers.get("Event") ??
-				`Chapter ${index + 1}`,
+				i18n.global.t("errors.fallbackChapter", { number: index + 1 }),
 			fen,
 			moves: buildMoves({ node: game.moves, fen }),
 		};
@@ -46,7 +47,8 @@ export function parseStudy({
 	return {
 		id,
 		url,
-		title: games[0]?.headers.get("StudyName") ?? `Lichess study ${id}`,
+		title:
+			games[0]?.headers.get("StudyName") ?? i18n.global.t("errors.defaultStudyTitle", { id }),
 		importedAt: now.toISOString(),
 		chapters,
 	};

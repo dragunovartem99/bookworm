@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import type { Ref } from "vue";
 
+import { i18n } from "../i18n";
 import {
 	clearLichessAuth,
 	finishLichessLogin,
@@ -29,7 +30,9 @@ export function useLichessAuth({
 			await startLichessLogin({ studyUrl: studyUrl.value, showImport: showImport.value });
 		} catch (caught) {
 			error.value =
-				caught instanceof Error ? caught.message : "Couldn’t start Lichess sign-in";
+				caught instanceof Error
+					? caught.message
+					: i18n.global.t("errors.signInStartFailed");
 			isConnectingLichess.value = false;
 		}
 	}
@@ -52,7 +55,9 @@ export function useLichessAuth({
 			showImport.value = result.showImport;
 		} catch (caught) {
 			error.value =
-				caught instanceof Error ? caught.message : "Couldn’t complete Lichess sign-in";
+				caught instanceof Error
+					? caught.message
+					: i18n.global.t("errors.signInCompleteFailed");
 		} finally {
 			isConnectingLichess.value = false;
 		}

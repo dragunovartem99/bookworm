@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
+import { i18n } from "../i18n";
 import { mergeStudies } from "../lib/merge";
 import { fetchStudy, parseStudyReference } from "../lib/study";
 import type { BoardColor, PersistedState, Study } from "../lib/types";
@@ -41,13 +42,7 @@ export function useStudyImport({
 			});
 			const previous = studies.value.find((item) => item.id === imported.id);
 
-			if (
-				previous &&
-				!window.confirm(
-					"This study is already in your library. Import the latest version and keep your progress?"
-				)
-			)
-				return;
+			if (previous && !window.confirm(i18n.global.t("study.reimportConfirm"))) return;
 
 			const merged = previous ? mergeStudies({ previous, incoming: imported }) : imported;
 			state.value.studies = previous
@@ -64,10 +59,10 @@ export function useStudyImport({
 		} catch (caught) {
 			error.value =
 				caught instanceof TypeError
-					? "Couldn’t reach Lichess. Check your connection and study access."
+					? i18n.global.t("errors.networkError")
 					: caught instanceof Error
 						? caught.message
-						: "Couldn’t import this study.";
+						: i18n.global.t("errors.importFailed");
 		} finally {
 			isImporting.value = false;
 		}

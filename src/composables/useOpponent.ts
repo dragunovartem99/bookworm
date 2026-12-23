@@ -23,7 +23,7 @@ export function useOpponent({
 		if (!position) return;
 
 		session.status.value = "opponent";
-		session.statusMessage.value = "Opponent to move…";
+		session.statusMessage.value = { key: "training.prompt.opponentTurn" };
 		const result = await advanceOpponent({
 			position,
 			color: selectedColor.value,
@@ -45,7 +45,7 @@ export function useOpponent({
 						position: current,
 						newMoves: current.moves.filter((move) => isMoveNew(move)),
 					})
-				: "You’ve reached the end of this line";
+				: { key: "training.prompt.endOfLine" };
 		session.hadMistake.value = false;
 	}
 

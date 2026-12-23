@@ -23,7 +23,7 @@ function snapshot(path: string[]): TrainingSessionSnapshot {
 		color: "white",
 		path,
 		status: "learn",
-		statusMessage: "Play the move",
+		statusMessage: { key: "training.prompt.playMove", params: { move: "d4" } },
 		hadMistake: false,
 		sessionReviews: 7,
 		visitedFens: [],

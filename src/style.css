@@ -4,6 +4,10 @@
 	font-display: swap;
 	src: url("/fonts/lichess-chess.woff2") format("woff2");
 	unicode-range: U+2654-2658;
+	size-adjust: 125%;
+	ascent-override: 80%;
+	descent-override: 22%;
+	line-gap-override: 0%;
 }
 
 :root {
@@ -26,6 +30,10 @@
 
 * {
 	box-sizing: border-box;
+}
+
+html {
+	scrollbar-gutter: stable;
 }
 
 body {
@@ -577,6 +585,7 @@ cg-board square.oc.move-dest {
 	justify-content: space-between;
 	flex-wrap: wrap;
 	gap: 14px 16px;
+	min-height: 76px;
 	padding: 16px 18px;
 	border-top: 1px solid var(--line);
 }
@@ -609,13 +618,14 @@ cg-board square.oc.move-dest {
 }
 
 .move-highlight {
-	display: inline-block;
+	display: inline;
 	padding: 1px 4px;
 	border-radius: 4px;
 	background: #8acbff14;
 	color: inherit;
 	font-weight: 700;
 	white-space: nowrap;
+	box-decoration-break: clone;
 }
 
 .task-copy small {
@@ -672,6 +682,7 @@ cg-board square.oc.move-dest {
 .move-feedback.complete {
 	flex-direction: column;
 	align-items: flex-start;
+	min-height: 0;
 }
 
 .complete-actions {
@@ -1080,7 +1091,12 @@ cg-board square.oc.move-dest {
 		align-items: stretch;
 		flex-direction: column;
 		gap: 12px;
+		min-height: 0;
 		padding: 14px;
+	}
+
+	.move-feedback:not(.complete) {
+		min-height: 98px;
 	}
 
 	.caught-up {

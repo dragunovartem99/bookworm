@@ -29,7 +29,12 @@ function advancePosition({
 	session.currentPosition.value = positionAfterMove({ position, move });
 }
 
-function playTrainingMove({ from, to, ...tools }: { from: string; to: string } & MoveTools) {
+function playTrainingMove({
+	from,
+	to,
+	promotion,
+	...tools
+}: { from: string; to: string; promotion?: string } & MoveTools) {
 	const { session } = tools;
 	const position = session.currentPosition.value;
 	const playable = ["learn", "ready", "wrong"].includes(session.status.value);
@@ -40,6 +45,7 @@ function playTrainingMove({ from, to, ...tools }: { from: string; to: string } &
 		position,
 		from,
 		to,
+		promotion,
 		hadMistake: session.hadMistake.value,
 	});
 
@@ -87,7 +93,8 @@ function revealTrainingMove(tools: MoveTools) {
 
 export function useTrainingMoves(tools: MoveTools) {
 	return {
-		playMove: (move: { from: string; to: string }) => playTrainingMove({ ...move, ...tools }),
+		playMove: (move: { from: string; to: string; promotion?: string }) =>
+			playTrainingMove({ ...move, ...tools }),
 		revealMove: () => revealTrainingMove(tools),
 	};
 }

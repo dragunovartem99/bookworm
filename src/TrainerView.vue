@@ -3,18 +3,16 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ChessBoard from "./components/ChessBoard.vue";
+import FreePlayPanel from "./components/FreePlayPanel.vue";
 import LichessAuth from "./components/LichessAuth.vue";
 import LocaleSwitcher from "./components/LocaleSwitcher.vue";
 import MoveText from "./components/MoveText.vue";
-import { useProgress } from "./composables/useProgress";
-import { useQueue } from "./composables/useQueue";
+import { useContinuation } from "./composables/useContinuation";
 import { useStudy } from "./composables/useStudy";
-import { useTraining } from "./composables/useTraining";
-import { useTrainingBoard } from "./composables/useTrainingBoard";
+import { useTrainerSession } from "./composables/useTrainerSession";
 import { toFigurines } from "./lib/notation";
 
 const {
-	state,
 	studies,
 	study,
 	activeStudyId,
@@ -28,6 +26,7 @@ const {
 	isSyncing,
 	showImport,
 	error,
+	state,
 	importStudy,
 	syncStudy,
 	connectLichess,
@@ -35,63 +34,41 @@ const {
 	switchStudy,
 	removeStudy,
 } = useStudy();
-const { progressFor, isMoveNew, needsReview, hasUnseenMoves, eligibleMoves, reviewMove } =
-	useProgress({
-		state,
-		study,
-		currentChapter,
-		selectedColor,
-	});
+const training = useTrainerSession({ state, study, currentChapter, selectedColor });
 const {
-	cards,
-	stats: queueStats,
+	queueStats,
 	upcomingReviewText,
-	nextCard: nextTrainingCard,
-} = useQueue({ currentChapter, selectedColor, progressFor });
-const {
-	currentPosition,
+	sessionReviews,
 	status,
 	statusMessage,
-	sessionReviews,
-	resetKey,
-	playMove,
-	revealMove,
-	nextCard,
-	practiceAnyway,
-} = useTraining({
-	study,
-	currentChapter,
-	selectedColor,
-	cards,
-	reviewMove,
-	isMoveNew,
-	hasUnseenMoves,
-	eligibleMoves,
-	nextCard: nextTrainingCard,
-});
-const {
 	canMove,
 	isFork,
 	branchesVisible,
 	toggleBranches,
-	boardDests,
-	boardFen,
-	lastMove,
 	traceMoves,
 	currentLineLabel,
 	branchLabel,
 	currentComment,
 	traceElement,
-	hintArrows,
-} = useTrainingBoard({
-	currentChapter,
-	currentPosition,
-	status,
-	isMoveNew,
-	needsReview,
-	eligibleMoves,
+	revealMove,
+	nextCard,
+	practiceAnyway,
+} = training;
+const {
+	freePlay,
+	freePlayActive,
+	board: continuationBoard,
+	onBoardMove,
+	startFreePlay,
+} = useContinuation({
+	studyId: activeStudyId,
+	chapterId: selectedChapterId,
+	selectedColor,
+	position: training.currentPosition,
+	trainingBoard: training.continuationBoard,
+	resetKey: training.resetKey,
+	onTrainingMove: training.playMove,
 });
-
 const { t } = useI18n();
 const baseUrl = import.meta.env.BASE_URL;
 const statusText = computed(() => t(statusMessage.value.key, statusMessage.value.params ?? {}));
@@ -332,7 +309,20 @@ const statusText = computed(() => t(statusMessage.value.key, statusMessage.value
 
 			<div class="training-grid">
 				<section class="board-panel">
+					<ChessBoard
+						v-if="continuationBoard.fen"
+						v-bind="continuationBoard"
+						:orientation="selectedColor"
+						@move="onBoardMove"
+					/>
+
+					<FreePlayPanel
+						v-if="freePlayActive"
+						:session="freePlay"
+					/>
+
 					<div
+						v-else
 						class="move-feedback"
 						:class="status"
 						aria-live="polite"
@@ -354,18 +344,31 @@ const statusText = computed(() => t(statusMessage.value.key, statusMessage.value
 							}}</span>
 							<button
 								class="secondary-button"
+								type="button"
 								@click="practiceAnyway"
 							>
 								{{ t("training.reviewPosition") }}
 							</button>
 						</div>
-						<button
+						<div
 							v-else-if="status === 'complete'"
-							class="primary-button compact"
-							@click="nextCard"
+							class="complete-actions"
 						>
-							{{ t("training.nextPosition") }}
-						</button>
+							<button
+								class="secondary-button compact"
+								type="button"
+								@click="startFreePlay"
+							>
+								{{ t("freePlay.button") }}
+							</button>
+							<button
+								class="primary-button compact"
+								type="button"
+								@click="nextCard"
+							>
+								{{ t("training.nextPosition") }}
+							</button>
+						</div>
 						<div
 							v-else-if="canMove && (isFork || status !== 'learn')"
 							class="hint-control"
@@ -410,18 +413,6 @@ const statusText = computed(() => t(statusMessage.value.key, statusMessage.value
 							</div>
 						</div>
 					</div>
-
-					<ChessBoard
-						v-if="boardFen"
-						:fen="boardFen"
-						:orientation="selectedColor"
-						:dests="boardDests"
-						:interactive="canMove"
-						:last-move="lastMove"
-						:hint-arrows="hintArrows"
-						:reset-key="resetKey"
-						@move="playMove"
-					/>
 				</section>
 
 				<aside class="memory-panel">

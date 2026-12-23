@@ -10,19 +10,23 @@ export function resolveTrainingMove({
 	from,
 	to,
 	hadMistake,
+	promotion,
 	isMoveNew,
 	eligibleMoves,
 }: {
 	position: TrainingPosition;
 	from: string;
 	to: string;
+	promotion?: string;
 	hadMistake: boolean;
 	isMoveNew: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
 }): TrainingMoveResult {
 	const eligible = eligibleMoves(position);
 	const candidates = eligible.filter((move) => move.from === from && move.to === to);
-	const move = candidates.find((candidate) => candidate.promotion === "q") ?? candidates[0];
+	const move = promotion
+		? candidates.find((candidate) => candidate.promotion === promotion)
+		: (candidates.find((candidate) => !candidate.promotion) ?? candidates[0]);
 
 	if (!move) return { kind: "mistake", target: eligible[0] };
 	if (hadMistake) return { kind: "retry", move };

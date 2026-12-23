@@ -1,82 +1,80 @@
 import type { Chapter, RepertoireMove, Study } from "./types";
 
-const sameMove = (a: RepertoireMove, b: RepertoireMove) =>
+const sameMove = ({ a, b }: { a: RepertoireMove; b: RepertoireMove }) =>
 	a.from === b.from && a.to === b.to && a.promotion === b.promotion;
 
-function claimId({ id, usedIds }: { id: string; usedIds: Set<string> }): string {
-	let candidate = id;
-	let suffix = 1;
-
-	while (usedIds.has(candidate)) candidate = `${id}-new-${suffix++}`;
-	usedIds.add(candidate);
-	return candidate;
+function collectIds({ moves, ids }: { moves: RepertoireMove[]; ids: Set<string> }) {
+	for (const move of moves) {
+		ids.add(move.id);
+		collectIds({ moves: move.children, ids });
+	}
 }
 
-function addNewMove({
-	move,
-	usedIds,
-}: {
-	move: RepertoireMove;
-	usedIds: Set<string>;
-}): RepertoireMove {
-	return {
-		...move,
-		id: claimId({ id: move.id, usedIds }),
-		children: move.children.map((child) => addNewMove({ move: child, usedIds })),
-	};
-}
+function createMoveMerger(usedIds: Set<string>) {
+	function claimId(base: string): string {
+		let candidate = base;
+		let suffix = 1;
 
-function mergeMoves({
-	previous,
-	incoming,
-	usedIds,
-}: {
-	previous: RepertoireMove[];
-	incoming: RepertoireMove[];
-	usedIds: Set<string>;
-}): RepertoireMove[] {
-	const merged = incoming.map((move) => {
-		const old = previous.find((candidate) => sameMove(candidate, move));
-		if (!old) return addNewMove({ move, usedIds });
+		while (usedIds.has(candidate)) candidate = `${base}-new-${suffix++}`;
+		usedIds.add(candidate);
 
+		return candidate;
+	}
+
+	function addFresh(move: RepertoireMove): RepertoireMove {
 		return {
 			...move,
-			id: old.id,
-			comment: move.comment ?? old.comment,
-			children: mergeMoves({ previous: old.children, incoming: move.children, usedIds }),
+			id: claimId(move.id),
+			children: move.children.map(addFresh),
 		};
-	});
-	const oldOnly = previous.filter((old) => !incoming.some((move) => sameMove(old, move)));
+	}
 
-	return [...merged, ...oldOnly];
+	function mergeMoves({
+		previous,
+		incoming,
+	}: {
+		previous: RepertoireMove[];
+		incoming: RepertoireMove[];
+	}): RepertoireMove[] {
+		return incoming.map((move) => {
+			const old = previous.find((candidate) => sameMove({ a: candidate, b: move }));
+			if (!old) return addFresh(move);
+
+			return {
+				...move,
+				id: old.id,
+				children: mergeMoves({ previous: old.children, incoming: move.children }),
+			};
+		});
+	}
+
+	return { addFresh, mergeMoves };
 }
 
-function mergeChapter({ previous, incoming }: { previous: Chapter; incoming: Chapter }): Chapter {
-	if (previous.fen !== incoming.fen) return incoming;
-
+function mergeChapter({ previous, incoming }: { previous?: Chapter; incoming: Chapter }): Chapter {
 	const usedIds = new Set<string>();
-	const register = (moves: RepertoireMove[]) => {
-		for (const move of moves) {
-			usedIds.add(move.id);
-			register(move.children);
-		}
-	};
-	register(previous.moves);
+	if (previous) collectIds({ moves: previous.moves, ids: usedIds });
+
+	const merger = createMoveMerger(usedIds);
+
+	if (!previous || previous.fen !== incoming.fen) {
+		return { ...incoming, moves: incoming.moves.map(merger.addFresh) };
+	}
 
 	return {
 		...incoming,
-		moves: mergeMoves({ previous: previous.moves, incoming: incoming.moves, usedIds }),
+		moves: merger.mergeMoves({ previous: previous.moves, incoming: incoming.moves }),
 	};
 }
 
 export function mergeStudies({ previous, incoming }: { previous: Study; incoming: Study }): Study {
-	const chapters = incoming.chapters.map((chapter) => {
-		const old = previous.chapters.find((candidate) => candidate.id === chapter.id);
-		return old ? mergeChapter({ previous: old, incoming: chapter }) : chapter;
-	});
-	const oldOnly = previous.chapters.filter(
-		(old) => !incoming.chapters.some((chapter) => chapter.id === old.id)
-	);
-
-	return { ...incoming, chapters: [...chapters, ...oldOnly] };
+	return {
+		...incoming,
+		chapters: incoming.chapters.map((chapter) =>
+			mergeChapter({
+				previous: previous.chapters.find((candidate) => candidate.id === chapter.id),
+				incoming: chapter,
+			})
+		),
+	};
 }

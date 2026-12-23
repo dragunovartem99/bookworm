@@ -3,6 +3,7 @@
 	"private": true,
 	"description": "A local-first opening trainer that turns Lichess studies into spaced repetition",
 	"homepage": "https://dragunovartem99.github.io/bookworm",
+	"license": "MIT",
 	"author": {
 		"name": "Artem Dragunov",
 		"email": "dragunovartem99@gmail.com"

@@ -8,7 +8,7 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 
 - Multiple public or private Lichess studies, imported by URL or ID
 - Optional Lichess sign-in with OAuth PKCE and read-only study access
-- Study sync that merges old and new move trees without losing card IDs
+- Study sync that mirrors the Lichess tree (pruning removed chapters and branches) while keeping move IDs and progress for surviving moves
 - All chapters and PGN variations
 - White or Black training with an interactive board
 - Guided first encounters, followed by unaided recall

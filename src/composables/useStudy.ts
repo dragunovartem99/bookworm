@@ -1,10 +1,11 @@
 import { computed, ref, watch } from "vue";
 
-import { i18n } from "../i18n";
 import { loadState, saveState } from "../lib/storage";
 import type { BoardColor } from "../lib/types";
 import { useLichessAuth } from "./useLichessAuth";
+import { useProgressReset } from "./useProgressReset";
 import { useStudyImport } from "./useStudyImport";
+import { useStudyRemoval } from "./useStudyRemoval";
 import { useStudySync } from "./useStudySync";
 
 export function useStudy() {
@@ -47,6 +48,12 @@ export function useStudy() {
 		error,
 	});
 
+	const { resetChapterProgress, resetStudyProgress } = useProgressReset({
+		state,
+		study,
+		currentChapter,
+	});
+
 	watch(state, (value) => saveState(value), { deep: true, flush: "sync", immediate: true });
 	watch(activeStudyId, (id) => (state.value.activeStudyId = id));
 	watch([() => currentChapter.value?.id, selectedColor], () => {
@@ -62,22 +69,14 @@ export function useStudy() {
 		selectedChapterId.value = study.value?.chapters[0]?.id ?? "";
 	}
 
-	function removeStudy() {
-		if (
-			!study.value ||
-			!window.confirm(i18n.global.t("study.removeConfirm", { title: study.value.title }))
-		)
-			return;
-		const removedId = study.value.id;
-
-		state.value.studies = studies.value.filter((item) => item.id !== removedId);
-		state.value.progress = Object.fromEntries(
-			Object.entries(state.value.progress).filter(([key]) => !key.startsWith(`${removedId}:`))
-		);
-		activeStudyId.value = state.value.studies[0]?.id ?? "";
-		selectedChapterId.value = state.value.studies[0]?.chapters[0]?.id ?? "";
-		showImport.value = false;
-	}
+	const { removeStudy } = useStudyRemoval({
+		state,
+		studies,
+		study,
+		activeStudyId,
+		selectedChapterId,
+		showImport,
+	});
 
 	return {
 		state,
@@ -100,5 +99,7 @@ export function useStudy() {
 		disconnectLichess,
 		switchStudy,
 		removeStudy,
+		resetChapterProgress,
+		resetStudyProgress,
 	};
 }

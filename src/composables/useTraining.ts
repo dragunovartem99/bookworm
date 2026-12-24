@@ -68,7 +68,7 @@ export function useTraining({
 		getToken,
 	});
 
-	useTrainingPersistence({
+	const { restartTraining } = useTrainingPersistence({
 		...context,
 		session,
 		restorePosition,
@@ -80,6 +80,7 @@ export function useTraining({
 
 	return {
 		...session,
+		restartTraining,
 		playMove,
 		revealMove,
 		nextCard: () => {

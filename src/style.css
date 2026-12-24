@@ -118,9 +118,9 @@ a {
 .eyebrow {
 	margin: 0 0 18px;
 	color: var(--accent);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
-	letter-spacing: 2.4px;
+	letter-spacing: 2px;
 }
 
 .hero h1 {
@@ -160,10 +160,10 @@ a {
 	display: block;
 	margin: 2px 4px 10px;
 	color: var(--muted);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
 	text-transform: uppercase;
-	letter-spacing: 1.2px;
+	letter-spacing: 1.1px;
 }
 
 .import-row {
@@ -173,6 +173,7 @@ a {
 
 .import-row input {
 	min-width: 0;
+	min-height: 50px;
 	flex: 1;
 	padding: 0 16px;
 	border: 1px solid var(--line);
@@ -212,15 +213,10 @@ a {
 	background: #a9d9ff;
 }
 
-.primary-button.compact {
-	min-height: 38px;
-	padding: 0 16px;
-}
-
 .form-hint {
 	margin: 12px 4px 0;
 	color: #788797;
-	font-size: 11px;
+	font-size: 12px;
 }
 
 .import-meta {
@@ -237,24 +233,24 @@ a {
 
 .lichess-auth {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
 	flex: none;
 	gap: 7px;
 	color: #788797;
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.5;
 }
 
 .lichess-auth-button {
 	display: inline-flex;
-	align-items: center;
+	align-items: baseline;
 	gap: 4px;
 	padding: 0;
 	border: 0;
 	border-bottom: 1px solid transparent;
 	background: transparent;
 	color: var(--accent);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.5;
 }
@@ -270,12 +266,13 @@ a {
 
 .lichess-connection {
 	display: inline-flex;
-	align-items: center;
+	align-items: baseline;
 	gap: 6px;
 	color: var(--muted);
 }
 
 .lichess-connection > span {
+	align-self: center;
 	width: 6px;
 	height: 6px;
 	border-radius: 50%;
@@ -283,7 +280,7 @@ a {
 }
 
 .workspace-auth {
-	margin: -8px 0 20px;
+	margin: 0 0 24px;
 }
 
 .error-message {
@@ -345,7 +342,11 @@ a {
 	align-items: end;
 	justify-content: space-between;
 	gap: 24px;
-	margin-bottom: 30px;
+	margin-bottom: 20px;
+}
+
+.study-heading > div {
+	min-width: 0;
 }
 
 .study-heading .eyebrow {
@@ -367,12 +368,6 @@ a {
 
 .study-title:hover {
 	color: var(--accent);
-}
-
-.study-actions {
-	display: flex;
-	gap: 16px;
-	padding-bottom: 5px;
 }
 
 .text-button,
@@ -430,14 +425,10 @@ a {
 	background: #8f9ba9;
 }
 
-.text-button.danger:hover {
-	border-color: var(--danger);
-	color: var(--danger);
-}
-
 .library-import {
 	max-width: none;
-	margin: 0 0 24px;
+	margin: 0 0 16px;
+	border-radius: 14px;
 	box-shadow: none;
 }
 
@@ -462,10 +453,10 @@ a {
 .training-controls label > span,
 .training-controls legend {
 	color: var(--muted);
-	font-size: 10px;
+	font-size: 12px;
 	font-weight: 600;
 	text-transform: uppercase;
-	letter-spacing: 1.4px;
+	letter-spacing: 1.1px;
 }
 
 .training-controls select {
@@ -604,7 +595,7 @@ cg-board square.oc.move-dest {
 	display: block;
 	margin-bottom: 5px;
 	color: #8096aa;
-	font-size: 9px;
+	font-size: 12px;
 	font-weight: 600;
 	letter-spacing: 1.2px;
 }
@@ -630,7 +621,7 @@ cg-board square.oc.move-dest {
 
 .task-copy small {
 	color: var(--muted);
-	font-size: 11px;
+	font-size: 12px;
 }
 
 .task-copy small .move-highlight {
@@ -654,7 +645,7 @@ cg-board square.oc.move-dest {
 
 .caught-up > span {
 	color: var(--muted);
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.45;
 }
 
@@ -677,6 +668,7 @@ cg-board square.oc.move-dest {
 .secondary-button.compact,
 .primary-button.compact {
 	min-height: 40px;
+	padding: 0 16px;
 }
 
 .move-feedback.complete {
@@ -837,13 +829,13 @@ cg-board square.oc.move-dest {
 .session-count {
 	margin: 6px 0 0;
 	color: var(--muted);
-	font-size: 10px;
+	font-size: 12px;
 	text-align: left;
 }
 
 .queue-stats span {
 	color: var(--muted);
-	font-size: 11px;
+	font-size: 12px;
 	letter-spacing: 0;
 }
 
@@ -912,7 +904,7 @@ cg-board square.oc.move-dest {
 	display: block;
 	margin-bottom: 7px;
 	color: #8295a8;
-	font-size: 9px;
+	font-size: 12px;
 	font-weight: 600;
 	letter-spacing: 1.2px;
 	text-transform: uppercase;
@@ -981,8 +973,8 @@ cg-board square.oc.move-dest {
 .privacy-note {
 	margin: 0;
 	padding: 18px 22px;
-	color: #748493;
-	font-size: 10px;
+	color: var(--muted);
+	font-size: 12px;
 	line-height: 1.5;
 }
 
@@ -1046,7 +1038,7 @@ cg-board square.oc.move-dest {
 
 	.import-row input {
 		flex: none;
-		height: 48px;
+		height: 50px;
 	}
 
 	.import-meta {
@@ -1056,12 +1048,9 @@ cg-board square.oc.move-dest {
 	}
 
 	.study-heading {
-		align-items: start;
-		flex-direction: column;
-	}
-
-	.study-actions {
-		flex-wrap: wrap;
+		align-items: flex-start;
+		flex-direction: row;
+		gap: 16px;
 	}
 
 	.training-controls {

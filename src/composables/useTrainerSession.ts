@@ -53,6 +53,7 @@ export function useTrainerSession({
 		statusMessage: training.statusMessage,
 		currentPosition: training.currentPosition,
 		resetKey: training.resetKey,
+		restartTraining: training.restartTraining,
 		playMove: training.playMove,
 		revealMove: training.revealMove,
 		nextCard: training.nextCard,

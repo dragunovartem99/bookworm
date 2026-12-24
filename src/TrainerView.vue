@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ChessBoard from "./components/ChessBoard.vue";
@@ -7,6 +7,7 @@ import FreePlayPanel from "./components/FreePlayPanel.vue";
 import LichessAuth from "./components/LichessAuth.vue";
 import LocaleSwitcher from "./components/LocaleSwitcher.vue";
 import MoveText from "./components/MoveText.vue";
+import StudyMenu from "./components/StudyMenu.vue";
 import { useContinuation } from "./composables/useContinuation";
 import { useStudy } from "./composables/useStudy";
 import { useTrainerSession } from "./composables/useTrainerSession";
@@ -33,6 +34,8 @@ const {
 	disconnectLichess,
 	switchStudy,
 	removeStudy,
+	resetChapterProgress,
+	resetStudyProgress,
 } = useStudy();
 const training = useTrainerSession({ state, study, currentChapter, selectedColor });
 const {
@@ -71,7 +74,30 @@ const {
 });
 const { t } = useI18n();
 const baseUrl = import.meta.env.BASE_URL;
+const importInput = ref<HTMLInputElement>();
+
+function openImport() {
+	showImport.value = true;
+	void nextTick(() => importInput.value?.focus());
+}
+
+function closeImport() {
+	showImport.value = false;
+	error.value = "";
+}
 const statusText = computed(() => t(statusMessage.value.key, statusMessage.value.params ?? {}));
+
+function handleResetChapter() {
+	if (!resetChapterProgress()) return;
+	freePlay.stop();
+	training.restartTraining();
+}
+
+function handleResetStudy() {
+	if (!resetStudyProgress()) return;
+	freePlay.stop();
+	training.restartTraining();
+}
 </script>
 
 <template>
@@ -193,38 +219,27 @@ const statusText = computed(() => t(statusMessage.value.key, statusMessage.value
 						{{ study.title }} <span>↗</span>
 					</a>
 				</div>
-				<div class="study-actions">
-					<button
-						class="text-button"
-						@click="showImport = !showImport"
-					>
-						{{ t("study.add") }}
-					</button>
-					<button
-						class="text-button"
-						:disabled="isSyncing"
-						@click="syncStudy"
-					>
-						{{ isSyncing ? t("study.syncing") : t("study.sync") }}
-					</button>
-					<button
-						class="text-button danger"
-						@click="removeStudy"
-					>
-						{{ t("study.remove") }}
-					</button>
-				</div>
+				<StudyMenu
+					:syncing="isSyncing"
+					@add="openImport"
+					@sync="syncStudy"
+					@reset-chapter="handleResetChapter"
+					@reset-study="handleResetStudy"
+					@remove="removeStudy"
+				/>
 			</section>
 
 			<form
 				v-if="showImport"
 				class="import-form library-import"
 				@submit.prevent="importStudy"
+				@keydown.esc="closeImport"
 			>
 				<label for="new-study-url">{{ t("import.addLabel") }}</label>
 				<div class="import-row">
 					<input
 						id="new-study-url"
+						ref="importInput"
 						v-model="studyUrl"
 						type="text"
 						placeholder="https://lichess.org/study/…"
@@ -238,6 +253,14 @@ const statusText = computed(() => t(statusMessage.value.key, statusMessage.value
 						:disabled="isImporting"
 					>
 						{{ isImporting ? t("import.importing") : t("import.submit") }}
+					</button>
+					<button
+						class="secondary-button"
+						type="button"
+						:disabled="isImporting"
+						@click="closeImport"
+					>
+						{{ t("import.cancel") }}
 					</button>
 				</div>
 			</form>

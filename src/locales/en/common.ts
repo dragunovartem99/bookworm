@@ -14,6 +14,7 @@ export default {
 		addLabel: "Add a Lichess study",
 		submit: "Import study",
 		importing: "Importing…",
+		cancel: "Cancel",
 		hint: "A study ID works too. Your progress stays in this browser.",
 	},
 

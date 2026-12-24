@@ -64,13 +64,14 @@ export function useTrainingPersistence({
 		return true;
 	}
 
-	function startTraining() {
+	function startTraining({ restore = true }: { restore?: boolean } = {}) {
 		invalidate();
 		session.sessionReviews.value = 0;
 		session.currentPosition.value = null;
 		session.visitedFens.clear();
+		session.hadMistake.value = false;
 
-		if (!restoreTraining()) chooseNextCard();
+		if (!restore || !restoreTraining()) chooseNextCard();
 	}
 
 	watch(
@@ -80,7 +81,7 @@ export function useTrainingPersistence({
 			() => currentChapter.value?.id,
 			selectedColor,
 		],
-		startTraining,
+		() => startTraining(),
 		{ immediate: true }
 	);
 
@@ -109,4 +110,6 @@ export function useTrainingPersistence({
 		},
 		{ flush: "sync", immediate: true }
 	);
+
+	return { restartTraining: () => startTraining({ restore: false }) };
 }

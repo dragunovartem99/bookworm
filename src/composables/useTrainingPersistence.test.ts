@@ -40,7 +40,17 @@ function restore(path: string[]) {
 	const session = useTrainingSession();
 	const chooseNextCard = vi.fn<() => void>();
 
-	useTrainingPersistence({
+	return { ...runPersistence({ session, chooseNextCard }), data, session, chooseNextCard };
+}
+
+function runPersistence({
+	session,
+	chooseNextCard,
+}: {
+	session: ReturnType<typeof useTrainingSession>;
+	chooseNextCard: () => void;
+}) {
+	return useTrainingPersistence({
 		study: computed(() => study),
 		currentChapter: computed(() => chapter),
 		selectedColor: ref("white"),
@@ -55,8 +65,6 @@ function restore(path: string[]) {
 		invalidate: vi.fn<() => void>(),
 		chooseNextCard,
 	});
-
-	return { data, session, chooseNextCard };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -74,4 +82,20 @@ describe("useTrainingPersistence", () => {
 			expect(data.size).toBe(1);
 		}
 	);
+
+	it("restarts from a fresh card instead of restoring the saved snapshot", () => {
+		const { session } = restore([]);
+		const chooseNextCard = vi.fn<() => void>(() => {
+			session.sessionReviews.value = 0;
+		});
+		const { restartTraining } = runPersistence({ session, chooseNextCard });
+		chooseNextCard.mockClear();
+		session.sessionReviews.value = 7;
+
+		restartTraining();
+
+		expect(session.sessionReviews.value).toBe(0);
+		expect(session.currentPosition.value).toBeNull();
+		expect(chooseNextCard).toHaveBeenCalledOnce();
+	});
 });

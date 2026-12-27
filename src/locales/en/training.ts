@@ -60,6 +60,7 @@ export default {
 		draw: "Draw.",
 		over: "Game over.",
 		eloLabel: "Opponent rating (Lichess blitz)",
-		eloRangeNote: "Lichess blitz scale (not FIDE): makes the mistakes typical of this rating",
+		eloRangeNote:
+			"Lichess blitz scale (not FIDE): skips crude tail blunders, plays above the label",
 	},
 };

@@ -8,9 +8,10 @@ export type MaiaSettings = {
 	topP: number;
 };
 
-// Full softmax over legal moves with no top-p pruning: Maia plays as an opponent in Free Play, so
-// it must keep the human error tail of the chosen Elo rather than cut blunders and outplay the label.
-export const MAIA_SAMPLING = { temperature: 1, topP: 1 } as const;
+// Training sparring uses Maia3's concentrated preset (`sample_from_logits`): cuts the blunder
+// tail and plays near argmax (~40 Elo below it in the 3,000-game arena vs ~300 Elo for full softmax).
+// t-chess keeps full softmax on purpose for its human-like persona.
+export const MAIA_SAMPLING = { temperature: 0.5, topP: 0.9 } as const;
 
 // Paper (Chessformer): Elo interpolates weak/strong embeddings and was trained on 22 Lichess
 // blitz bins (600–2600 in 100-point steps plus the two tails). Any integer in this range is valid.

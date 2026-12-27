@@ -59,7 +59,7 @@ export default {
 		insufficient: "Draw — insufficient material.",
 		draw: "Draw.",
 		over: "Game over.",
-		eloLabel: "Opponent rating (Lichess)",
-		eloRangeNote: "Lichess blitz scale · actual strength roughly ±150",
+		eloLabel: "Opponent rating (Lichess blitz)",
+		eloRangeNote: "Lichess blitz scale (not FIDE): makes the mistakes typical of this rating",
 	},
 };

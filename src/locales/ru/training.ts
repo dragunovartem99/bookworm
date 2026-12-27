@@ -59,7 +59,7 @@ export default {
 		insufficient: "Ничья — недостаточно материала.",
 		draw: "Ничья.",
 		over: "Партия окончена.",
-		eloLabel: "Рейтинг соперника (Lichess)",
-		eloRangeNote: "Шкала Lichess блиц · реальная сила примерно ±150",
+		eloLabel: "Рейтинг соперника (Lichess блиц)",
+		eloRangeNote: "Шкала Lichess блиц (не FIDE): бот ошибается так, как игроки этого рейтинга",
 	},
 };

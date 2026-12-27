@@ -8,10 +8,9 @@ export type MaiaSettings = {
 	topP: number;
 };
 
-// Official `sample_from_logits` concentrated preset: temperature 0.5 with a top-90% nucleus.
-// In a 3,000-game arena run on Maia3 this played within ~40 Elo of pure argmax (while full
-// temperature-1 sampling lost by ~300 Elo) and still varies its moves from game to game.
-export const MAIA_SAMPLING = { temperature: 0.5, topP: 0.9 } as const;
+// Full softmax over legal moves with no top-p pruning: Maia plays as an opponent in Free Play, so
+// it must keep the human error tail of the chosen Elo rather than cut blunders and outplay the label.
+export const MAIA_SAMPLING = { temperature: 1, topP: 1 } as const;
 
 // Paper (Chessformer): Elo interpolates weak/strong embeddings and was trained on 22 Lichess
 // blitz bins (600–2600 in 100-point steps plus the two tails). Any integer in this range is valid.

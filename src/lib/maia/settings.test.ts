@@ -5,7 +5,6 @@ import {
 	MAIA_ELO_DEFAULT,
 	MAIA_ELO_MAX,
 	MAIA_ELO_MIN,
-	MAIA_SAMPLING,
 	maiaSettingsFor,
 } from "./settings";
 
@@ -17,9 +16,9 @@ describe("settings", () => {
 		expect(clampElo(1520.4)).toBe(1520);
 	});
 
-	it("uses the concentrated sampling preset for every Elo", () => {
+	it("uses full-softmax sampling for every Elo so strength matches the rating", () => {
 		for (const elo of [600, 1500, 2600]) {
-			expect(maiaSettingsFor(elo)).toEqual({ elo, ...MAIA_SAMPLING });
+			expect(maiaSettingsFor(elo)).toEqual({ elo, temperature: 1, topP: 1 });
 		}
 	});
 });

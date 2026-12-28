@@ -1,4 +1,8 @@
-import type { CardProgress } from "./types";
+import { chapterCards } from "./repertoire";
+import { cardKey } from "./scheduler";
+import type { BoardColor, CardProgress, Study } from "./types";
+
+const colors: BoardColor[] = ["white", "black"];
 
 type ProgressMap = Record<string, CardProgress>;
 
@@ -20,6 +24,34 @@ export function withoutStudyProgress({
 	studyId: string;
 }): ProgressMap {
 	return withoutPrefix({ progress, prefix: `${studyId}:` });
+}
+
+export function withoutOrphanedStudyProgress({
+	progress,
+	study,
+}: {
+	progress: ProgressMap;
+	study: Study;
+}): ProgressMap {
+	const validKeys = new Set(
+		study.chapters.flatMap((chapter) =>
+			colors.flatMap((color) =>
+				chapterCards({ chapter, color }).map((card) =>
+					cardKey({
+						studyId: study.id,
+						chapterId: chapter.id,
+						color,
+						moveId: card.move.id,
+					})
+				)
+			)
+		)
+	);
+	const prefix = `${study.id}:`;
+
+	return Object.fromEntries(
+		Object.entries(progress).filter(([key]) => !key.startsWith(prefix) || validKeys.has(key))
+	);
 }
 
 export function withoutChapterProgress({

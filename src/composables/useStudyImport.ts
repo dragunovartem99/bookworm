@@ -3,6 +3,7 @@ import type { ComputedRef, Ref } from "vue";
 
 import { i18n } from "../i18n";
 import { mergeStudies } from "../lib/merge";
+import { withoutOrphanedStudyProgress } from "../lib/progress-reset";
 import { fetchStudy, parseStudyReference } from "../lib/study";
 import type { BoardColor, PersistedState, Study } from "../lib/types";
 
@@ -48,6 +49,10 @@ export function useStudyImport({
 			state.value.studies = previous
 				? studies.value.map((item) => (item.id === merged.id ? merged : item))
 				: [...studies.value, merged];
+			state.value.progress = withoutOrphanedStudyProgress({
+				progress: state.value.progress,
+				study: merged,
+			});
 			activeStudyId.value = merged.id;
 			selectedChapterId.value =
 				merged.chapters.find((item) => item.id === reference.chapterId)?.id ??

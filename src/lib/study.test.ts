@@ -47,6 +47,7 @@ describe("fetchStudy", () => {
 			title: "Private study",
 		});
 		expect(fetchMock).toHaveBeenCalledWith("https://lichess.org/api/study/abcd1234.pgn", {
+			cache: "no-store",
 			headers: { Accept: "application/x-chess-pgn" },
 		});
 	});
@@ -60,6 +61,7 @@ describe("fetchStudy", () => {
 		await fetchStudy({ input: "abcd1234", accessToken: "access-token" });
 
 		expect(fetchMock).toHaveBeenCalledWith("https://lichess.org/api/study/abcd1234.pgn", {
+			cache: "no-store",
 			headers: {
 				Accept: "application/x-chess-pgn",
 				Authorization: "Bearer access-token",

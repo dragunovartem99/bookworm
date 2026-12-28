@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { withoutChapterProgress, withoutStudyProgress } from "./progress-reset";
+import {
+	withoutChapterProgress,
+	withoutOrphanedStudyProgress,
+	withoutStudyProgress,
+} from "./progress-reset";
+import { parseStudy } from "./study-parser";
 import type { CardProgress } from "./types";
 
 const card: CardProgress = {
@@ -9,6 +14,29 @@ const card: CardProgress = {
 	reviews: 1,
 	lapses: 0,
 };
+
+describe("withoutOrphanedStudyProgress", () => {
+	it("drops progress of removed moves and chapters while keeping surviving and other studies", () => {
+		const study = parseStudy({
+			id: "abcd1234",
+			url: "https://lichess.org/study/abcd1234",
+			pgn: `[ChapterURL "https://lichess.org/study/abcd1234/chapter1"]\n\n1. e4 e5 *`,
+		});
+		const progress = {
+			"abcd1234:chapter1:white:0": card,
+			"abcd1234:chapter1:white:0.1": card,
+			"abcd1234:chapter1:black:0.0": card,
+			"abcd1234:chapter2:white:0": card,
+			"other:chapter1:white:0": card,
+		};
+
+		expect(withoutOrphanedStudyProgress({ progress, study })).toEqual({
+			"abcd1234:chapter1:white:0": card,
+			"abcd1234:chapter1:black:0.0": card,
+			"other:chapter1:white:0": card,
+		});
+	});
+});
 
 describe("progress reset", () => {
 	it("clears a study without touching other studies with a shared id prefix", () => {

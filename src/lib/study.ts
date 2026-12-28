@@ -49,6 +49,9 @@ export async function fetchStudy({
 }): Promise<Study> {
 	const reference = parseStudyReference(input);
 	const response = await fetch(`https://lichess.org/api/study/${reference.id}.pgn`, {
+		// Lichess caches public PGNs for 15s and debounces study.updatedAt by 5s, so a
+		// normal or conditional fetch right after an edit can return a stale PGN.
+		cache: "no-store",
 		headers: {
 			Accept: "application/x-chess-pgn",
 			...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),

@@ -58,28 +58,31 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("useTrainerHotkeys R key", () => {
+describe("useTrainerHotkeys G key", () => {
 	it("starts Maia from summary only when a position is on the board", () => {
 		const { scope, currentPosition, actions } = setup();
-		currentPosition.value = null;
 		expect(press(doc, "KeyR")).toBe(false);
+		currentPosition.value = null;
+		expect(press(doc, "KeyG")).toBe(false);
 		expect(actions.startFreePlay).not.toHaveBeenCalled();
 		currentPosition.value = { fen: "fen" };
-		expect(press(doc, "KeyR")).toBe(true);
+		expect(press(doc, "KeyG")).toBe(true);
 		expect(actions.startFreePlay).toHaveBeenCalledTimes(1);
 		scope.stop();
 	});
 
-	it("uses R for Maia start in setup and restart during play", () => {
+	it("uses G for Maia start in setup and restart during play, never R", () => {
 		const { scope, freePlayActive, isSetup, actions } = setup();
 		freePlayActive.value = true;
 		isSetup.value = true;
 		expect(press(doc, "KeyF")).toBe(false);
-		expect(press(doc, "KeyR")).toBe(true);
+		expect(press(doc, "KeyR")).toBe(false);
+		expect(press(doc, "KeyG")).toBe(true);
 		expect(actions.begin).toHaveBeenCalledTimes(1);
 		expect(actions.restart).not.toHaveBeenCalled();
 		isSetup.value = false;
-		expect(press(doc, "KeyR")).toBe(true);
+		expect(press(doc, "KeyR")).toBe(false);
+		expect(press(doc, "KeyG")).toBe(true);
 		expect(actions.restart).toHaveBeenCalledTimes(1);
 		expect(press(doc, "Escape")).toBe(true);
 		expect(actions.stop).toHaveBeenCalledTimes(1);

@@ -39,7 +39,7 @@ export function useTrainerHotkeys(options: TrainerHotkeyOptions) {
 			status.value !== "learn",
 		branches: !freePlayActive.value && board.canMove.value && board.isFork.value,
 		// Mirrors the visible Maia action: summary continuation (only with a position),
-		// setup start and in-game restart share the single R key.
+		// setup start and in-game restart share the single G key.
 		maia:
 			freePlayActive.value ||
 			(hasSummaryPrimary.value && Boolean(training.currentPosition.value)),

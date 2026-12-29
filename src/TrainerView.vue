@@ -301,7 +301,7 @@ const sidebarLineLabel = computed(() => {
 									@click="startFreePlay"
 								>
 									{{ t("freePlay.button") }}
-									<kbd class="hotkey-kbd">R</kbd>
+									<kbd class="hotkey-kbd">G</kbd>
 								</button>
 							</div>
 							<div

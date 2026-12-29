@@ -88,9 +88,11 @@ export async function runSyncEngine(options: RunSyncEngineOptions): Promise<Sync
 		for (const id of applied.removeIds) {
 			removeIds.add(id);
 			fetchIds.delete(id);
+			remoteById.delete(id);
 		}
 		for (const id of applied.fetchIds) {
-			if (!removeIds.has(id)) fetchIds.add(id);
+			removeIds.delete(id);
+			fetchIds.add(id);
 		}
 
 		cursor = response.seq;

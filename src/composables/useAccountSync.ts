@@ -1,9 +1,7 @@
-import { computed, ref, watch } from "vue";
+import { computed, watch } from "vue";
 import type { Ref } from "vue";
 
-import { i18n } from "../i18n";
-import { createSessionWithLichess, fetchServerLichessToken } from "../lib/sync-api";
-import { setLichessTokenOwner } from "../lib/user-storage";
+import { useAccountAuth } from "./useAccountAuth";
 import { useCloudSession } from "./useCloudSession";
 import { useProgressSync } from "./useProgressSync";
 import { useSyncWake } from "./useSyncWake";
@@ -16,7 +14,6 @@ export function useAccountSync(options: {
 	switchLocalUser: (nextUserId: string | null) => void;
 }) {
 	const cloud = useCloudSession();
-	const accountError = ref<string>("");
 	const sync = useProgressSync({
 		userId: computed(() => cloud.user.value?.id ?? null),
 		sessionToken: cloud.sessionToken,
@@ -29,70 +26,22 @@ export function useAccountSync(options: {
 		onPersistMeta: cloud.persistMeta,
 		onUnauthorized: cloud.invalidateToken,
 	});
-
-	let exchanging = false;
-
-	async function exchangeToken(accessToken: string) {
-		if (exchanging || cloud.sessionToken.value || !accessToken) return;
-		exchanging = true;
-		accountError.value = "";
-
-		try {
-			const session = await createSessionWithLichess({ lichessToken: accessToken });
-			// Switch folders BEFORE adopting the session, so the old user's state
-			// is saved into the old user's folder and never mixed into the new one.
-			options.switchLocalUser(session.user.id);
-			cloud.adoptSession(session);
-			options.lichessAccessToken.value = accessToken;
-			setLichessTokenOwner(session.user.id);
-			void sync.syncNow();
-		} catch (caught) {
-			accountError.value =
-				caught instanceof Error ? caught.message : i18n.global.t("errors.syncLoginFailed");
-		} finally {
-			exchanging = false;
-		}
-	}
-
-	async function restoreCloudAccess() {
-		if (!cloud.signedIn.value || !cloud.user.value) return;
-		setLichessTokenOwner(cloud.user.value.id);
-		if (!options.lichessAccessToken.value) {
-			try {
-				options.lichessAccessToken.value = await fetchServerLichessToken({
-					sessionToken: cloud.sessionToken.value,
-				});
-			} catch {
-				// Public studies still sync; user can reconnect Lichess for private ones.
-			}
-		}
-		void sync.syncNow();
-	}
-
-	async function signIn() {
-		accountError.value = "";
-		if (cloud.sessionToken.value) return sync.syncNow();
-		if (options.lichessAccessToken.value) {
-			await exchangeToken(options.lichessAccessToken.value);
-			return;
-		}
-		await options.connectLichess();
-	}
-
-	function signOut() {
-		cloud.signOut();
-		options.switchLocalUser(null);
-		accountError.value = "";
-	}
+	const auth = useAccountAuth({
+		cloud,
+		lichessAccessToken: options.lichessAccessToken,
+		connectLichess: options.connectLichess,
+		switchLocalUser: options.switchLocalUser,
+		syncNow: sync.syncNow,
+	});
 
 	watch(
 		options.lichessAccessToken,
 		(token) => {
-			if (token && !cloud.sessionToken.value) void exchangeToken(token);
+			if (token && !cloud.sessionToken.value) void auth.signIn();
 		},
 		{ immediate: true }
 	);
-	void restoreCloudAccess();
+	void auth.restoreCloudAccess();
 	useSyncWake(cloud.signedIn, () => void sync.syncNow());
 
 	return {
@@ -100,9 +49,9 @@ export function useAccountSync(options: {
 		signedIn: cloud.signedIn,
 		syncStatus: sync.status,
 		lastSyncedAt: sync.lastSyncedAt,
-		accountError: computed(() => sync.error.value || accountError.value),
-		signIn,
-		signOut,
+		accountError: computed(() => sync.error.value || auth.accountError.value),
+		signIn: auth.signIn,
+		signOut: auth.signOut,
 		syncNow: () => sync.syncNow(),
 	};
 }

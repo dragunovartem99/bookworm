@@ -42,6 +42,22 @@ describe("outbox sync engine: multi-device convergence", () => {
 		expect(a.current.state.progress[cardKey]).toBeDefined();
 	});
 
+	it("clears pending downloads when another device deletes the study", async () => {
+		const server = createSyncTestServer();
+		const a = makeSyncClient(server);
+		a.current = upsertLocalStudies({ ...a.current, incoming: [testStudy("study001")] });
+		await a.sync();
+
+		const b = makeSyncClient(server);
+		expect((await b.sync()).fetchIds).toEqual(["study001"]);
+		a.current = removeLocalStudy({ ...a.current, studyId: "study001" });
+		await a.sync();
+
+		const deleted = await b.sync();
+		expect(deleted.removeIds).toEqual(["study001"]);
+		expect(deleted.fetchIds).toEqual([]);
+	});
+
 	it("propagates explicit local study removal and resets to other devices", async () => {
 		const server = createSyncTestServer();
 		const a = makeSyncClient(server);

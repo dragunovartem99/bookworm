@@ -21,6 +21,7 @@ export function useStudyPicker(options: {
 	const open = ref<boolean>(false);
 	const importing = ref<boolean>(false);
 	const progress = ref<{ done: number; total: number }>({ done: 0, total: 0 });
+	let sessionId = 0;
 	const list = usePickerList({
 		studies: options.studies,
 		username: options.username,
@@ -28,11 +29,13 @@ export function useStudyPicker(options: {
 	});
 
 	function close() {
-		if (!importing.value) open.value = false;
+		sessionId++;
+		open.value = false;
+		list.invalidateLoad();
 	}
 
 	async function openPicker() {
-		list.error.value = "";
+		sessionId++;
 		if (!options.lichessAccessToken.value) {
 			markPickerIntent();
 			await options.connectLichess();
@@ -47,33 +50,45 @@ export function useStudyPicker(options: {
 		const ids = list.selectedIds.value;
 		if (importing.value || ids.length === 0) return;
 		importing.value = true;
+		const currentSession = sessionId;
 		list.error.value = "";
 		progress.value = { done: 0, total: ids.length };
 
-		const { imported, failed } = await importStudiesByIds({
-			ids,
-			accessToken: options.lichessAccessToken.value,
-			onProgress: (done) => {
-				progress.value = { ...progress.value, done };
-			},
-		});
-		applyImportedSelection({
-			state: options.state,
-			activeStudyId: options.activeStudyId,
-			selectedChapterId: options.selectedChapterId,
-			imported,
-		});
-		void options.syncNow();
-		importing.value = false;
-		if (failed === 0) {
-			open.value = false;
-			return;
+		try {
+			const { imported, failed } = await importStudiesByIds({
+				ids,
+				accessToken: options.lichessAccessToken.value,
+				onProgress: (done) => {
+					progress.value = { ...progress.value, done };
+				},
+			});
+			applyImportedSelection({
+				state: options.state,
+				activeStudyId: options.activeStudyId,
+				selectedChapterId: options.selectedChapterId,
+				imported,
+			});
+			void options.syncNow();
+
+			// Modal was closed or reopened meanwhile: import result already applied to
+			// the library, do not touch the fresh modal state.
+			if (sessionId !== currentSession) return;
+
+			if (failed === 0) {
+				sessionId++;
+				open.value = false;
+				return;
+			}
+			await list.loadList();
+			if (sessionId === currentSession) {
+				list.error.value = i18n.global.t("picker.partialError", {
+					count: failed,
+					total: ids.length,
+				});
+			}
+		} finally {
+			importing.value = false;
 		}
-		await list.loadList();
-		list.error.value = i18n.global.t("picker.partialError", {
-			count: failed,
-			total: ids.length,
-		});
 	}
 
 	watch(

@@ -1,5 +1,6 @@
 import { i18n } from "../i18n";
 import { parseStudy } from "./repertoire";
+import { fetchWithTimeout } from "./timeout-fetch";
 import type { Study } from "./types";
 
 export type StudyReference = {
@@ -48,15 +49,19 @@ export async function fetchStudy({
 	accessToken?: string;
 }): Promise<Study> {
 	const reference = parseStudyReference(input);
-	const response = await fetch(`https://lichess.org/api/study/${reference.id}.pgn`, {
-		// Lichess caches public PGNs for 15s and debounces study.updatedAt by 5s, so a
-		// normal or conditional fetch right after an edit can return a stale PGN.
-		cache: "no-store",
-		headers: {
-			Accept: "application/x-chess-pgn",
-			...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+	const response = await fetchWithTimeout(
+		`https://lichess.org/api/study/${reference.id}.pgn`,
+		{
+			// Lichess caches public PGNs for 15s and debounces study.updatedAt by 5s, so a
+			// normal or conditional fetch right after an edit can return a stale PGN.
+			cache: "no-store",
+			headers: {
+				Accept: "application/x-chess-pgn",
+				...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+			},
 		},
-	});
+		25_000
+	);
 
 	if (response.status === 401 || response.status === 403) {
 		throw new Error(i18n.global.t("errors.lichessAuthFailed"));

@@ -18,6 +18,7 @@ export function usePickerList(options: {
 	const query = ref<string>("");
 	const selected = ref<Record<string, boolean>>({});
 	const error = ref<string>("");
+	let loadVersion = 0;
 
 	const importedIds = computed(() => new Set(options.studies.value.map((s) => s.id)));
 	const filtered = computed(() => filterStudyList({ items: items.value, query: query.value }));
@@ -26,6 +27,7 @@ export function usePickerList(options: {
 	);
 
 	async function loadList() {
+		const version = ++loadVersion;
 		loading.value = true;
 		error.value = "";
 		try {
@@ -33,14 +35,21 @@ export function usePickerList(options: {
 			const username =
 				options.username.value || (await fetchLichessUsername({ accessToken: token }));
 			const list = await fetchOwnerStudies({ username, accessToken: token });
+			if (version !== loadVersion) return;
 			items.value = list;
 			selected.value = defaultSelection({ items: list, importedIds: importedIds.value });
 		} catch (caught) {
+			if (version !== loadVersion) return;
 			error.value =
 				caught instanceof Error ? caught.message : i18n.global.t("picker.loadFailed");
 		} finally {
-			loading.value = false;
+			if (version === loadVersion) loading.value = false;
 		}
+	}
+
+	function invalidateLoad() {
+		loadVersion++;
+		loading.value = false;
 	}
 
 	function selectAllFiltered() {
@@ -69,6 +78,7 @@ export function usePickerList(options: {
 		filtered,
 		selectedIds,
 		loadList,
+		invalidateLoad,
 		selectAllFiltered,
 		clearSelection,
 		toggle,

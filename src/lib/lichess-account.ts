@@ -1,4 +1,5 @@
 import { i18n } from "../i18n";
+import { fetchWithTimeout } from "./timeout-fetch";
 
 export type LichessStudySummary = {
 	id: string;
@@ -16,7 +17,7 @@ export async function fetchOwnerStudies({
 	username: string;
 	accessToken: string;
 }): Promise<LichessStudySummary[]> {
-	const response = await fetch(
+	const response = await fetchWithTimeout(
 		`https://lichess.org/api/study/by/${encodeURIComponent(username)}`,
 		{
 			cache: "no-store",
@@ -24,7 +25,8 @@ export async function fetchOwnerStudies({
 				Accept: "application/x-ndjson",
 				...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
 			},
-		}
+		},
+		15_000
 	);
 
 	if (response.status === 401 || response.status === 403) {

@@ -12,6 +12,7 @@ const props = defineProps<{
 	signedIn: boolean;
 	status: SyncStatus;
 	error: string;
+	connecting: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -73,6 +74,7 @@ watch(open, (isOpen, _old, onCleanup) => {
 			v-if="!signedIn"
 			class="sign-in-chip"
 			type="button"
+			:disabled="connecting"
 			:title="t('sync.landingTitle')"
 			@click="emit('signIn')"
 		>

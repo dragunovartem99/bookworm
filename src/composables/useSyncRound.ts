@@ -28,15 +28,17 @@ export async function runProgressSyncRound(
 	options: Options,
 	retryMissing: boolean
 ): Promise<boolean> {
+	const roundToken = options.sessionToken.value;
 	try {
 		const result = await runSyncBatch({
-			sessionToken: options.sessionToken.value,
+			sessionToken: roundToken,
 			progress: options.state.value.progress,
 			studies: options.state.value.studies,
 			mirror: options.mirror.value,
 			retryMissing,
 			push: pushServerSync,
 		});
+		if (options.sessionToken.value !== roundToken) return false;
 		options.onMirror(result.mirror);
 		options.setApplyingRemote(true);
 		try {

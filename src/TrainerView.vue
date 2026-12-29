@@ -16,6 +16,7 @@ const {
 	studies,
 	study,
 	activeStudyId,
+	isConnectingLichess,
 	studyUrl,
 	currentChapter,
 	selectedChapterId,
@@ -105,6 +106,7 @@ const { t } = useI18n();
 					:signed-in="signedIn"
 					:status="syncStatus"
 					:error="accountError"
+					:connecting="isConnectingLichess"
 					@sign-in="signInToSync"
 					@sign-out="signOutAccount"
 					@sync="syncProgressNow"
@@ -163,7 +165,7 @@ const { t } = useI18n();
 					:signed-in="signedIn"
 					:username="accountUser?.username ?? ''"
 					:status="syncStatus"
-					:connecting="isImporting"
+					:connecting="isConnectingLichess"
 					@sign-in="signInToSync"
 					@browse="picker.openPicker()"
 				/>

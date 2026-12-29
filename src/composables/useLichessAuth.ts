@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { onScopeDispose, ref } from "vue";
 import type { Ref } from "vue";
 
 import { i18n } from "../i18n";
@@ -18,12 +18,14 @@ export function useLichessAuth({
 	showImport: Ref<boolean>;
 	error: Ref<string>;
 }) {
-	const lichessAccessToken = ref(getLichessAccessToken());
-	const isConnectingLichess = ref(false);
+	const lichessAccessToken = ref<string>(getLichessAccessToken());
+	const isConnectingLichess = ref<boolean>(false);
+	let connectingStartedAt = 0;
 
 	async function connectLichess() {
 		if (isConnectingLichess.value) return;
 		isConnectingLichess.value = true;
+		connectingStartedAt = Date.now();
 		error.value = "";
 
 		try {
@@ -40,12 +42,12 @@ export function useLichessAuth({
 	function disconnectLichess() {
 		clearLichessAuth();
 		lichessAccessToken.value = "";
+		isConnectingLichess.value = false;
 		error.value = "";
 	}
 
 	async function restoreLichessLogin() {
 		isConnectingLichess.value = true;
-
 		try {
 			const result = await finishLichessLogin();
 			if (!result) return;
@@ -63,7 +65,24 @@ export function useLichessAuth({
 		}
 	}
 
+	// Bfcache restore (browser Back from Lichess OAuth) freezes the page without
+	// running setup again: clear the connecting flag so buttons respond again.
+	function resetStaleConnecting() {
+		if (!isConnectingLichess.value) return;
+		const params = new URLSearchParams(window.location.search);
+		const hasCallback = params.has("code") || params.has("error");
+		if (!hasCallback && (Date.now() - connectingStartedAt > 3000 || performance.now() < 50)) {
+			isConnectingLichess.value = false;
+		}
+	}
+
 	void restoreLichessLogin();
+	window.addEventListener("pageshow", resetStaleConnecting);
+	document.addEventListener("visibilitychange", resetStaleConnecting);
+	onScopeDispose(() => {
+		window.removeEventListener("pageshow", resetStaleConnecting);
+		document.removeEventListener("visibilitychange", resetStaleConnecting);
+	});
 
 	return {
 		lichessAccessToken,

@@ -23,17 +23,17 @@ describe("withoutOrphanedStudyProgress", () => {
 			pgn: `[ChapterURL "https://lichess.org/study/abcd1234/chapter1"]\n\n1. e4 e5 *`,
 		});
 		const progress = {
-			"abcd1234:chapter1:white:0": card,
-			"abcd1234:chapter1:white:0.1": card,
-			"abcd1234:chapter1:black:0.0": card,
-			"abcd1234:chapter2:white:0": card,
-			"other:chapter1:white:0": card,
+			"abcd1234:chapter1:white:e2e4": card,
+			"abcd1234:chapter1:white:d2d4": card,
+			"abcd1234:chapter1:black:e2e4/e7e5": card,
+			"abcd1234:chapter2:white:e2e4": card,
+			"other:chapter1:white:e2e4": card,
 		};
 
 		expect(withoutOrphanedStudyProgress({ progress, study })).toEqual({
-			"abcd1234:chapter1:white:0": card,
-			"abcd1234:chapter1:black:0.0": card,
-			"other:chapter1:white:0": card,
+			"abcd1234:chapter1:white:e2e4": card,
+			"abcd1234:chapter1:black:e2e4/e7e5": card,
+			"other:chapter1:white:e2e4": card,
 		});
 	});
 });

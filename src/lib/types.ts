@@ -76,7 +76,7 @@ export type Preferences = {
 };
 
 export type PersistedState = {
-	version: 3;
+	version: 4;
 	studies: Study[];
 	activeStudyId?: string;
 	progress: Record<string, CardProgress>;

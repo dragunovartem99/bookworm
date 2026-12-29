@@ -1,0 +1,87 @@
+import type { Ref } from "vue";
+
+import { SyncApiError, pushServerSync } from "../lib/sync-api";
+import {
+	applyStudyRemovals,
+	downloadMissingStudies,
+	mergeIncomingProgress,
+	upsertStudyInList,
+} from "../lib/sync-apply";
+import { runSyncBatch } from "../lib/sync-batch";
+import type { SyncMirror } from "../lib/sync-types";
+import type { CardProgress, PersistedState } from "../lib/types";
+
+type Options = {
+	state: Ref<PersistedState>;
+	sessionToken: Ref<string>;
+	mirror: Ref<SyncMirror>;
+	accessToken: Ref<string>;
+	activeStudyId: Ref<string>;
+	selectedChapterId: Ref<string>;
+	onMirror: (next: SyncMirror) => void;
+	onUnauthorized: () => void;
+	isApplyingRemote: () => boolean;
+	setApplyingRemote: (value: boolean) => void;
+};
+
+export async function runProgressSyncRound(
+	options: Options,
+	retryMissing: boolean
+): Promise<boolean> {
+	try {
+		const result = await runSyncBatch({
+			sessionToken: options.sessionToken.value,
+			progress: options.state.value.progress,
+			studies: options.state.value.studies,
+			mirror: options.mirror.value,
+			retryMissing,
+			push: pushServerSync,
+		});
+		options.onMirror(result.mirror);
+		options.setApplyingRemote(true);
+		try {
+			applyResult(options, result.progress, result.removeIds);
+			const ids = result.fetchIds.filter((id) => !result.removeIds.includes(id));
+			await downloadMissingStudies({
+				ids,
+				accessToken: options.accessToken.value,
+				onDownloaded: (study) => {
+					const value = options.state.value;
+					options.state.value = {
+						...value,
+						studies: upsertStudyInList({ studies: value.studies, incoming: study }),
+					};
+				},
+			});
+		} finally {
+			options.setApplyingRemote(false);
+		}
+		return true;
+	} catch (caught) {
+		if (caught instanceof SyncApiError && caught.status === 401) options.onUnauthorized();
+		return false;
+	}
+}
+
+function applyResult(
+	options: Options,
+	progress: Record<string, CardProgress>,
+	removeIds: string[]
+) {
+	const value = options.state.value;
+	const withRemovals = applyStudyRemovals({
+		studies: value.studies,
+		progress: value.progress,
+		removeIds,
+	});
+	options.state.value = {
+		...value,
+		studies: withRemovals.studies,
+		progress: mergeIncomingProgress({ current: withRemovals.progress, incoming: progress }),
+	};
+	if (removeIds.includes(options.activeStudyId.value)) {
+		const first = options.state.value.studies[0];
+		options.activeStudyId.value = first?.id ?? "";
+		options.selectedChapterId.value = first?.chapters[0]?.id ?? "";
+	}
+}

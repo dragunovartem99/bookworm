@@ -11,6 +11,7 @@ defineProps<{
 const emit = defineEmits<{
 	"add": [];
 	"sync": [];
+	"browse": [];
 	"reset-chapter": [];
 	"reset-study": [];
 	"remove": [];
@@ -124,6 +125,16 @@ watch(open, (isOpen, _previous, onCleanup) => {
 			>
 				<Icon name="refresh" />
 				<span>{{ syncing ? t("study.syncing") : t("study.sync") }}</span>
+			</button>
+
+			<button
+				type="button"
+				class="menu-item"
+				role="menuitem"
+				@click="runAction(() => emit('browse'))"
+			>
+				<Icon name="library" />
+				<span>{{ t("study.browse") }}</span>
 			</button>
 
 			<button

@@ -21,5 +21,10 @@ export default {
 		signInUnverified: "Lichess sign-in could not be verified. Please try again",
 		tokenHttp: "Lichess could not complete sign-in (HTTP {status})",
 		invalidToken: "Lichess returned an invalid access token",
+		syncNetwork: "Couldn’t reach the sync server. Progress is saved in this browser.",
+		syncHttp: "Sync server responded with HTTP {status}",
+		syncLoginFailed: "Couldn’t sign in to sync",
+		studyListAuth:
+			"Lichess authorization expired. Connect Lichess again to list private studies.",
 	},
 };

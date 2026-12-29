@@ -1,25 +1,22 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import AccountMenu from "./components/AccountMenu.vue";
 import ChessBoard from "./components/ChessBoard.vue";
 import FreePlayPanel from "./components/FreePlayPanel.vue";
-import LichessAuth from "./components/LichessAuth.vue";
+import LandingSyncCard from "./components/LandingSyncCard.vue";
 import LocaleSwitcher from "./components/LocaleSwitcher.vue";
 import MoveText from "./components/MoveText.vue";
 import StudyMenu from "./components/StudyMenu.vue";
-import { useContinuation } from "./composables/useContinuation";
-import { useStudy } from "./composables/useStudy";
-import { useTrainerSession } from "./composables/useTrainerSession";
-import { toFigurines } from "./lib/notation";
+import StudyPickerModal from "./components/StudyPickerModal.vue";
+import SyncStatusLine from "./components/SyncStatusLine.vue";
+import { useTrainerWorkspace } from "./composables/useTrainerWorkspace";
 
 const {
 	studies,
 	study,
 	activeStudyId,
 	studyUrl,
-	lichessAccessToken,
-	isConnectingLichess,
 	currentChapter,
 	selectedChapterId,
 	selectedColor,
@@ -27,23 +24,32 @@ const {
 	isSyncing,
 	showImport,
 	error,
-	state,
 	importStudy,
 	syncStudy,
-	connectLichess,
-	disconnectLichess,
 	switchStudy,
 	removeStudy,
-	resetChapterProgress,
-	resetStudyProgress,
-} = useStudy();
-const training = useTrainerSession({ state, study, currentChapter, selectedColor });
-const {
+	accountUser,
+	signedIn,
+	syncStatus,
+	accountError,
+	signInToSync,
+	signOutAccount,
+	syncProgressNow,
+	picker,
+	openImport,
+	closeImport,
+	handleResetChapter,
+	handleResetStudy,
+	freePlay,
+	freePlayActive,
+	continuationBoard,
+	onBoardMove,
+	startFreePlay,
 	queueStats,
 	upcomingReviewText,
 	sessionReviews,
 	status,
-	statusMessage,
+	statusText,
 	canMove,
 	isFork,
 	branchesVisible,
@@ -56,48 +62,24 @@ const {
 	revealMove,
 	nextCard,
 	practiceAnyway,
-} = training;
+	baseUrl,
+	importInput,
+	toFigurines,
+} = useTrainerWorkspace();
+
 const {
-	freePlay,
-	freePlayActive,
-	board: continuationBoard,
-	onBoardMove,
-	startFreePlay,
-} = useContinuation({
-	studyId: activeStudyId,
-	chapterId: selectedChapterId,
-	selectedColor,
-	position: training.currentPosition,
-	trainingBoard: training.continuationBoard,
-	resetKey: training.resetKey,
-	onTrainingMove: training.playMove,
-});
+	open: pickerOpen,
+	loading: pickerLoading,
+	importing: pickerImporting,
+	filtered: pickerItems,
+	query: pickerQuery,
+	selected: pickerSelected,
+	selectedIds: pickerSelectedIds,
+	progress: pickerProgress,
+	error: pickerError,
+} = picker;
+
 const { t } = useI18n();
-const baseUrl = import.meta.env.BASE_URL;
-const importInput = ref<HTMLInputElement>();
-
-function openImport() {
-	showImport.value = true;
-	void nextTick(() => importInput.value?.focus());
-}
-
-function closeImport() {
-	showImport.value = false;
-	error.value = "";
-}
-const statusText = computed(() => t(statusMessage.value.key, statusMessage.value.params ?? {}));
-
-function handleResetChapter() {
-	if (!resetChapterProgress()) return;
-	freePlay.stop();
-	training.restartTraining();
-}
-
-function handleResetStudy() {
-	if (!resetStudyProgress()) return;
-	freePlay.stop();
-	training.restartTraining();
-}
 </script>
 
 <template>
@@ -117,7 +99,19 @@ function handleResetStudy() {
 				/>
 				<span>bookworm</span>
 			</RouterLink>
-			<LocaleSwitcher />
+			<div class="topbar-actions">
+				<AccountMenu
+					:user="accountUser"
+					:signed-in="signedIn"
+					:status="syncStatus"
+					:error="accountError"
+					@sign-in="signInToSync"
+					@sign-out="signOutAccount"
+					@sync="syncProgressNow"
+					@browse="picker.openPicker()"
+				/>
+				<LocaleSwitcher />
+			</div>
 		</header>
 
 		<main
@@ -153,17 +147,9 @@ function handleResetStudy() {
 							{{ isImporting ? t("import.importing") : t("import.submit") }}
 						</button>
 					</div>
-					<div class="import-meta">
-						<p class="form-hint">
-							{{ t("import.hint") }}
-						</p>
-						<LichessAuth
-							:connected="lichessAccessToken !== ''"
-							:connecting="isConnectingLichess"
-							@connect="connectLichess"
-							@disconnect="disconnectLichess"
-						/>
-					</div>
+					<p class="form-hint">
+						{{ t("import.hint") }}
+					</p>
 					<p
 						v-if="error"
 						class="error-message"
@@ -172,6 +158,15 @@ function handleResetStudy() {
 						{{ error }}
 					</p>
 				</form>
+
+				<LandingSyncCard
+					:signed-in="signedIn"
+					:username="accountUser?.username ?? ''"
+					:status="syncStatus"
+					:connecting="isImporting"
+					@sign-in="signInToSync"
+					@browse="picker.openPicker()"
+				/>
 			</section>
 
 			<ol
@@ -223,6 +218,7 @@ function handleResetStudy() {
 					:syncing="isSyncing"
 					@add="openImport"
 					@sync="syncStudy"
+					@browse="picker.openPicker()"
 					@reset-chapter="handleResetChapter"
 					@reset-study="handleResetStudy"
 					@remove="removeStudy"
@@ -265,12 +261,12 @@ function handleResetStudy() {
 				</div>
 			</form>
 
-			<LichessAuth
-				class="workspace-auth"
-				:connected="lichessAccessToken !== ''"
-				:connecting="isConnectingLichess"
-				@connect="connectLichess"
-				@disconnect="disconnectLichess"
+			<SyncStatusLine
+				:signed-in="signedIn"
+				:status="syncStatus"
+				@sign-in="signInToSync"
+				@sync="syncProgressNow"
+				@browse="picker.openPicker()"
 			/>
 
 			<section class="training-controls">
@@ -530,5 +526,25 @@ function handleResetStudy() {
 				</aside>
 			</div>
 		</main>
+
+		<StudyPickerModal
+			:open="pickerOpen"
+			:loading="pickerLoading"
+			:importing="pickerImporting"
+			:items="pickerItems"
+			:query="pickerQuery"
+			:selected="pickerSelected"
+			:selected-count="pickerSelectedIds.length"
+			:imported-ids="studies.map((s) => s.id)"
+			:progress="pickerProgress"
+			:error="pickerError"
+			@update:query="pickerQuery = $event"
+			@toggle="picker.toggle($event)"
+			@close="picker.close()"
+			@select-all="picker.selectAllFiltered()"
+			@clear="picker.clearSelection()"
+			@import="picker.importSelected()"
+			@retry="picker.loadList()"
+		/>
 	</div>
 </template>

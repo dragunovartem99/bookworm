@@ -2,6 +2,7 @@ export default {
 	study: {
 		current: "CURRENT STUDY",
 		add: "Add study",
+		browse: "My Lichess studies",
 		syncing: "Syncing…",
 		menu: "Study menu",
 		sync: "Sync with Lichess",

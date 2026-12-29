@@ -1,5 +1,5 @@
+import { moveProgressKey } from "./card-path";
 import { chapterCards } from "./repertoire";
-import { cardKey } from "./scheduler";
 import type { BoardColor, CardProgress, Study } from "./types";
 
 const colors: BoardColor[] = ["white", "black"];
@@ -37,9 +37,9 @@ export function withoutOrphanedStudyProgress({
 		study.chapters.flatMap((chapter) =>
 			colors.flatMap((color) =>
 				chapterCards({ chapter, color }).map((card) =>
-					cardKey({
+					moveProgressKey({
 						studyId: study.id,
-						chapterId: chapter.id,
+						chapter,
 						color,
 						moveId: card.move.id,
 					})

@@ -57,6 +57,16 @@ export function pickNextCard({
 	});
 
 	return pool.toSorted((a, b) => {
+		// Learning and relearning cards that are due right now (including positions
+		// just failed and corrected) come before regular reviews, Anki-style.
+		const aLearningDue = Boolean(
+			a.progress && a.progress.interval === 0 && isDue({ progress: a.progress, now })
+		);
+		const bLearningDue = Boolean(
+			b.progress && b.progress.interval === 0 && isDue({ progress: b.progress, now })
+		);
+		if (aLearningDue !== bLearningDue) return aLearningDue ? -1 : 1;
+
 		if (!a.progress && !b.progress) {
 			return a.card.order - b.card.order;
 		}

@@ -25,12 +25,10 @@ export function applySyncStats({
 	localStats,
 	syncedStats,
 	serverStats,
-	pushed,
 }: {
 	localStats?: UserStats;
 	syncedStats?: UserStats;
 	serverStats?: UserStats;
-	pushed: boolean;
 }): { stats?: UserStats; syncedStats?: UserStats } {
 	let stats = localStats ? { ...localStats } : undefined;
 	let nextSynced = syncedStats ? { ...syncedStats } : undefined;
@@ -38,9 +36,10 @@ export function applySyncStats({
 	if (serverStats) {
 		if (!stats || serverStats.updatedAt >= stats.updatedAt) stats = { ...serverStats };
 		nextSynced = { ...serverStats };
-	} else if (pushed && stats) {
-		nextSynced = { ...stats };
 	}
 
-	return { stats, syncedStats: nextSynced };
+	return {
+		...(stats ? { stats } : {}),
+		...(nextSynced ? { syncedStats: nextSynced } : {}),
+	};
 }

@@ -1,25 +1,22 @@
+import { cardReviewMs } from "./scheduler";
 import type { RemoteCard } from "./sync-types";
 import type { CardProgress } from "./types";
 
-const MAX_CARD_KEY_LENGTH = 512;
+const MAX_CARD_KEY_LENGTH = 2048;
 
-function reviewedMs(card?: CardProgress): number {
-	return card ? Date.parse(card.lastReviewed ?? "") || Date.parse(card.due) || 0 : 0;
-}
-
-function sameCard(a: CardProgress, b?: CardProgress): boolean {
-	if (!b) return false;
+function sameRemote(a: RemoteCard, b: RemoteCard): boolean {
 	return (
-		Date.parse(a.due) === Date.parse(b.due) &&
+		a.dueAt === b.dueAt &&
 		a.interval === b.interval &&
 		a.reviews === b.reviews &&
 		a.lapses === b.lapses &&
-		reviewedMs(a) === reviewedMs(b)
+		a.reviewedAt === b.reviewedAt &&
+		Boolean(a.deleted) === Boolean(b.deleted)
 	);
 }
 
-function cardToRemote(cardKey: string, card: CardProgress): RemoteCard {
-	const reviewedAt = reviewedMs(card);
+export function cardToRemote(cardKey: string, card: CardProgress): RemoteCard {
+	const reviewedAt = cardReviewMs(card);
 	return {
 		cardKey,
 		dueAt: Date.parse(card.due) || reviewedAt,
@@ -27,6 +24,7 @@ function cardToRemote(cardKey: string, card: CardProgress): RemoteCard {
 		reviews: Math.max(0, Math.round(card.reviews)),
 		lapses: Math.max(0, Math.round(card.lapses)),
 		reviewedAt,
+		deleted: false,
 	};
 }
 
@@ -40,53 +38,53 @@ function remoteToCard(remote: RemoteCard): CardProgress {
 	};
 }
 
-// Cards changed locally since the last acknowledged sync.
+// Dirty cards plus reset/deleted cards (in the mirror but missing locally).
 export function collectDirtyProgress(options: {
 	progress: Record<string, CardProgress>;
-	syncedProgress: Record<string, CardProgress>;
+	syncedProgress: Record<string, RemoteCard>;
+	now?: number;
 }): RemoteCard[] {
+	const now = options.now ?? Date.now();
 	const dirty: RemoteCard[] = [];
+
 	for (const [key, card] of Object.entries(options.progress)) {
 		if (key.length > MAX_CARD_KEY_LENGTH) continue;
-		if (!sameCard(card, options.syncedProgress[key])) dirty.push(cardToRemote(key, card));
+		const remote = cardToRemote(key, card);
+		const prev = options.syncedProgress[key];
+		if (
+			!prev ||
+			(prev.deleted ? remote.reviewedAt > prev.reviewedAt : !sameRemote(prev, remote))
+		) {
+			dirty.push(remote);
+		}
+	}
+
+	for (const [key, prev] of Object.entries(options.syncedProgress)) {
+		if (prev.deleted || key in options.progress) continue;
+		dirty.push({ ...prev, deleted: true, reviewedAt: Math.max(now, prev.reviewedAt + 1) });
 	}
 	return dirty;
 }
 
-// Merges the server's delta into local progress and advances the synced mirror
-// only for rows the server confirmed (returned or kept as already known).
+// The mirror always advances to server-confirmed rows (winners echoed for losing
+// pushes and tombstones). Newer local in-flight edits stay dirty for the next round.
 export function applySyncProgress(options: {
 	localProgress: Record<string, CardProgress>;
-	syncedProgress: Record<string, CardProgress>;
+	syncedProgress: Record<string, RemoteCard>;
 	serverProgress: RemoteCard[];
-	pushedKeys: ReadonlySet<string>;
-}): { progress: Record<string, CardProgress>; syncedProgress: Record<string, CardProgress> } {
+}): { progress: Record<string, CardProgress>; syncedProgress: Record<string, RemoteCard> } {
 	const progress = { ...options.localProgress };
 	const syncedProgress = { ...options.syncedProgress };
-	const returned = new Map(options.serverProgress.map((card) => [card.cardKey, card]));
-
-	for (const key of options.pushedKeys) {
-		const confirmed = returned.get(key);
-		if (confirmed) {
-			const card = remoteToCard(confirmed);
-			if (!progress[key] || reviewedMs(card) >= reviewedMs(progress[key])) {
-				progress[key] = card;
-			}
-			syncedProgress[key] = card;
-		} else if (progress[key]) {
-			syncedProgress[key] = progress[key];
-		} else {
-			delete syncedProgress[key];
-		}
-	}
 
 	for (const remote of options.serverProgress) {
-		if (options.pushedKeys.has(remote.cardKey)) continue;
-		const local = progress[remote.cardKey];
-		if (!local || remote.reviewedAt > reviewedMs(local)) {
+		syncedProgress[remote.cardKey] = remote;
+		const localMs = cardReviewMs(progress[remote.cardKey]);
+		if (remote.deleted) {
+			if (progress[remote.cardKey] && remote.reviewedAt >= localMs)
+				delete progress[remote.cardKey];
+		} else if (!progress[remote.cardKey] || remote.reviewedAt >= localMs) {
 			progress[remote.cardKey] = remoteToCard(remote);
 		}
-		syncedProgress[remote.cardKey] = progress[remote.cardKey]!;
 	}
 
 	return { progress, syncedProgress };

@@ -50,6 +50,7 @@ export function parseStudy({
 		title:
 			games[0]?.headers.get("StudyName") ?? i18n.global.t("errors.defaultStudyTitle", { id }),
 		importedAt: now.toISOString(),
+		updatedAt: now.toISOString(),
 		chapters,
 	};
 }

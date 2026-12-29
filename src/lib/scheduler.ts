@@ -17,6 +17,10 @@ export function cardKey({
 	return [studyId, chapterId, color, moveId].join(":");
 }
 
+export function cardReviewMs(card?: CardProgress): number {
+	return card ? Date.parse(card.lastReviewed ?? "") || Date.parse(card.due) || 0 : 0;
+}
+
 export function isDue({
 	progress,
 	now = new Date(),

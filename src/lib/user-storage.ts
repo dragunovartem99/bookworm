@@ -1,10 +1,17 @@
-import { emptyState, parseState } from "./storage";
+import { emptyState } from "./storage";
+import { scheduleMetaPersistence, scheduleStatePersistence } from "./storage-persistence";
 import type { PersistedState } from "./types";
 
-const ACTIVE_USER_KEY = "bookworm:active-user";
-const GUEST_STATE_KEY = "bookworm:state:v1";
-const USER_STATE_PREFIX = "bookworm:state:user:";
+export const ACTIVE_USER_META_KEY = "activeUserId";
+const GUEST_FOLDER_KEY = "guest";
 export const LICHESS_TOKEN_OWNER_KEY = "bookworm.lichess-token-owner";
+
+const stateCache = new Map<string, PersistedState>();
+let currentActiveUserId: string | null = null;
+
+export function folderKey(userId: string | null): string {
+	return userId ? `user:${userId}` : GUEST_FOLDER_KEY;
+}
 
 export function setLichessTokenOwner(userId: string): void {
 	try {
@@ -14,44 +21,22 @@ export function setLichessTokenOwner(userId: string): void {
 	}
 }
 
-export function userStateKey(userId: string): string {
-	return `${USER_STATE_PREFIX}${encodeURIComponent(userId)}`;
-}
-
 export function activeUserId(): string | null {
-	try {
-		return localStorage.getItem(ACTIVE_USER_KEY);
-	} catch {
-		return null;
-	}
+	return currentActiveUserId;
 }
 
 export function setActiveUserId(userId: string | null): void {
-	try {
-		if (userId) localStorage.setItem(ACTIVE_USER_KEY, userId);
-		else localStorage.removeItem(ACTIVE_USER_KEY);
-	} catch {
-		// Ignore unavailable localStorage.
-	}
+	currentActiveUserId = userId;
+	scheduleMetaPersistence(ACTIVE_USER_META_KEY, userId);
 }
 
 export function loadStateForUser(userId: string | null): PersistedState {
-	try {
-		const key = userId ? userStateKey(userId) : GUEST_STATE_KEY;
-		const raw = localStorage.getItem(key);
-		return raw ? parseState(raw) : emptyState();
-	} catch {
-		return emptyState();
-	}
+	return stateCache.get(folderKey(userId)) ?? emptyState();
 }
 
 export function saveStateForUser(state: PersistedState, userId: string | null): void {
-	try {
-		const key = userId ? userStateKey(userId) : GUEST_STATE_KEY;
-		localStorage.setItem(key, JSON.stringify(state));
-	} catch {
-		// Quota or private mode: in-memory state keeps working.
-	}
+	stateCache.set(folderKey(userId), state);
+	scheduleStatePersistence(folderKey(userId), userId, state);
 }
 
 export function loadCurrentState(): PersistedState {
@@ -62,9 +47,6 @@ export function saveCurrentState(state: PersistedState): void {
 	saveStateForUser(state, activeUserId());
 }
 
-// Switches folders without ever merging or deleting them: saves the current
-// library into the previous active folder, moves the active pointer and loads
-// the target folder (guest when nextUserId is null).
 export function switchUserContext(options: {
 	nextUserId: string | null;
 	currentState: PersistedState;
@@ -72,4 +54,13 @@ export function switchUserContext(options: {
 	saveStateForUser(options.currentState, activeUserId());
 	setActiveUserId(options.nextUserId);
 	return loadStateForUser(options.nextUserId);
+}
+
+export function hydrateUserStorage(
+	records: Map<string, PersistedState>,
+	active: string | null
+): void {
+	stateCache.clear();
+	for (const [key, state] of records) stateCache.set(key, state);
+	currentActiveUserId = active;
 }

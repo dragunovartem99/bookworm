@@ -7,10 +7,23 @@ import "./style.css";
 
 import App from "./App.vue";
 import { i18n } from "./i18n";
+import { prepareUserStorage } from "./lib/legacy-storage-migration";
+import { flushLocalPersistence } from "./lib/storage-persistence";
 import { router } from "./router";
 
 const app = createApp(App).use(i18n).use(router);
 
-await router.isReady();
+await Promise.all([router.isReady(), prepareUserStorage()]);
 document.documentElement.lang = i18n.global.locale.value;
 app.mount("#app");
+
+function flushOnHide() {
+	void flushLocalPersistence().catch((err: unknown) => {
+		console.error("Failed to flush IndexedDB writes", err);
+	});
+}
+
+window.addEventListener("pagehide", flushOnHide);
+document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState === "hidden") flushOnHide();
+});

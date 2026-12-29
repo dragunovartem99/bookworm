@@ -1,4 +1,4 @@
-import type { CardProgress, UserStats } from "./types";
+import type { UserStats } from "./types";
 
 export type SyncUser = { id: string; username: string };
 
@@ -10,6 +10,7 @@ export type RemoteStudy = {
 	color: string;
 	chapterId: string;
 	deleted: boolean;
+	updatedAt?: number;
 };
 
 export type RemoteCard = {
@@ -19,6 +20,7 @@ export type RemoteCard = {
 	reviews: number;
 	lapses: number;
 	reviewedAt: number;
+	deleted?: boolean;
 };
 
 export type SyncResponse = {
@@ -35,17 +37,24 @@ export type SyncPush = {
 	stats?: UserStats;
 };
 
-export type SyncedStudy = { title: string; color: string; chapterId: string };
+export type SyncedStudy = {
+	title: string;
+	color: string;
+	chapterId: string;
+	updatedAt?: number;
+};
 
 export type SyncMirror = {
 	cursor: number;
-	syncedProgress: Record<string, CardProgress>;
+	// Always mirrors rows confirmed by the server (including deleted tombstones),
+	// never unacknowledged local values.
+	syncedProgress: Record<string, RemoteCard>;
 	syncedStudies: Record<string, SyncedStudy>;
 	syncedStats?: UserStats;
 };
 
 export type StoredSync = SyncMirror & {
-	version: 1;
+	version: 2;
 	user: SyncUser;
 	sessionToken: string;
 	sessionExpiresAt: number;

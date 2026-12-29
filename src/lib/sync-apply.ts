@@ -1,12 +1,11 @@
 import { runTaskPool } from "./lichess-account";
 import { mergeStudies } from "./merge";
 import { withoutStudyProgress } from "./progress-reset";
+import { cardReviewMs } from "./scheduler";
 import { fetchStudy } from "./study";
 import type { CardProgress, Study } from "./types";
 
-export function cardReviewMs(card?: CardProgress): number {
-	return card ? Date.parse(card.lastReviewed ?? "") || Date.parse(card.due) || 0 : 0;
-}
+export { cardReviewMs } from "./scheduler";
 
 // Applies incoming progress only when it is at least as recent as what is
 // currently local, preserving answers given while the network request ran.
@@ -51,11 +50,13 @@ export function applyStudyRemovals({
 	removeIds: string[];
 }): { studies: Study[]; progress: Record<string, CardProgress> } {
 	const removed = new Set(removeIds);
+	if (removed.size === 0) return { studies, progress };
+
 	let nextProgress = progress;
-	for (const id of removed) {
+	for (const id of removed)
 		nextProgress = withoutStudyProgress({ progress: nextProgress, studyId: id });
-	}
-	return { studies: studies.filter((s) => !removed.has(s.id)), progress: nextProgress };
+	const nextStudies = studies.filter((s) => !removed.has(s.id));
+	return { studies: nextStudies, progress: nextProgress };
 }
 
 // Downloads PGNs of studies known on other devices straight from Lichess.

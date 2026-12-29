@@ -1,69 +1,106 @@
+import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { prepareUserStorage } from "./legacy-storage-migration";
+import { prepareUserStorage, resetUserStorageForTests } from "./legacy-storage-migration";
+import { openLocalDatabase, readBackups } from "./local-db";
 import { emptyState } from "./storage";
-import { loadStoredSync, saveStoredSync } from "./sync-storage";
-import type { StoredSync } from "./sync-types";
-import { activeUserId, loadStateForUser } from "./user-storage";
-
-const ls = new Map<string, string>();
-const ss = new Map<string, string>();
+import { flushLocalPersistence } from "./storage-persistence";
+import { saveStoredSync } from "./sync-storage";
+import { activeUserId, loadStateForUser, saveStateForUser, setActiveUserId } from "./user-storage";
 
 beforeEach(() => {
-	ls.clear();
-	ss.clear();
+	resetUserStorageForTests();
+	vi.stubGlobal("indexedDB", new IDBFactory());
+	const ls = new Map<string, string>();
 	vi.stubGlobal("localStorage", {
+		get length() {
+			return ls.size;
+		},
+		key: (i: number) => [...ls.keys()][i] ?? null,
 		getItem: (k: string) => ls.get(k) ?? null,
-		setItem: (k: string, v: string) => void ls.set(k, v),
+		setItem: (k: string, v: string) => void ls.set(k, String(v)),
 		removeItem: (k: string) => void ls.delete(k),
 	});
+	const ss = new Map<string, string>();
 	vi.stubGlobal("sessionStorage", {
+		get length() {
+			return ss.size;
+		},
+		key: (i: number) => [...ss.keys()][i] ?? null,
 		getItem: (k: string) => ss.get(k) ?? null,
-		setItem: (k: string, v: string) => void ss.set(k, v),
+		setItem: (k: string, v: string) => void ss.set(k, String(v)),
 		removeItem: (k: string) => void ss.delete(k),
+		clear: () => ss.clear(),
 	});
 });
 
-function legacySync(userId: string, sessionToken: string): StoredSync {
-	return {
-		version: 1,
-		user: { id: userId, username: userId },
-		sessionToken,
-		sessionExpiresAt: sessionToken ? Math.floor(Date.now() / 1000) + 3600 : 0,
-		cursor: 42,
-		syncedProgress: {},
-		syncedStudies: {},
-	};
+function future() {
+	return Math.floor(Date.now() / 1000) + 3600;
 }
 
-describe("prepareUserStorage", () => {
-	it("moves an active legacy session into its own folder and leaves guest clean", () => {
+describe("prepareUserStorage and IndexedDB migration", () => {
+	it("moves a live legacy session and its library into the user's IDB folder and cleans localStorage", async () => {
 		const state = { ...emptyState(), studies: [{ id: "priv1111" } as never] };
-		ls.set("bookworm:state:v1", JSON.stringify(state));
-		ls.set("bookworm:sync:v1", JSON.stringify(legacySync("alice", "live-token")));
-		ss.set("bookworm.lichess-access-token", "alice-lip");
+		localStorage.setItem("bookworm:state:v1", JSON.stringify(state));
+		localStorage.setItem(
+			"bookworm:sync:v1",
+			JSON.stringify({
+				version: 1,
+				user: { id: "alice", username: "Alice" },
+				sessionToken: "live-token",
+				sessionExpiresAt: future(),
+				cursor: 42,
+				syncedProgress: {},
+				syncedStudies: {},
+			})
+		);
+		sessionStorage.setItem("bookworm.lichess-access-token", "alice-lip");
 
-		prepareUserStorage();
+		await prepareUserStorage();
 
 		expect(activeUserId()).toBe("alice");
 		expect(loadStateForUser("alice").studies[0]?.id).toBe("priv1111");
 		expect(loadStateForUser(null).studies).toEqual([]);
-		expect(loadStoredSync("alice")?.cursor).toBe(42);
-		expect(ls.has("bookworm:sync:v1")).toBe(false);
-		expect(ss.get("bookworm.lichess-token-owner")).toBe("alice");
+		expect(localStorage.getItem("bookworm:sync:v1")).toBeNull();
+		expect(localStorage.getItem("bookworm:state:v1")).toBeNull();
+		expect(sessionStorage.getItem("bookworm.lichess-token-owner")).toBe("alice");
 	});
 
-	it("falls back to guest and wipes unowned token when stored session is gone", () => {
-		ls.set("bookworm:state:user:alice", JSON.stringify({ ...emptyState() }));
-		saveStoredSync(legacySync("alice", ""));
-		localStorage.setItem("bookworm:active-user", "alice");
-		ss.set("bookworm.lichess-access-token", "stale");
+	it("quarantines unreadable or newer-version states instead of overwriting them with empty state", async () => {
+		localStorage.setItem("bookworm:state:user:alice", "{broken json");
+		localStorage.setItem("bookworm:state:v1", JSON.stringify({ ...emptyState(), version: 99 }));
+		await prepareUserStorage();
 
-		// Legacy flag already set so migration does not run again.
-		ls.set("bookworm:user-storage-migrated:v1", "1");
-		prepareUserStorage();
+		const db = await openLocalDatabase();
+		const backups = await readBackups(db);
+		db.close();
+		expect(backups.map((b) => b.raw)).toContain("{broken json");
+		expect(backups.some((b) => JSON.parse(b.raw).version === 99)).toBe(true);
+		expect(loadStateForUser("alice").studies).toEqual([]);
 
+		// A subsequent save does not touch the quarantine backup.
+		saveStateForUser({ ...emptyState(), progress: {} }, "alice");
+		await flushLocalPersistence();
+		const db2 = await openLocalDatabase();
+		expect((await readBackups(db2)).length).toBe(backups.length);
+		db2.close();
+	});
+
+	it("drops an expired active session back to guest", async () => {
+		saveStateForUser({ ...emptyState() }, "alice");
+		saveStoredSync({
+			version: 2,
+			user: { id: "alice", username: "alice" },
+			sessionToken: "",
+			sessionExpiresAt: 1,
+			cursor: 5,
+			syncedProgress: {},
+			syncedStudies: {},
+		});
+		setActiveUserId("alice");
+		await flushLocalPersistence();
+		resetUserStorageForTests();
+		await prepareUserStorage();
 		expect(activeUserId()).toBe(null);
-		expect(ss.has("bookworm.lichess-access-token")).toBe(false);
 	});
 });

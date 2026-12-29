@@ -1,8 +1,6 @@
 import { migrateCanonicalCardKeys, migrateMoveProgress } from "./progress-migration";
 import type { CardProgress, PersistedState, Preferences, Study } from "./types";
 
-const STORAGE_KEY = "bookworm:state:v1";
-
 export const emptyState = (): PersistedState => ({
 	version: 4,
 	studies: [],
@@ -57,8 +55,15 @@ function migrateV1(state: Record<string, unknown>): PersistedState {
 	});
 }
 
+function isV4Shape(state: Record<string, unknown>): boolean {
+	if (typeof state.progress !== "object" || state.progress === null) return false;
+	if (Array.isArray(state.progress)) return false;
+	const preferences = state.preferences as Preferences | undefined;
+	return preferences?.color === "white" || preferences?.color === "black";
+}
+
 function migrateState(state: Record<string, unknown>): PersistedState {
-	if (state.version === 4 && Array.isArray(state.studies)) {
+	if (state.version === 4 && Array.isArray(state.studies) && isV4Shape(state)) {
 		return state as unknown as PersistedState;
 	}
 	if ((state.version === 2 || state.version === 3) && Array.isArray(state.studies)) {
@@ -71,8 +76,7 @@ function migrateState(state: Record<string, unknown>): PersistedState {
 	throw new Error("This is not valid Bookworm data");
 }
 
-export function parseState(value: string): PersistedState {
-	const state: unknown = JSON.parse(value);
+export function parseStateValue(state: unknown): PersistedState {
 	if (typeof state !== "object" || state === null) {
 		throw new Error("This is not valid Bookworm data");
 	}
@@ -80,15 +84,6 @@ export function parseState(value: string): PersistedState {
 	return migrateState(state as Record<string, unknown>);
 }
 
-export function loadState(): PersistedState {
-	try {
-		const value = localStorage.getItem(STORAGE_KEY);
-		return value ? parseState(value) : emptyState();
-	} catch {
-		return emptyState();
-	}
-}
-
-export function saveState(state: PersistedState): void {
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+export function parseState(value: string): PersistedState {
+	return parseStateValue(JSON.parse(value));
 }

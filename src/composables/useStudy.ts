@@ -1,6 +1,5 @@
 import { computed, ref, watch } from "vue";
 
-import { prepareUserStorage } from "../lib/legacy-storage-migration";
 import { loadCurrentState, saveCurrentState } from "../lib/user-storage";
 import { useCloudLibrary } from "./useCloudLibrary";
 import { useLichessAuth } from "./useLichessAuth";
@@ -11,7 +10,6 @@ import { useStudySelection } from "./useStudySelection";
 import { useStudySync } from "./useStudySync";
 
 export function useStudy() {
-	prepareUserStorage();
 	const state = ref(loadCurrentState());
 	const studies = computed(() => state.value.studies);
 	const { activeStudyId, study, selectedChapterId, selectedColor, currentChapter, switchStudy } =
@@ -65,8 +63,7 @@ export function useStudy() {
 
 	watch(state, (value) => saveCurrentState(value), {
 		deep: true,
-		flush: "sync",
-		immediate: true,
+		flush: "post",
 	});
 
 	return {

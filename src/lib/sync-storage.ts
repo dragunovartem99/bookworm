@@ -1,4 +1,8 @@
-import type { StoredSync, SyncMirror } from "./sync-types";
+import { scheduleSyncPersistence } from "./storage-persistence";
+import type { RemoteCard, StoredSync, SyncMirror } from "./sync-types";
+import type { CardProgress } from "./types";
+
+const syncCache = new Map<string, StoredSync>();
 
 export function syncUserKey(userId: string): string {
 	return `bookworm:sync:user:${encodeURIComponent(userId)}`;
@@ -8,50 +12,92 @@ export function emptyMirror(): SyncMirror {
 	return { cursor: 0, syncedProgress: {}, syncedStudies: {} };
 }
 
-export function loadStoredSync(userId: string): StoredSync | null {
-	try {
-		const raw = localStorage.getItem(syncUserKey(userId));
-		if (!raw) return null;
-
-		const parsed = JSON.parse(raw) as Partial<StoredSync>;
-		if (
-			parsed.version !== 1 ||
-			parsed.user?.id !== userId ||
-			!parsed.syncedProgress ||
-			!parsed.syncedStudies
-		) {
-			return null;
-		}
-
-		const expired = (parsed.sessionExpiresAt ?? 0) * 1000 <= Date.now();
-		return {
-			version: 1,
-			user: parsed.user,
-			sessionToken: expired ? "" : (parsed.sessionToken ?? ""),
-			sessionExpiresAt: parsed.sessionExpiresAt ?? 0,
-			cursor: parsed.cursor ?? 0,
-			syncedProgress: parsed.syncedProgress,
-			syncedStudies: parsed.syncedStudies,
-		};
-	} catch {
-		return null;
-	}
+function legacyCardToRemote(key: string, value: CardProgress): RemoteCard {
+	const reviewedAt = Date.parse(value.lastReviewed ?? "") || Date.parse(value.due) || 0;
+	return {
+		cardKey: key,
+		dueAt: Date.parse(value.due) || reviewedAt,
+		interval: value.interval,
+		reviews: value.reviews,
+		lapses: value.lapses,
+		reviewedAt,
+		deleted: false,
+	};
 }
 
-// Always writes under the user's own key derived from data.user.id, so an
-// in-flight callback from a previous session can never write into another user.
-export function saveStoredSync(data: StoredSync): void {
-	try {
-		localStorage.setItem(syncUserKey(data.user.id), JSON.stringify(data));
-	} catch {
-		// Storage full or private mode: sync keeps working in memory.
+export function parseStoredSync(value: unknown): StoredSync | null {
+	if (typeof value !== "object" || value === null) return null;
+	const raw = value as Omit<Partial<StoredSync>, "version" | "user"> & {
+		version?: number;
+		user?: { id?: string; username?: string };
+	};
+	const userId = raw.user?.id;
+	if ((raw.version !== 1 && raw.version !== 2) || typeof userId !== "string" || !userId) {
+		return null;
 	}
+	if (
+		!raw.syncedProgress ||
+		typeof raw.syncedProgress !== "object" ||
+		!raw.syncedStudies ||
+		typeof raw.syncedStudies !== "object"
+	) {
+		return null;
+	}
+
+	const syncedProgress: Record<string, RemoteCard> = {};
+	for (const [key, entry] of Object.entries(raw.syncedProgress)) {
+		if (typeof entry !== "object" || entry === null) return null;
+		const remote =
+			"dueAt" in entry
+				? (entry as RemoteCard)
+				: legacyCardToRemote(key, entry as CardProgress);
+		syncedProgress[key] = { ...remote, deleted: Boolean(remote.deleted) };
+	}
+
+	return {
+		version: 2,
+		user: { id: userId, username: String(raw.user?.username ?? userId) },
+		sessionToken: String(raw.sessionToken ?? ""),
+		sessionExpiresAt: Number(raw.sessionExpiresAt ?? 0),
+		cursor: Number(raw.cursor ?? 0),
+		syncedProgress,
+		syncedStudies: { ...raw.syncedStudies },
+		...(raw.syncedStats ? { syncedStats: { ...raw.syncedStats } } : {}),
+	};
+}
+
+export function loadStoredSync(userId: string): StoredSync | null {
+	const cached = syncCache.get(userId);
+	if (!cached) return null;
+	const expired = (cached.sessionExpiresAt ?? 0) * 1000 <= Date.now();
+	return {
+		...cached,
+		sessionToken: expired ? "" : cached.sessionToken,
+	};
+}
+
+export function saveStoredSync(data: StoredSync): void {
+	const normalized: StoredSync = { ...data, version: 2 };
+	syncCache.set(normalized.user.id, normalized);
+	scheduleSyncPersistence(normalized.user.id, normalized);
 }
 
 export function clearStoredSync(userId: string): void {
-	try {
-		localStorage.removeItem(syncUserKey(userId));
-	} catch {
-		// Ignore unavailable storage.
-	}
+	syncCache.delete(userId);
+	scheduleSyncPersistence(userId, null);
+}
+
+export function hydrateStoredSyncs(records: Map<string, StoredSync>): void {
+	syncCache.clear();
+	for (const [userId, record] of records) syncCache.set(userId, record);
+}
+
+export function storedToMirror(stored: StoredSync | null): SyncMirror {
+	if (!stored) return emptyMirror();
+	return {
+		cursor: stored.cursor,
+		syncedProgress: { ...stored.syncedProgress },
+		syncedStudies: { ...stored.syncedStudies },
+		...(stored.syncedStats ? { syncedStats: { ...stored.syncedStats } } : {}),
+	};
 }

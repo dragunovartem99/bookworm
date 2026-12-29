@@ -33,6 +33,7 @@ export type Study = {
 	url: string;
 	title: string;
 	importedAt: string;
+	updatedAt?: string;
 	chapters: Chapter[];
 };
 

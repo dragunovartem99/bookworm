@@ -10,12 +10,12 @@ import type {
 	TrainingCard,
 	TrainingPosition,
 } from "../lib/types";
+import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useCardSelection } from "./useCardSelection";
 import { useOpponent } from "./useOpponent";
 import { useTrainingMoves } from "./useTrainingMoves";
 import { useTrainingPersistence } from "./useTrainingPersistence";
 import { useTrainingPremove } from "./useTrainingPremove";
-import { useTrainingSession } from "./useTrainingSession";
 
 type TrainingOptions = {
 	study: ComputedRef<Study | null>;
@@ -40,7 +40,7 @@ export function useTraining({
 	eligibleMoves,
 	nextCard,
 }: TrainingOptions) {
-	const session = useTrainingSession();
+	const session = createTrainingSessionState();
 	const advanceToken = ref(0);
 	const getToken = () => advanceToken.value;
 	const invalidate = () => (advanceToken.value += 1);

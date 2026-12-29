@@ -5,8 +5,8 @@ import { parseStudy } from "../lib/repertoire";
 import { loadSessionSnapshot, saveSessionSnapshot } from "../lib/training-session-store";
 import type { TrainingSessionSnapshot } from "../lib/training-session-store";
 import type { Study } from "../lib/types";
+import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useTrainingPersistence } from "./useTrainingPersistence";
-import { useTrainingSession } from "./useTrainingSession";
 
 const study: Study = {
 	...parseStudy({ id: "study", url: "", pgn: "1. e4 e5 2. Nf3 *", now: new Date(0) }),
@@ -41,7 +41,7 @@ function restore(path: string[], overrides: Partial<TrainingSessionSnapshot> = {
 		setItem: (key: string, value: string) => data.set(key, value),
 	});
 	saveSessionSnapshot(snapshot(path, overrides));
-	const session = useTrainingSession();
+	const session = createTrainingSessionState();
 	const chooseNextCard = vi.fn<() => void>();
 	const persistence = useTrainingPersistence({
 		study: computed(() => study),

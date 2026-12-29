@@ -7,7 +7,14 @@ type QueueOptions = {
 	now: Date;
 };
 
-export function getQueueStats({ cards, progressFor, now }: QueueOptions) {
+export type QueueStats = {
+	new: number;
+	learning: number;
+	dueReview: number;
+	recalledPercent: number;
+};
+
+export function getQueueStats({ cards, progressFor, now }: QueueOptions): QueueStats {
 	let newCards = 0;
 	let learning = 0;
 	let dueReview = 0;

@@ -5,14 +5,14 @@ import { positionAtPath } from "../lib/repertoire";
 import { loadSessionSnapshot } from "../lib/training-session-store";
 import type { TrainingSessionSnapshot } from "../lib/training-session-store";
 import type { BoardColor, Chapter, Study, TrainingPosition } from "../lib/types";
+import type { TrainingSessionState } from "./createTrainingSessionState";
 import { useSessionSnapshotSync } from "./useSessionSnapshotSync";
-import type { TrainingSession } from "./useTrainingSession";
 
 type PersistenceOptions = {
 	study: ComputedRef<Study | null>;
 	currentChapter: ComputedRef<Chapter | undefined>;
 	selectedColor: Ref<BoardColor>;
-	session: TrainingSession;
+	session: TrainingSessionState;
 	restorePosition: (restore: {
 		position: TrainingPosition;
 		snapshot: TrainingSessionSnapshot;

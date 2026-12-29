@@ -3,8 +3,8 @@ import { computed, effectScope, nextTick, ref } from "vue";
 
 import { parseStudy, positionAtPath } from "../lib/repertoire";
 import type { Study } from "../lib/types";
+import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useTrainingPersistence } from "./useTrainingPersistence";
-import { useTrainingSession } from "./useTrainingSession";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -22,7 +22,7 @@ describe("useTrainingPersistence study re-sync", () => {
 		});
 		const chapterRef = ref(initial.chapters[0]);
 		const studyRef = ref<Study>(initial);
-		const session = useTrainingSession();
+		const session = createTrainingSessionState();
 		const chooseNextCard = vi.fn<() => void>();
 		const scope = effectScope();
 

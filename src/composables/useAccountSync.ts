@@ -7,8 +7,7 @@ import { useProgressSync } from "./useProgressSync";
 import { useSyncWake } from "./useSyncWake";
 
 export function useAccountSync(options: {
-	activeStudyId: Ref<string>;
-	selectedChapterId: Ref<string>;
+	reconcileSelection: () => void;
 	lichessAccessToken: Ref<string>;
 	connectLichess: () => Promise<void>;
 	switchLocalUser: (nextUserId: string | null) => void;
@@ -21,8 +20,7 @@ export function useAccountSync(options: {
 		epoch: cloud.epoch,
 		pendingStudies: cloud.pendingStudies,
 		accessToken: options.lichessAccessToken,
-		activeStudyId: options.activeStudyId,
-		selectedChapterId: options.selectedChapterId,
+		reconcileSelection: options.reconcileSelection,
 		onPersistMeta: cloud.persistMeta,
 		onUnauthorized: cloud.invalidateToken,
 	});

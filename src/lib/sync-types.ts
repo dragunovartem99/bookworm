@@ -1,5 +1,14 @@
 import type { BoardColor, UserStats } from "./types";
 
+export type SyncStatus = "syncing" | "synced" | "offline";
+
+export type SyncRoundResult = {
+	ok: boolean;
+	hasMore: boolean;
+	error?: string;
+	retryAfterMs?: number;
+};
+
 export type SyncUser = { id: string; username: string };
 
 export type AuthSession = { token: string; expiresAt: number; user: SyncUser };

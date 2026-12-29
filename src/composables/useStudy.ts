@@ -1,7 +1,6 @@
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 
 import { activeLibraryState } from "../lib/user-storage";
-import { useCloudLibrary } from "./useCloudLibrary";
 import { useLichessAuth } from "./useLichessAuth";
 import { useProgressReset } from "./useProgressReset";
 import { useStudyImport } from "./useStudyImport";
@@ -12,19 +11,25 @@ import { useStudySync } from "./useStudySync";
 export function useStudy() {
 	const state = activeLibraryState;
 	const studies = computed(() => state.value.studies);
-	const { activeStudyId, study, selectedChapterId, selectedColor, currentChapter, switchStudy } =
-		useStudySelection({ state, studies });
+	const {
+		activeStudyId,
+		study,
+		selectedChapterId,
+		selectedColor,
+		currentChapter,
+		selectStudy,
+		reconcileSelection,
+	} = useStudySelection({ state, studies });
 	const studyUrl = ref<string>("");
 	const showImport = ref<boolean>(false);
 	const error = ref<string>("");
+	const importInput = ref<HTMLInputElement>();
 	const { lichessAccessToken, isConnectingLichess, connectLichess, disconnectLichess } =
 		useLichessAuth({ studyUrl, showImport, error });
 	const { isImporting, importStudy } = useStudyImport({
 		state,
 		studies,
-		activeStudyId,
-		selectedChapterId,
-		selectedColor,
+		selectStudy,
 		studyUrl,
 		lichessAccessToken,
 		showImport,
@@ -42,23 +47,22 @@ export function useStudy() {
 		currentChapter,
 	});
 	const { removeStudy } = useStudyRemoval({
-		state,
 		study,
-		activeStudyId,
-		selectedChapterId,
 		showImport,
-	});
-	const cloudLibrary = useCloudLibrary({
-		studies,
-		activeStudyId,
-		selectedChapterId,
-		lichessAccessToken,
-		connectLichess,
-		disconnectLichess,
+		reconcileSelection,
 	});
 
+	function openImport() {
+		showImport.value = true;
+		void nextTick(() => importInput.value?.focus());
+	}
+
+	function closeImport() {
+		showImport.value = false;
+		error.value = "";
+	}
+
 	return {
-		...cloudLibrary,
 		state,
 		studies,
 		study,
@@ -66,6 +70,8 @@ export function useStudy() {
 		studyUrl,
 		lichessAccessToken,
 		isConnectingLichess,
+		connectLichess,
+		disconnectLichess,
 		currentChapter,
 		selectedChapterId,
 		selectedColor,
@@ -73,9 +79,13 @@ export function useStudy() {
 		isSyncing,
 		showImport,
 		error,
+		importInput,
+		openImport,
+		closeImport,
 		importStudy,
 		syncStudy,
-		switchStudy,
+		selectStudy,
+		reconcileSelection,
 		removeStudy,
 		resetChapterProgress,
 		resetStudyProgress,

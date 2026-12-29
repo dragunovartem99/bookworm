@@ -66,8 +66,7 @@ describe("downloaded study metadata across delayed retries", () => {
 			epoch: ref(persisted?.epoch ?? "epoch-1"),
 			pendingStudies,
 			accessToken: ref("lichess-token"),
-			activeStudyId: ref(""),
-			selectedChapterId: ref(""),
+			reconcileSelection: () => {},
 			onPersistMeta: (m: {
 				cursor: number;
 				epoch?: string;

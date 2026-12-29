@@ -3,7 +3,7 @@ import type { ComputedRef } from "vue";
 import { positionPrompt } from "../lib/position-prompt";
 import type { TrainingSessionSnapshot } from "../lib/training-session-store";
 import type { RepertoireMove, TrainingCard, TrainingPosition } from "../lib/types";
-import type { TrainingSession } from "./useTrainingSession";
+import type { TrainingSessionState } from "./createTrainingSessionState";
 
 export function useCardSelection({
 	session,
@@ -12,7 +12,7 @@ export function useCardSelection({
 	hasUnseenMoves,
 	isMoveNew,
 }: {
-	session: TrainingSession;
+	session: TrainingSessionState;
 	cards: ComputedRef<TrainingCard[]>;
 	nextCard: (force: boolean) => TrainingCard | undefined;
 	hasUnseenMoves: (position: TrainingPosition) => boolean;

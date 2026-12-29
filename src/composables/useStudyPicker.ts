@@ -5,13 +5,13 @@ import { i18n } from "../i18n";
 import { consumePickerIntent, markPickerIntent } from "../lib/picker-intent";
 import { importStudiesByIds } from "../lib/study-batch-import";
 import { applyImportedSelection } from "../lib/study-selection";
+import type { StudySelectionInput } from "../lib/study-selection-state";
 import type { Study } from "../lib/types";
 import { usePickerList } from "./usePickerList";
 
 export function useStudyPicker(options: {
 	studies: ComputedRef<Study[]>;
-	activeStudyId: Ref<string>;
-	selectedChapterId: Ref<string>;
+	selectStudy: (selection: StudySelectionInput) => void;
 	lichessAccessToken: Ref<string>;
 	username: ComputedRef<string | undefined>;
 	connectLichess: () => Promise<void>;
@@ -62,8 +62,7 @@ export function useStudyPicker(options: {
 				},
 			});
 			applyImportedSelection({
-				activeStudyId: options.activeStudyId,
-				selectedChapterId: options.selectedChapterId,
+				selectStudy: options.selectStudy,
 				imported,
 			});
 			void options.syncNow();

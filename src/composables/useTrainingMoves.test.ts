@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { RepertoireMove, ReviewResult, TrainingPosition } from "../lib/types";
+import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useTrainingMoves } from "./useTrainingMoves";
-import { useTrainingSession } from "./useTrainingSession";
 
 type Review = { move: RepertoireMove; result: ReviewResult };
 
@@ -22,7 +22,7 @@ function fixture() {
 		path: [],
 		branchLevel: 0,
 	};
-	const session = useTrainingSession();
+	const session = createTrainingSessionState();
 	session.currentPosition.value = position;
 	session.status.value = "ready";
 	const reviews: Review[] = [];

@@ -4,14 +4,14 @@ import { computed, nextTick, ref } from "vue";
 import type { BoardMoveInput } from "../lib/maia/position";
 import { parseStudy, positionAtPath } from "../lib/repertoire";
 import type { TrainingCard } from "../lib/types";
+import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useTraining } from "./useTraining";
 import { useTrainingPremove } from "./useTrainingPremove";
-import { useTrainingSession } from "./useTrainingSession";
 
 afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals()));
 
 function setup() {
-	const session = useTrainingSession();
+	const session = createTrainingSessionState();
 	const playMove = vi.fn<(move: BoardMoveInput) => void>();
 	const token = ref(1);
 	const premoves = useTrainingPremove({

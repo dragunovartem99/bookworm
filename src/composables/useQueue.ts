@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref } from "vue";
+import { computed, onScopeDispose, ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
 import { i18n } from "../i18n";
@@ -18,7 +18,7 @@ export function useQueue({
 }) {
 	const now = ref(new Date());
 	const clock = window.setInterval(() => (now.value = new Date()), 60_000);
-	onUnmounted(() => window.clearInterval(clock));
+	onScopeDispose(() => window.clearInterval(clock));
 
 	const cards = computed(() =>
 		currentChapter.value

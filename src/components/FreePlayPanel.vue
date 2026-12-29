@@ -6,13 +6,14 @@ import type { useFreePlay } from "../composables/useFreePlay";
 import { fullBranchPgn } from "../lib/branch-pgn";
 import { lichessPgnAnalysisUrl } from "../lib/lichess-analysis";
 import { MAIA_ELO_MAX, MAIA_ELO_MIN } from "../lib/maia/settings";
-import type { Chapter } from "../lib/types";
+import type { BoardColor, Chapter } from "../lib/types";
 import Icon from "./Icon.vue";
 import MoveText from "./MoveText.vue";
 
 const props = defineProps<{
 	session: ReturnType<typeof useFreePlay>;
 	chapter?: Chapter;
+	orientation: BoardColor;
 }>();
 const { statusMessage, startFen, moves, elo, isSetup, begin, restart, stop } = props.session;
 const { t } = useI18n();
@@ -26,7 +27,9 @@ const fullPgn = computed(() =>
 		playMoves: moves.value,
 	})
 );
-const pgnAnalysisUrl = computed(() => lichessPgnAnalysisUrl({ pgn: fullPgn.value }));
+const pgnAnalysisUrl = computed(() =>
+	lichessPgnAnalysisUrl({ pgn: fullPgn.value, orientation: props.orientation })
+);
 const eloNote = computed(() => `${t("freePlay.eloLabel")}. ${t("freePlay.eloRangeNote")}`);
 
 const copied = ref(false);

@@ -15,6 +15,7 @@ type TrainerHotkeyOptions = {
 	freePlayActive: BoolSource;
 	training: {
 		status: { readonly value: string };
+		currentPosition: { readonly value: unknown };
 		board: { canMove: BoolSource; isFork: BoolSource };
 		actions: { toggleBranches: () => void; revealMove: () => void };
 	};
@@ -30,26 +31,29 @@ export function useTrainerHotkeys(options: TrainerHotkeyOptions) {
 	const { status, board, actions } = training;
 	const hasSummaryPrimary = computed(() => Boolean(summary.summaryPrimaryLabel.value));
 	const context = computed(() => ({
-		primary: freePlayActive.value ? freePlay.isSetup.value : hasSummaryPrimary.value,
+		primary: !freePlayActive.value && hasSummaryPrimary.value,
 		reveal:
 			!freePlayActive.value &&
 			board.canMove.value &&
 			!board.isFork.value &&
 			status.value !== "learn",
 		branches: !freePlayActive.value && board.canMove.value && board.isFork.value,
-		freePlay: !freePlayActive.value && hasSummaryPrimary.value,
-		restart: freePlayActive.value,
+		// Mirrors the visible Maia action: summary continuation (only with a position),
+		// setup start and in-game restart share the single R key.
+		maia:
+			freePlayActive.value ||
+			(hasSummaryPrimary.value && Boolean(training.currentPosition.value)),
 		back: freePlayActive.value,
 	}));
 	const handlers: Record<HotkeyAction, () => void> = {
-		primary: () => {
-			if (freePlayActive.value) freePlay.begin();
-			else summary.summaryPrimaryAction();
-		},
+		primary: summary.summaryPrimaryAction,
 		reveal: actions.revealMove,
 		branches: actions.toggleBranches,
-		freePlay: options.startFreePlay,
-		restart: freePlay.restart,
+		maia: () => {
+			if (!freePlayActive.value) options.startFreePlay();
+			else if (freePlay.isSetup.value) freePlay.begin();
+			else freePlay.restart();
+		},
 		back: freePlay.stop,
 	};
 

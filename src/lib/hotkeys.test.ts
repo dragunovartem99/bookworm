@@ -5,7 +5,7 @@ import { hotkeyActionFor } from "./hotkeys";
 
 function makeEvent(partial: Partial<HotkeyEvent> = {}): HotkeyEvent {
 	return {
-		code: "Enter",
+		code: "KeyF",
 		defaultPrevented: false,
 		repeat: false,
 		ctrlKey: false,
@@ -18,13 +18,11 @@ function makeEvent(partial: Partial<HotkeyEvent> = {}): HotkeyEvent {
 function makeContext(partial: Partial<HotkeyContext> = {}): HotkeyContext {
 	return {
 		editableTarget: false,
-		buttonTarget: false,
 		overlayOpen: false,
 		primary: true,
 		reveal: true,
 		branches: true,
-		freePlay: true,
-		restart: true,
+		maia: true,
 		back: true,
 		...partial,
 	};
@@ -32,12 +30,10 @@ function makeContext(partial: Partial<HotkeyContext> = {}): HotkeyContext {
 
 describe("hotkeyActionFor", () => {
 	it.each([
-		["Enter", "primary"],
-		["Space", "primary"],
+		["KeyF", "primary"],
 		["KeyH", "reveal"],
 		["KeyB", "branches"],
-		["KeyF", "freePlay"],
-		["KeyR", "restart"],
+		["KeyR", "maia"],
 		["Escape", "back"],
 	])("maps %s to %s", (code, action) => {
 		expect(hotkeyActionFor({ event: makeEvent({ code }), context: makeContext() })).toBe(
@@ -49,9 +45,8 @@ describe("hotkeyActionFor", () => {
 		for (const [code, key, action] of [
 			["KeyH", "р", "reveal"],
 			["KeyB", "и", "branches"],
-			["KeyF", "а", "freePlay"],
-			["KeyR", "к", "restart"],
-			["Space", " ", "primary"],
+			["KeyF", "а", "primary"],
+			["KeyR", "к", "maia"],
 		] as const) {
 			expect(
 				hotkeyActionFor({ event: makeEvent({ code, key }), context: makeContext() })
@@ -64,15 +59,16 @@ describe("hotkeyActionFor", () => {
 			primary: false,
 			reveal: false,
 			branches: false,
-			freePlay: false,
-			restart: false,
+			maia: false,
 			back: false,
 		});
-		for (const code of ["Enter", "KeyH", "KeyB", "KeyF", "KeyR", "Escape"]) {
+		for (const code of ["KeyF", "KeyH", "KeyB", "KeyR", "Escape"]) {
 			expect(hotkeyActionFor({ event: makeEvent({ code }), context })).toBeNull();
 		}
 	});
+});
 
+describe("hotkeyActionFor guards", () => {
 	it("ignores modified, repeated and already handled keys", () => {
 		const flags = [
 			{ defaultPrevented: true },
@@ -86,17 +82,19 @@ describe("hotkeyActionFor", () => {
 		}
 	});
 
-	it("stays out of inputs, buttons on Enter and open overlays", () => {
+	it("never intercepts native Space and Enter activation", () => {
+		for (const code of ["Space", "Enter"]) {
+			expect(
+				hotkeyActionFor({ event: makeEvent({ code }), context: makeContext() })
+			).toBeNull();
+		}
+	});
+
+	it("stays out of inputs and open overlays", () => {
 		const cases = [makeContext({ editableTarget: true }), makeContext({ overlayOpen: true })];
 		for (const context of cases) {
 			expect(hotkeyActionFor({ event: makeEvent({ code: "Escape" }), context })).toBeNull();
 		}
-		expect(
-			hotkeyActionFor({
-				event: makeEvent({ code: "Enter" }),
-				context: makeContext({ buttonTarget: true }),
-			})
-		).toBeNull();
 		expect(
 			hotkeyActionFor({ event: makeEvent({ code: "KeyQ" }), context: makeContext() })
 		).toBeNull();

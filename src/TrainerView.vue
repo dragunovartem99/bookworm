@@ -374,10 +374,7 @@ const sidebarLineLabel = computed(() => {
 							<p class="status-text"><MoveText :text="statusText" /></p>
 
 							<p
-								v-if="
-									(status === 'caughtUp' || status === 'complete') &&
-									reviewScheduleText
-								"
+								v-if="status === 'caughtUp' && reviewScheduleText"
 								class="status-hint"
 							>
 								{{ reviewScheduleText }}

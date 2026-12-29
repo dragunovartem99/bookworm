@@ -731,7 +731,7 @@ cg-board square.oc.move-dest {
 }
 
 .memory-panel > .status-section {
-	min-height: 225px;
+	min-height: 214px;
 }
 
 .elo-field {

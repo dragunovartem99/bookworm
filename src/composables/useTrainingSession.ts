@@ -9,6 +9,7 @@ export type TrainingSession = {
 	status: Ref<SessionStatus>;
 	statusMessage: Ref<StatusMessage>;
 	hadMistake: Ref<boolean>;
+	cardIsReview: Ref<boolean>;
 	sessionReviews: Ref<number>;
 	resetKey: Ref<number>;
 };
@@ -20,6 +21,7 @@ export function useTrainingSession(): TrainingSession {
 		status: ref("ready"),
 		statusMessage: ref<StatusMessage>({ key: "training.prompt.findMove" }),
 		hadMistake: ref(false),
+		cardIsReview: ref(false),
 		sessionReviews: ref(0),
 		resetKey: ref(0),
 	};

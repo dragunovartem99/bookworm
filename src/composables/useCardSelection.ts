@@ -48,6 +48,7 @@ export function useCardSelection({
 		showPosition(position);
 		session.hadMistake.value = false;
 		session.status.value = isNew ? "learn" : "ready";
+		session.cardIsReview.value = !isNew;
 		session.statusMessage.value = message;
 	}
 

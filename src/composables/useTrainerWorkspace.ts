@@ -67,6 +67,8 @@ export function useTrainerWorkspace() {
 		onBoardMove,
 		startFreePlay,
 		queueStats: training.queueStats,
+		cardIsReview: training.cardIsReview,
+		reviewDueNow: training.reviewDueNow,
 		reviewScheduleText: computed(() => {
 			if (training.reviewDueNow.value) return t("training.reviewDueNow");
 			if (training.upcomingReviewText.value)

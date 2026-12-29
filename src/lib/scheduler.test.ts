@@ -15,12 +15,45 @@ describe("reviewCard", () => {
 		});
 	});
 
-	it("doubles the interval after another correct answer", () => {
+	it("doubles the interval when recalled after the due date", () => {
 		const first = reviewCard({ result: "recalled", now });
-		const second = reviewCard({ progress: first, result: "recalled", now });
+		const nextDay = new Date(now.getTime() + 24 * 60 * 60_000 + 60_000);
+		const second = reviewCard({ progress: first, result: "recalled", now: nextDay });
 
 		expect(second.interval).toBe(2);
 		expect(second.reviews).toBe(2);
+		expect(Date.parse(second.due)).toBe(nextDay.getTime() + 2 * 24 * 60 * 60_000);
+	});
+
+	it("never moves due or interval on repeated early practice", () => {
+		const first = reviewCard({ result: "recalled", now });
+		let card = first;
+		for (let i = 1; i <= 100; i++) {
+			card = reviewCard({
+				progress: card,
+				result: "recalled",
+				now: new Date(now.getTime() + i * 60_000),
+			});
+		}
+		expect(card.due).toBe(first.due);
+		expect(card.interval).toBe(1);
+		expect(card.reviews).toBe(1);
+	});
+
+	it("keeps a 10-minute learning deadline on early recall and graduates once due", () => {
+		const learning = reviewCard({ result: "guided", now });
+		const early = reviewCard({
+			progress: learning,
+			result: "recalled",
+			now: new Date(now.getTime() + 60_000),
+		});
+		expect(early.due).toBe(learning.due);
+		expect(early.interval).toBe(0);
+
+		const dueLater = new Date(now.getTime() + 11 * 60_000);
+		const graduated = reviewCard({ progress: early, result: "recalled", now: dueLater });
+		expect(graduated.interval).toBe(1);
+		expect(Date.parse(graduated.due)).toBe(dueLater.getTime() + 24 * 60 * 60_000);
 	});
 
 	it("schedules a guided card for unaided recall in ten minutes", () => {
@@ -29,7 +62,8 @@ describe("reviewCard", () => {
 		expect(card.due).toBe("2026-01-01T12:10:00.000Z");
 		expect(card.interval).toBe(0);
 		expect(card.reviews).toBe(0);
-		expect(reviewCard({ progress: card, result: "recalled", now }).interval).toBe(1);
+		const dueAt = new Date(now.getTime() + 11 * 60_000);
+		expect(reviewCard({ progress: card, result: "recalled", now: dueAt }).interval).toBe(1);
 	});
 
 	it("makes a mistake immediately available for another attempt", () => {

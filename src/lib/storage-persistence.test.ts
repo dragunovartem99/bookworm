@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { reactive } from "vue";
 
 import type { LocalBatch } from "./local-db";
 import { emptyState } from "./storage";
@@ -6,6 +7,7 @@ import {
 	flushLocalPersistence,
 	resetPersistenceQueue,
 	scheduleStatePersistence,
+	scheduleSyncPersistence,
 	setPersistenceWriter,
 } from "./storage-persistence";
 
@@ -37,5 +39,25 @@ describe("storage persistence queue", () => {
 			"user:alice",
 			"user:bob",
 		]);
+	});
+
+	it("strips Vue reactivity proxies from sync mirrors before IndexedDB put", async () => {
+		const batches: unknown[] = [];
+		setPersistenceWriter(async (batch) => {
+			// Native IndexedDB uses structured clone, which throws DataCloneError on Proxy.
+			batches.push(structuredClone(batch));
+		});
+		const user = reactive({ id: "alice", username: "Alice" });
+		const mirror = reactive({ cursor: 9, syncedProgress: {}, syncedStudies: {} });
+		scheduleSyncPersistence("alice", {
+			version: 2,
+			user,
+			sessionToken: "session-token",
+			sessionExpiresAt: 4_000_000,
+			...mirror,
+		});
+		await flushLocalPersistence();
+		expect(batches).toHaveLength(1);
+		expect(structuredClone(batches[0])).toEqual(batches[0]);
 	});
 });

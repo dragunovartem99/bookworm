@@ -78,7 +78,8 @@ export async function writeLocalBatch(db: IDBDatabase, batch: LocalBatch): Promi
 	const backups = tx.objectStore(STORE_BACKUPS);
 
 	for (const record of batch.putStates ?? []) states.put(record);
-	for (const record of batch.putSyncs ?? []) syncs.put(record);
+	// sync has no inline keyPath; key by user id explicitly on put.
+	for (const record of batch.putSyncs ?? []) syncs.put(record, record.user.id);
 	for (const id of batch.deleteSyncIds ?? []) syncs.delete(id);
 	for (const [key, value] of batch.putMeta ?? []) meta.put(value, key);
 	for (const record of batch.putBackups ?? []) backups.put(record);

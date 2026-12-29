@@ -69,7 +69,9 @@ async function writePendingBatch(): Promise<void> {
 	const putSyncs: StoredSync[] = [];
 	const deleteSyncIds: string[] = [];
 	for (const [userId, record] of syncsBatch) {
-		if (record) putSyncs.push(record);
+		// Mirror records come from Vue refs (nested Proxy objects): IndexedDB
+		// structured clone rejects Proxy and would drop session + cursor writes.
+		if (record) putSyncs.push(JSON.parse(JSON.stringify(record)) as StoredSync);
 		else deleteSyncIds.push(userId);
 	}
 

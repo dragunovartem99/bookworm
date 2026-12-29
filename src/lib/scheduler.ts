@@ -61,6 +61,12 @@ export function reviewCard({
 		};
 	}
 
+	// Extra early practice (e.g. "Practice anyway" before due) must not push the
+	// deadline forward or grow the interval; only due reviews graduate intervals.
+	if (progress && !isDue({ progress, now })) {
+		return { ...progress, lastReviewed: now.toISOString() };
+	}
+
 	const interval = progress?.interval ? Math.max(1, Math.round(progress.interval * 2)) : 1;
 
 	return {

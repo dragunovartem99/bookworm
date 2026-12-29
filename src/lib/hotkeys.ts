@@ -47,7 +47,7 @@ const ACTION_BY_CODE: Record<string, HotkeyAction> = {
 	KeyF: "primary",
 	KeyH: "reveal",
 	KeyB: "branches",
-	KeyR: "maia",
+	KeyG: "maia",
 	Escape: "back",
 };
 

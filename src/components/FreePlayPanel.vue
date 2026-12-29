@@ -119,7 +119,7 @@ async function copyMoves() {
 				@click="begin"
 			>
 				{{ t("freePlay.start") }}
-				<kbd class="hotkey-kbd">R</kbd>
+				<kbd class="hotkey-kbd">G</kbd>
 			</button>
 			<button
 				v-else
@@ -128,7 +128,7 @@ async function copyMoves() {
 				@click="restart"
 			>
 				{{ t("freePlay.restart") }}
-				<kbd class="hotkey-kbd">R</kbd>
+				<kbd class="hotkey-kbd">G</kbd>
 			</button>
 			<button
 				class="text-button free-play-back"

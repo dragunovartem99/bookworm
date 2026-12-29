@@ -33,7 +33,7 @@ describe("hotkeyActionFor", () => {
 		["KeyF", "primary"],
 		["KeyH", "reveal"],
 		["KeyB", "branches"],
-		["KeyR", "maia"],
+		["KeyG", "maia"],
 		["Escape", "back"],
 	])("maps %s to %s", (code, action) => {
 		expect(hotkeyActionFor({ event: makeEvent({ code }), context: makeContext() })).toBe(
@@ -46,7 +46,7 @@ describe("hotkeyActionFor", () => {
 			["KeyH", "р", "reveal"],
 			["KeyB", "и", "branches"],
 			["KeyF", "а", "primary"],
-			["KeyR", "к", "maia"],
+			["KeyG", "п", "maia"],
 		] as const) {
 			expect(
 				hotkeyActionFor({ event: makeEvent({ code, key }), context: makeContext() })
@@ -62,7 +62,7 @@ describe("hotkeyActionFor", () => {
 			maia: false,
 			back: false,
 		});
-		for (const code of ["KeyF", "KeyH", "KeyB", "KeyR", "Escape"]) {
+		for (const code of ["KeyF", "KeyH", "KeyB", "KeyG", "Escape"]) {
 			expect(hotkeyActionFor({ event: makeEvent({ code }), context })).toBeNull();
 		}
 	});

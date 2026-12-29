@@ -13,6 +13,7 @@ import microscopeSvg from "@tabler/icons/outline/microscope.svg?raw";
 import plusSvg from "@tabler/icons/outline/plus.svg?raw";
 import refreshSvg from "@tabler/icons/outline/refresh.svg?raw";
 import searchSvg from "@tabler/icons/outline/search.svg?raw";
+import starSvg from "@tabler/icons/outline/star.svg?raw";
 import trashSvg from "@tabler/icons/outline/trash.svg?raw";
 import xSvg from "@tabler/icons/outline/x.svg?raw";
 import { computed } from "vue";
@@ -32,6 +33,7 @@ export type IconName =
 	| "plus"
 	| "refresh"
 	| "search"
+	| "star"
 	| "trash"
 	| "x";
 
@@ -50,6 +52,7 @@ const ICONS: Record<IconName, string> = {
 	"plus": innerSvg(plusSvg),
 	"refresh": innerSvg(refreshSvg),
 	"search": innerSvg(searchSvg),
+	"star": innerSvg(starSvg),
 	"trash": innerSvg(trashSvg),
 	"x": innerSvg(xSvg),
 };

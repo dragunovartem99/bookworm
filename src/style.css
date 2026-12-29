@@ -840,27 +840,56 @@ cg-board square.oc.move-dest {
 	font-variant-numeric: tabular-nums;
 }
 
-.gamification-line {
+.gam-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	margin-top: 16px;
+}
+
+.gam-tile {
 	display: flex;
 	align-items: center;
+	justify-content: center;
 	gap: 6px;
-	margin: 14px 0 0;
-	padding-top: 12px;
-	border-top: 1px solid var(--line);
+	min-height: 38px;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface-raised);
 	color: var(--muted);
-	font-size: 12px;
-	font-variant-numeric: tabular-nums;
-	line-height: 18px;
+	font-size: 11px;
 	white-space: nowrap;
 }
 
-.gamification-line.active {
+.gam-tile strong {
+	color: var(--text);
+	font-size: 14px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.gam-tile.streak.none .app-icon {
+	color: var(--muted);
+}
+
+.gam-tile.streak.pending .app-icon {
+	color: #e68f00;
+	opacity: 0.75;
+}
+
+.gam-tile.streak.active {
+	border-color: #e68f003d;
+	background: #e68f0014;
+}
+
+.gam-tile.streak.active .app-icon,
+.gam-tile.streak.active strong {
 	color: #e6a94a;
 }
 
-.gamification-line.pending .app-icon {
-	color: #e68f00;
-	opacity: 0.65;
+.gam-tile.points .app-icon {
+	color: var(--accent);
 }
 
 .session-count {

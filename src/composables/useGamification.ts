@@ -6,13 +6,17 @@ import { emptyUserStats, streakTone } from "../lib/gamification";
 import type { PersistedState } from "../lib/types";
 
 export function useGamification(state: Ref<PersistedState>) {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const userStats = computed(() => state.value.stats ?? emptyUserStats());
-	const tone = computed(() => streakTone({ stats: userStats.value }));
 
 	return {
 		userStats,
-		streakClass: computed(() => `gamification-line ${tone.value}`),
+		streakState: computed(() => streakTone({ stats: userStats.value })),
+		formattedPoints: computed(() =>
+			new Intl.NumberFormat(locale.value === "ru" ? "ru-RU" : "en-US").format(
+				userStats.value.totalPoints
+			)
+		),
 		gamificationTitle: computed(() => t("panel.gamificationHint")),
 	};
 }

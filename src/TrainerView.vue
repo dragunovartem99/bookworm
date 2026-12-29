@@ -394,24 +394,6 @@ const sidebarLineLabel = computed(() => {
 							<p>{{ currentComment }}</p>
 						</div>
 					</section>
-
-					<section class="rhythm-section">
-						<h2>{{ t("panel.rhythm.title") }}</h2>
-						<div>
-							<span class="rhythm-mark correct" />
-							<p>
-								<strong>{{ t("panel.rhythm.correct") }}</strong
-								>{{ t("panel.rhythm.correctSchedule") }}
-							</p>
-						</div>
-						<div>
-							<span class="rhythm-mark wrong" />
-							<p>
-								<strong>{{ t("panel.rhythm.mistake") }}</strong
-								>{{ t("panel.rhythm.mistakeSchedule") }}
-							</p>
-						</div>
-					</section>
 				</aside>
 			</div>
 		</main>

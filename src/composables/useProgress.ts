@@ -1,7 +1,8 @@
 import type { ComputedRef, Ref } from "vue";
 
+import { moveProgressKey } from "../lib/card-path";
 import { eligibleReplies, needsReplyReview } from "../lib/replies";
-import { cardKey, reviewCard } from "../lib/scheduler";
+import { reviewCard } from "../lib/scheduler";
 import type {
 	BoardColor,
 	Chapter,
@@ -25,9 +26,9 @@ export function useProgress({
 	selectedColor: Ref<BoardColor>;
 }) {
 	function keyFor(move: RepertoireMove) {
-		return cardKey({
+		return moveProgressKey({
 			studyId: study.value?.id ?? "",
-			chapterId: currentChapter.value?.id ?? "",
+			chapter: currentChapter.value,
 			color: selectedColor.value,
 			moveId: move.id,
 		});

@@ -1,33 +1,24 @@
 import { computed, ref, watch } from "vue";
 
 import { loadState, saveState } from "../lib/storage";
-import type { BoardColor } from "../lib/types";
+import { useCloudLibrary } from "./useCloudLibrary";
 import { useLichessAuth } from "./useLichessAuth";
 import { useProgressReset } from "./useProgressReset";
 import { useStudyImport } from "./useStudyImport";
 import { useStudyRemoval } from "./useStudyRemoval";
+import { useStudySelection } from "./useStudySelection";
 import { useStudySync } from "./useStudySync";
 
 export function useStudy() {
 	const state = ref(loadState());
 	const studies = computed(() => state.value.studies);
-	const activeStudyId = ref(state.value.activeStudyId ?? studies.value[0]?.id ?? "");
-	const study = computed(
-		() => studies.value.find((item) => item.id === activeStudyId.value) ?? studies.value[0]
-	);
-	const studyUrl = ref("");
-	const showImport = ref(false);
-	const error = ref("");
+	const { activeStudyId, study, selectedChapterId, selectedColor, currentChapter, switchStudy } =
+		useStudySelection({ state, studies });
+	const studyUrl = ref<string>("");
+	const showImport = ref<boolean>(false);
+	const error = ref<string>("");
 	const { lichessAccessToken, isConnectingLichess, connectLichess, disconnectLichess } =
 		useLichessAuth({ studyUrl, showImport, error });
-	const selectedChapterId = ref(
-		state.value.preferences.chapterId ?? study.value?.chapters[0]?.id ?? ""
-	);
-	const selectedColor = ref<BoardColor>(state.value.preferences.color);
-	const currentChapter = computed(() => {
-		const chapters = study.value?.chapters ?? [];
-		return chapters.find((chapter) => chapter.id === selectedChapterId.value) ?? chapters[0];
-	});
 	const { isImporting, importStudy } = useStudyImport({
 		state,
 		studies,
@@ -47,28 +38,11 @@ export function useStudy() {
 		lichessAccessToken,
 		error,
 	});
-
 	const { resetChapterProgress, resetStudyProgress } = useProgressReset({
 		state,
 		study,
 		currentChapter,
 	});
-
-	watch(state, (value) => saveState(value), { deep: true, flush: "sync", immediate: true });
-	watch(activeStudyId, (id) => (state.value.activeStudyId = id));
-	watch([() => currentChapter.value?.id, selectedColor], () => {
-		if (!currentChapter.value) return;
-		state.value.preferences = {
-			chapterId: currentChapter.value.id,
-			color: selectedColor.value,
-		};
-	});
-
-	function switchStudy(event: Event) {
-		activeStudyId.value = (event.target as HTMLSelectElement).value;
-		selectedChapterId.value = study.value?.chapters[0]?.id ?? "";
-	}
-
 	const { removeStudy } = useStudyRemoval({
 		state,
 		studies,
@@ -77,8 +51,20 @@ export function useStudy() {
 		selectedChapterId,
 		showImport,
 	});
+	const cloudLibrary = useCloudLibrary({
+		state,
+		studies,
+		activeStudyId,
+		selectedChapterId,
+		lichessAccessToken,
+		connectLichess,
+		disconnectLichess,
+	});
+
+	watch(state, (value) => saveState(value), { deep: true, flush: "sync", immediate: true });
 
 	return {
+		...cloudLibrary,
 		state,
 		studies,
 		study,
@@ -95,8 +81,6 @@ export function useStudy() {
 		error,
 		importStudy,
 		syncStudy,
-		connectLichess,
-		disconnectLichess,
 		switchStudy,
 		removeStudy,
 		resetChapterProgress,

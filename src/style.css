@@ -90,6 +90,12 @@ a {
 	border-bottom: 1px solid var(--line);
 }
 
+.topbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
 .brand {
 	display: inline-flex;
 	align-items: center;

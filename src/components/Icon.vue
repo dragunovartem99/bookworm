@@ -1,19 +1,45 @@
 <script setup lang="ts">
 import arrowBackUpSvg from "@tabler/icons/outline/arrow-back-up.svg?raw";
+import chevronDownSvg from "@tabler/icons/outline/chevron-down.svg?raw";
+import cloudCheckSvg from "@tabler/icons/outline/cloud-check.svg?raw";
+import cloudOffSvg from "@tabler/icons/outline/cloud-off.svg?raw";
 import dotsSvg from "@tabler/icons/outline/dots.svg?raw";
+import librarySvg from "@tabler/icons/outline/library.svg?raw";
+import logoutSvg from "@tabler/icons/outline/logout.svg?raw";
 import plusSvg from "@tabler/icons/outline/plus.svg?raw";
 import refreshSvg from "@tabler/icons/outline/refresh.svg?raw";
+import searchSvg from "@tabler/icons/outline/search.svg?raw";
 import trashSvg from "@tabler/icons/outline/trash.svg?raw";
+import xSvg from "@tabler/icons/outline/x.svg?raw";
 import { computed } from "vue";
 
-export type IconName = "arrow-back-up" | "dots" | "plus" | "refresh" | "trash";
+export type IconName =
+	| "arrow-back-up"
+	| "chevron-down"
+	| "cloud-check"
+	| "cloud-off"
+	| "dots"
+	| "library"
+	| "logout"
+	| "plus"
+	| "refresh"
+	| "search"
+	| "trash"
+	| "x";
 
 const ICONS: Record<IconName, string> = {
 	"arrow-back-up": innerSvg(arrowBackUpSvg),
+	"chevron-down": innerSvg(chevronDownSvg),
+	"cloud-check": innerSvg(cloudCheckSvg),
+	"cloud-off": innerSvg(cloudOffSvg),
 	"dots": innerSvg(dotsSvg),
+	"library": innerSvg(librarySvg),
+	"logout": innerSvg(logoutSvg),
 	"plus": innerSvg(plusSvg),
 	"refresh": innerSvg(refreshSvg),
+	"search": innerSvg(searchSvg),
 	"trash": innerSvg(trashSvg),
+	"x": innerSvg(xSvg),
 };
 
 function innerSvg(raw: string): string {

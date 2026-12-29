@@ -2,7 +2,7 @@
 
 Bookworm turns public and private Lichess studies into opening practice. Play your side of the line and revisit the moves that haven’t stuck yet.
 
-Paste a study link, choose a chapter and a color, then play your repertoire on the board. Bookworm plays the other side and schedules your next reviews. Your progress is saved in this browser.
+Paste a study link, choose a chapter and a color, then play your repertoire on the board. Bookworm plays the other side and schedules your next reviews. Your progress is saved in this browser — and, if you sign in through Lichess, synced across your devices via [bookworm-api](https://github.com/dragunovartem99/bookworm-api).
 
 ## MVP
 
@@ -15,9 +15,11 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 - Automatic opponent moves and multiple accepted repertoire moves
 - Spaced repetition per study, chapter, color and repertoire move
 - Browser-local study data, preferences and progress
+- Optional Lichess sign-in for cross-device progress and study-list sync (local-first: works offline and syncs later)
+- “My Lichess studies” picker modal with search and checkboxes for public, unlisted and private studies
 - Optional continuation against Maia 3 at the end of a line: choose a Lichess blitz rating (600–2600) and play on with no training hints or schedule changes
 - Piece picker on pawn promotion (queen, rook, bishop or knight)
-- No backend or tracking
+- No ads, analytics or tracking; the optional sync API stores only study IDs, titles, an encrypted Lichess token and per-card review state — never PGNs or move trees
 
 Maia runs locally in a Web Worker via `onnxruntime-web`: the model is fetched on first use (about 27 MB with the runtime, model kept in Cache Storage) and is never downloaded during ordinary repertoire training. Continuation moves use concentrated sampling (temperature 0.5, top-p 0.9) over legal moves: for training, the opponent keeps typical human moves at the chosen Lichess blitz Elo but skips the low-probability blunder tail, so it plays noticeably stronger and blunders less than full-softmax rating-matched sampling (which t-chess uses instead). The Maia 3 model weights are AGPL-3.0 (`public/maia3/COPYING.txt`), originally from CSSLab's [Maia 3](https://github.com/CSSLab/maia3).
 
@@ -42,4 +44,16 @@ npm test
 npm run build
 ```
 
-The production build is a static site in `dist`. Public and unlisted studies work without authentication. To import or sync private studies, connect Lichess with OAuth; Bookworm requests only the `study:read` scope. The access token and PKCE login state are kept in `sessionStorage`, so the connection survives redirects and reloads in the current tab but is not saved permanently. Standard chess is supported.
+The production build is a static site in `dist`. Public and unlisted studies work without authentication. Standard chess is supported.
+
+## Lichess sync
+
+Connect Lichess with OAuth (`study:read` scope) to enable cross-device sync and import private studies. On OAuth return the browser exchanges the Lichess token once at `POST /auth/lichess` for a 90-day session token on `bookworm-api`; afterwards it pulls and pushes compact deltas of card progress and the study list (`GET/POST /sync`). Card keys use canonical UCI paths (`studyId:chapterId:color:e2e4/e7e5/...`, migrated automatically from version 3 index paths), and conflicts resolve per card by last write (`lastReviewed`). Study PGNs are always downloaded from `lichess.org` directly in the browser, never proxied by the sync API.
+
+The sync API base URL defaults to `https://bookworm.dragunov.dev`. To develop against a locally running `bookworm-api` on port 50008, create an ignored `.env.local` with:
+
+```sh
+VITE_BOOKWORM_API_URL=http://localhost:50008
+```
+
+Add `http://localhost:5173` to the API's `ALLOWED_ORIGIN` for local development. The Lichess OAuth token is kept in `sessionStorage` for the current tab; while a sync session is active in `localStorage`, a new tab can also retrieve the stored Lichess token from `bookworm-api` for private study downloads. Signing out of sync leaves all local studies and progress untouched.

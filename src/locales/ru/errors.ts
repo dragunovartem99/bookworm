@@ -22,5 +22,10 @@ export default {
 		signInUnverified: "Не удалось проверить вход через Lichess. Попробуйте ещё раз",
 		tokenHttp: "Lichess не смог завершить вход (HTTP {status})",
 		invalidToken: "Lichess вернул некорректный токен доступа",
+		syncNetwork: "Сервер синхронизации недоступен. Прогресс сохранён в этом браузере.",
+		syncHttp: "Сервер синхронизации ответил HTTP {status}",
+		syncLoginFailed: "Не удалось войти в синхронизацию",
+		studyListAuth:
+			"Вход в Lichess истёк. Подключите Lichess заново, чтобы увидеть приватные студии.",
 	},
 };

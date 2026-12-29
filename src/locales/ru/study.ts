@@ -2,6 +2,7 @@ export default {
 	study: {
 		current: "ТЕКУЩАЯ СТУДИЯ",
 		add: "Добавить студию",
+		browse: "Мои студии Lichess",
 		syncing: "Синхронизация…",
 		menu: "Меню студии",
 		sync: "Синхронизировать с Lichess",

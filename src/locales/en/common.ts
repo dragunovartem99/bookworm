@@ -15,7 +15,7 @@ export default {
 		submit: "Import study",
 		importing: "Importing…",
 		cancel: "Cancel",
-		hint: "A study ID works too. Your progress stays in this browser.",
+		hint: "A study ID works too. Sync with Lichess to use your lines on other devices.",
 	},
 
 	auth: {

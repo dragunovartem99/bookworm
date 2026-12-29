@@ -22,22 +22,48 @@ export function arrowShapes(hintArrows: HintArrow[]): DrawShape[] {
 	}));
 }
 
+function premovableConfig({
+	premoveEnabled,
+	onPremove,
+	onPremoveCancel,
+}: {
+	premoveEnabled: boolean;
+	onPremove: (move: { from: string; to: string }) => void;
+	onPremoveCancel: () => void;
+}): Config["premovable"] {
+	return {
+		enabled: premoveEnabled,
+		showDests: true,
+		castle: true,
+		events: {
+			set: (from, to) => onPremove({ from: from as string, to: to as string }),
+			unset: () => onPremoveCancel(),
+		},
+	};
+}
+
 export function boardConfig({
 	fen,
 	orientation,
 	dests: targets,
 	interactive,
+	premoveEnabled,
 	lastMove,
 	hintArrows,
 	onAfter,
+	onPremove,
+	onPremoveCancel,
 }: {
 	fen: string;
 	orientation: BoardColor;
 	dests: Map<string, string[]>;
 	interactive: boolean;
+	premoveEnabled: boolean;
 	lastMove: { from: string; to: string } | null;
 	hintArrows: HintArrow[];
 	onAfter: (from: string, to: string) => void;
+	onPremove: (move: { from: string; to: string }) => void;
+	onPremoveCancel: () => void;
 }): Config {
 	const dests = new Map<Key, Key[]>();
 	for (const [from, squares] of targets) dests.set(from as Key, squares as Key[]);
@@ -53,12 +79,12 @@ export function boardConfig({
 		animation: { enabled: true, duration: 180 },
 		movable: {
 			free: false,
-			color: interactive ? orientation : undefined,
+			color: interactive || premoveEnabled ? orientation : undefined,
 			dests,
 			showDests: true,
 			events: { after: (from, to) => onAfter(from as string, to as string) },
 		},
-		premovable: { enabled: false },
+		premovable: premovableConfig({ premoveEnabled, onPremove, onPremoveCancel }),
 		drawable: { enabled: false, brushes: HINT_BRUSHES, autoShapes: arrowShapes(hintArrows) },
 	};
 }

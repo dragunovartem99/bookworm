@@ -11,6 +11,10 @@ type TrainingBoard = {
 	boardFen: ComputedRef<string>;
 	boardDests: ComputedRef<Map<string, string[]>>;
 	canMove: ComputedRef<boolean>;
+	canPremove: ComputedRef<boolean>;
+	premove: Ref<BoardMoveInput | null>;
+	setPremove: (move: BoardMoveInput) => void;
+	clearPremove: () => void;
 	lastMove: ComputedRef<RepertoireMove | null>;
 	hintArrows: ComputedRef<HintArrow[]>;
 };
@@ -42,6 +46,8 @@ export function useContinuation({
 					fen: freePlay.fen.value,
 					dests: freePlay.dests.value,
 					interactive: freePlay.canMove.value,
+					premoveEnabled: freePlay.canPremove.value,
+					premove: freePlay.premove.value,
 					lastMove: freePlay.lastMove.value,
 					hintArrows: NO_ARROWS,
 					resetKey: resetKey.value + freePlay.resetKey.value,
@@ -50,6 +56,8 @@ export function useContinuation({
 					fen: trainingBoard.boardFen.value,
 					dests: trainingBoard.boardDests.value,
 					interactive: trainingBoard.canMove.value,
+					premoveEnabled: trainingBoard.canPremove.value,
+					premove: trainingBoard.premove.value,
 					lastMove: trainingBoard.lastMove.value,
 					hintArrows: trainingBoard.hintArrows.value,
 					resetKey: resetKey.value,
@@ -68,11 +76,23 @@ export function useContinuation({
 		else freePlay.start(startFen);
 	}
 
+	function onBoardPremove(move: BoardMoveInput) {
+		if (freePlay.active.value) freePlay.setPremove(move);
+		else trainingBoard.setPremove(move);
+	}
+
+	function onBoardPremoveCancel() {
+		if (freePlay.active.value) freePlay.clearPremove();
+		else trainingBoard.clearPremove();
+	}
+
 	return {
 		freePlay,
 		freePlayActive: freePlay.active,
 		board,
 		onBoardMove,
+		onBoardPremove,
+		onBoardPremoveCancel,
 		startFreePlay,
 	};
 }

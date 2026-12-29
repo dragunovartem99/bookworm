@@ -14,6 +14,8 @@ const props = defineProps<{
 	orientation: BoardColor;
 	dests: Map<string, string[]>;
 	interactive: boolean;
+	premoveEnabled: boolean;
+	premove: { from: string; to: string } | null;
 	lastMove: { from: string; to: string } | null;
 	hintArrows: HintArrow[];
 	resetKey: number;
@@ -21,6 +23,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	move: [{ from: string; to: string; promotion?: PromotionLetter }];
+	premove: [{ from: string; to: string }];
+	premoveCancel: [];
 }>();
 
 const element = ref<HTMLElement>();
@@ -33,9 +37,12 @@ function config() {
 		orientation: props.orientation,
 		dests: props.dests,
 		interactive: props.interactive,
+		premoveEnabled: props.premoveEnabled,
 		lastMove: props.lastMove,
 		hintArrows: props.hintArrows,
 		onAfter: handleAfter,
+		onPremove: (move) => emit("premove", move),
+		onPremoveCancel: () => emit("premoveCancel"),
 	});
 }
 
@@ -58,6 +65,7 @@ function promote(promotion: PromotionLetter) {
 function syncBoard() {
 	board?.set(config());
 	board?.setAutoShapes(arrowShapes(props.hintArrows));
+	if (!props.premove) board?.cancelPremove();
 }
 
 watch(
@@ -76,6 +84,8 @@ watch(
 		props.fen,
 		props.orientation,
 		props.interactive,
+		props.premoveEnabled,
+		props.premove,
 		props.resetKey,
 		props.lastMove?.from,
 		props.lastMove?.to,

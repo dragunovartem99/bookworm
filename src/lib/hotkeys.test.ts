@@ -33,6 +33,7 @@ function makeContext(partial: Partial<HotkeyContext> = {}): HotkeyContext {
 describe("hotkeyActionFor", () => {
 	it.each([
 		["Enter", "primary"],
+		["Space", "primary"],
 		["KeyH", "reveal"],
 		["KeyB", "branches"],
 		["KeyF", "freePlay"],
@@ -42,6 +43,20 @@ describe("hotkeyActionFor", () => {
 		expect(hotkeyActionFor({ event: makeEvent({ code }), context: makeContext() })).toBe(
 			action
 		);
+	});
+
+	it("matches physical codes even when the layout produces Cyrillic characters", () => {
+		for (const [code, key, action] of [
+			["KeyH", "р", "reveal"],
+			["KeyB", "и", "branches"],
+			["KeyF", "а", "freePlay"],
+			["KeyR", "к", "restart"],
+			["Space", " ", "primary"],
+		] as const) {
+			expect(
+				hotkeyActionFor({ event: makeEvent({ code, key }), context: makeContext() })
+			).toBe(action);
+		}
 	});
 
 	it("only fires actions that are currently available", () => {

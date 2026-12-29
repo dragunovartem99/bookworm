@@ -30,19 +30,21 @@ export function applyServerStudies({
 
 	for (const remote of serverStudies) {
 		const pending = nextOutbox.studies[remote.studyId];
-		const localIndex = nextStudies.findIndex((s) => s.id === remote.studyId);
+		if (pending && pending.value.updatedAt > remote.updatedAt) continue;
 
+		if (pending) {
+			const studiesMap = { ...nextOutbox.studies };
+			delete studiesMap[remote.studyId];
+			nextOutbox = { ...nextOutbox, studies: studiesMap };
+		}
+
+		const localIndex = nextStudies.findIndex((s) => s.id === remote.studyId);
 		if (remote.deleted) {
-			if (pending && !pending.deleted && (pending.updatedAt ?? 0) > (remote.updatedAt ?? 0))
-				continue;
-			if (pending?.deleted) {
-				nextOutbox = { ...nextOutbox, studies: { ...nextOutbox.studies } };
-				delete nextOutbox.studies[remote.studyId];
+			if (localIndex !== -1) {
+				removeIds.push(remote.studyId);
+				fetchIds.delete(remote.studyId);
+				nextStudies = nextStudies.filter((s) => s.id !== remote.studyId);
 			}
-			if (localIndex === -1) continue;
-			removeIds.push(remote.studyId);
-			fetchIds.delete(remote.studyId);
-			nextStudies = nextStudies.filter((s) => s.id !== remote.studyId);
 			const prefix = `${remote.studyId}:`;
 			nextProgress = Object.fromEntries(
 				Object.entries(nextProgress).filter(([key]) => !key.startsWith(prefix))
@@ -51,8 +53,11 @@ export function applyServerStudies({
 			continue;
 		}
 
-		if (localIndex !== -1) updates.push(remote);
-		else if (!pending?.deleted) fetchIds.add(remote.studyId);
+		if (localIndex === -1) {
+			fetchIds.add(remote.studyId);
+		} else {
+			updates.push(remote);
+		}
 	}
 
 	if (updates.length > 0) nextStudies = applyRemoteStudyUpdates(nextStudies, updates);

@@ -1,40 +1,38 @@
-import { cardToRemote, putOutboxCard, putOutboxStudy } from "./outbox";
+import { cardToRemote, putOutboxCard, putOutboxStats, putOutboxStudy } from "./outbox";
 import type { Outbox } from "./outbox";
 import { studyTitle, studyUpdatedMs } from "./study-updates";
 import { ackSentEntries } from "./sync-ack";
-import { applyServerProgress } from "./sync-progress-merge";
+import type { SentBatch } from "./sync-ack";
+import { applyServerProgress, applyServerResets } from "./sync-progress-merge";
 import { applyServerStudies } from "./sync-study-merge";
-import type { SyncPush, SyncResponse } from "./sync-types";
+import type { SyncResponse } from "./sync-types";
 import type { PersistedState, UserStats } from "./types";
 
 export type EngineSnapshot = { state: PersistedState; outbox: Outbox };
 
 export function requeueAllLocal(state: PersistedState, outbox: Outbox): Outbox {
 	let next = outbox;
+	const now = Date.now();
 	for (const study of state.studies) {
-		const existing = next.studies[study.id];
-		next = putOutboxStudy(next, {
-			studyId: study.id,
-			title: studyTitle(study),
-			color: existing?.color ?? "white",
-			chapterId: existing?.chapterId ?? "",
-			deleted: false,
-			updatedAt: studyUpdatedMs(study) || Date.now(),
+		next = putOutboxStudy({
+			outbox: next,
+			entry: {
+				studyId: study.id,
+				title: studyTitle(study),
+				color: study.color ?? "white",
+				deleted: false,
+				updatedAt: studyUpdatedMs(study) || now,
+			},
 		});
 	}
 	for (const [key, card] of Object.entries(state.progress)) {
-		next = putOutboxCard(next, cardToRemote(key, card));
+		next = putOutboxCard({ outbox: next, entry: cardToRemote({ cardKey: key, card }) });
 	}
-	return state.stats ? { ...next, stats: state.stats } : next;
+	return state.stats ? putOutboxStats({ outbox: next, stats: state.stats }) : next;
 }
 
-function mergeStats(
-	local?: UserStats,
-	pending?: UserStats,
-	server?: UserStats
-): UserStats | undefined {
+function mergeStats(local?: UserStats, server?: UserStats): UserStats | undefined {
 	if (!server) return local;
-	if (pending && pending.updatedAt > server.updatedAt) return local;
 	if (!local || server.updatedAt >= local.updatedAt) return server;
 	return local;
 }
@@ -42,7 +40,7 @@ function mergeStats(
 export function applyEngineResponse(options: {
 	latest: EngineSnapshot;
 	response: SyncResponse;
-	sent: Pick<SyncPush, "studies" | "progress" | "stats">;
+	sent: SentBatch;
 	epochChanged: boolean;
 }): { next: EngineSnapshot; fetchIds: string[]; removeIds: string[] } {
 	const { latest, response } = options;
@@ -50,18 +48,24 @@ export function applyEngineResponse(options: {
 		? requeueAllLocal(latest.state, latest.outbox)
 		: latest.outbox;
 	outbox = ackSentEntries({ outbox, sent: options.sent });
-	const mergedCards = applyServerProgress({
+
+	const afterResets = applyServerResets({
 		progress: latest.state.progress,
 		outbox,
+		serverResets: response.resets,
+	});
+	const afterCards = applyServerProgress({
+		progress: afterResets.progress,
+		outbox: afterResets.outbox,
 		serverCards: response.progress,
 	});
 	const mergedStudies = applyServerStudies({
 		studies: latest.state.studies,
-		progress: mergedCards.progress,
-		outbox: mergedCards.outbox,
+		progress: afterCards.progress,
+		outbox: afterCards.outbox,
 		serverStudies: response.studies,
 	});
-	const nextStats = mergeStats(latest.state.stats, mergedStudies.outbox.stats, response.stats);
+	const nextStats = mergeStats(latest.state.stats, response.stats);
 	const state: PersistedState = {
 		...latest.state,
 		studies: mergedStudies.studies,

@@ -53,7 +53,7 @@ export function useProgress({
 
 	function reviewMove({ move, result }: { move: RepertoireMove; result: ReviewResult }) {
 		const key = keyFor(move);
-		state.value = commitLocalEdit({
+		commitLocalEdit({
 			edit: ({ state: current, outbox }) =>
 				reviewLocalCard({ state: current, outbox, key, result }),
 		});

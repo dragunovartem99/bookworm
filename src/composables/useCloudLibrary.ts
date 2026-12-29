@@ -3,18 +3,21 @@ import type { ComputedRef, Ref } from "vue";
 
 import { i18n } from "../i18n";
 import { mergeGuestSnapshot } from "../lib/merge-guest";
-import type { PersistedState, Study } from "../lib/types";
+import { emptyOutbox } from "../lib/outbox";
+import { emptyState } from "../lib/storage";
+import type { Study } from "../lib/types";
 import {
 	switchUserContext,
 	loadStateForUser,
 	commitLocalEdit,
+	commitSyncState,
+	saveStateForUser,
 	activeUserId,
 } from "../lib/user-storage";
 import { useAccountSync } from "./useAccountSync";
 import { useStudyPicker } from "./useStudyPicker";
 
 export function useCloudLibrary(options: {
-	state: Ref<PersistedState>;
 	studies: ComputedRef<Study[]>;
 	activeStudyId: Ref<string>;
 	selectedChapterId: Ref<string>;
@@ -23,7 +26,6 @@ export function useCloudLibrary(options: {
 	disconnectLichess: () => void;
 }) {
 	const account = useAccountSync({
-		state: options.state,
 		activeStudyId: options.activeStudyId,
 		selectedChapterId: options.selectedChapterId,
 		lichessAccessToken: options.lichessAccessToken,
@@ -31,7 +33,6 @@ export function useCloudLibrary(options: {
 		switchLocalUser,
 	});
 	const picker = useStudyPicker({
-		state: options.state,
 		studies: options.studies,
 		activeStudyId: options.activeStudyId,
 		selectedChapterId: options.selectedChapterId,
@@ -59,14 +60,14 @@ export function useCloudLibrary(options: {
 								account: { state, outbox },
 							}),
 					});
+					// Consume the active guest folder once. Keep a local backup record,
+					// but never merge it into this account again.
+					saveStateForUser(guest, `guest-backup:${Date.now()}`);
+					commitSyncState(null, { state: emptyState(), outbox: emptyOutbox() });
 				}
 			}
 		}
-		options.state.value = switchUserContext({
-			nextUserId,
-			currentState: options.state.value,
-		});
-		const nextState = options.state.value;
+		const nextState = switchUserContext(nextUserId);
 		const nextStudy =
 			nextState.studies.find((s) => s.id === nextState.activeStudyId) ?? nextState.studies[0];
 		options.activeStudyId.value = nextStudy?.id ?? "";
@@ -85,6 +86,7 @@ export function useCloudLibrary(options: {
 		accountUser: account.accountUser,
 		signedIn: account.signedIn,
 		syncStatus: account.syncStatus,
+		lastSyncedAt: account.lastSyncedAt,
 		accountError: account.accountError,
 		signInToSync: account.signIn,
 		signOutAccount,

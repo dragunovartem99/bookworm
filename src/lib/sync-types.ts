@@ -1,4 +1,4 @@
-import type { UserStats } from "./types";
+import type { BoardColor, UserStats } from "./types";
 
 export type SyncUser = { id: string; username: string };
 
@@ -7,10 +7,9 @@ export type AuthSession = { token: string; expiresAt: number; user: SyncUser };
 export type RemoteStudy = {
 	studyId: string;
 	title: string;
-	color: string;
-	chapterId: string;
+	color: BoardColor;
 	deleted: boolean;
-	updatedAt?: number;
+	updatedAt: number;
 };
 
 export type RemoteCard = {
@@ -20,7 +19,20 @@ export type RemoteCard = {
 	reviews: number;
 	lapses: number;
 	reviewedAt: number;
-	deleted?: boolean;
+	deleted: boolean;
+};
+
+export type RemoteReset = {
+	prefix: string;
+	resetAt: number;
+};
+
+export type SyncPush = {
+	since: number;
+	studies: RemoteStudy[];
+	progress: RemoteCard[];
+	resets: RemoteReset[];
+	stats?: UserStats;
 };
 
 export type SyncResponse = {
@@ -28,13 +40,7 @@ export type SyncResponse = {
 	epoch?: string;
 	studies: RemoteStudy[];
 	progress: RemoteCard[];
-	stats?: UserStats;
-};
-
-export type SyncPush = {
-	since: number;
-	studies: RemoteStudy[];
-	progress: RemoteCard[];
+	resets: RemoteReset[];
 	stats?: UserStats;
 };
 

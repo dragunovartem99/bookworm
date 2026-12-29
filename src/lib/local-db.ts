@@ -49,12 +49,25 @@ export function openLocalDatabase(): Promise<IDBDatabase> {
 		const request = indexedDB.open(DB_NAME, DB_VERSION);
 		request.addEventListener("upgradeneeded", () => {
 			const db = request.result;
-			db.createObjectStore(STORE_STATES, { keyPath: "key" });
-			db.createObjectStore(STORE_SYNC);
-			db.createObjectStore(STORE_META);
-			db.createObjectStore(STORE_BACKUPS, { keyPath: "id" });
+			if (!db.objectStoreNames.contains(STORE_STATES))
+				db.createObjectStore(STORE_STATES, { keyPath: "key" });
+			if (!db.objectStoreNames.contains(STORE_SYNC)) db.createObjectStore(STORE_SYNC);
+			if (!db.objectStoreNames.contains(STORE_META)) db.createObjectStore(STORE_META);
+			if (!db.objectStoreNames.contains(STORE_BACKUPS))
+				db.createObjectStore(STORE_BACKUPS, { keyPath: "id" });
 		});
-		request.addEventListener("success", () => resolve(request.result), { once: true });
+		request.addEventListener("blocked", () => {
+			reject(new Error("Bookworm database upgrade is blocked by another open tab"));
+		});
+		request.addEventListener(
+			"success",
+			() => {
+				const db = request.result;
+				db.addEventListener("versionchange", () => db.close());
+				resolve(db);
+			},
+			{ once: true }
+		);
 		request.addEventListener("error", () => reject(request.error), { once: true });
 	});
 }

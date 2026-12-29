@@ -47,7 +47,7 @@ describe("mergeGuestSnapshot", () => {
 		expect(merged.state.progress["acc-st:c:white:e2e4"]?.lastReviewed).toBe(
 			"2026-12-20T00:00:00Z"
 		);
-		expect(merged.outbox.studies["guest-st"]?.deleted).toBe(false);
-		expect(merged.outbox.cards["guest-st:c:white:e2e4"]?.deleted).toBe(false);
+		expect(merged.outbox.studies["guest-st"]?.value.deleted).toBe(false);
+		expect(merged.outbox.cards["guest-st:c:white:e2e4"]?.value.deleted).toBe(false);
 	});
 });

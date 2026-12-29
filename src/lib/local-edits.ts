@@ -1,7 +1,13 @@
 import { applyReviewReward } from "./gamification";
-import { cardTombstone, cardToRemote, putOutboxCard } from "./outbox";
+import {
+	cardToRemote,
+	putOutboxCard,
+	putOutboxReset,
+	putOutboxStats,
+	removeOutboxCards,
+} from "./outbox";
 import type { Outbox } from "./outbox";
-import { cardReviewMs, reviewCard } from "./scheduler";
+import { reviewCard } from "./scheduler";
 import type { PersistedState, ReviewResult } from "./types";
 
 export type LocalSnapshot = { state: PersistedState; outbox: Outbox };
@@ -21,9 +27,11 @@ export function reviewLocalCard({
 }): LocalSnapshot {
 	const card = reviewCard({ progress: state.progress[key], result, now });
 	const stats = applyReviewReward({ stats: state.stats, result, now });
+	let nextOutbox = putOutboxCard({ outbox, entry: cardToRemote({ cardKey: key, card }) });
+	if (stats !== state.stats) nextOutbox = putOutboxStats({ outbox: nextOutbox, stats });
 	return {
 		state: { ...state, progress: { ...state.progress, [key]: card }, stats },
-		outbox: { ...putOutboxCard(outbox, cardToRemote(key, card)), stats },
+		outbox: nextOutbox,
 	};
 }
 
@@ -41,18 +49,20 @@ export function resetLocalProgress({
 	now?: number;
 }): LocalSnapshot {
 	const prefix = chapterId ? `${studyId}:${chapterId}:` : `${studyId}:`;
-	const resetAt = Math.max(now, (outbox.resets?.[prefix] ?? 0) + 1);
-	const progress = { ...state.progress };
-	for (const [key, card] of Object.entries(state.progress)) {
-		if (!key.startsWith(prefix)) continue;
-		outbox = putOutboxCard(
+	const resetAt = Math.max(now, (outbox.resets[prefix]?.value.resetAt ?? 0) + 1);
+	const progress = Object.fromEntries(
+		Object.entries(state.progress).filter(([key]) => !key.startsWith(prefix))
+	);
+	// The server applies the scope reset to every existing card and rejects any
+	// later-arriving offline review with reviewedAt <= resetAt. We only drop
+	// redundant local outbox entries covered by this reset.
+	const nextOutbox = putOutboxReset({
+		outbox: removeOutboxCards({
 			outbox,
-			cardTombstone(outbox.cards[key], key, Math.max(resetAt, cardReviewMs(card) + 1))
-		);
-		delete progress[key];
-	}
-	return {
-		state: { ...state, progress },
-		outbox: { ...outbox, resets: { ...outbox.resets, [prefix]: resetAt } },
-	};
+			keep: (key, card) => !key.startsWith(prefix) || card.reviewedAt > resetAt,
+		}),
+		entry: { prefix, resetAt },
+	});
+
+	return { state: { ...state, progress }, outbox: nextOutbox };
 }

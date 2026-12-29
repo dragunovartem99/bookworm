@@ -32,6 +32,7 @@ export type Study = {
 	id: string;
 	url: string;
 	title: string;
+	color?: BoardColor;
 	importedAt: string;
 	updatedAt?: string;
 	chapters: Chapter[];

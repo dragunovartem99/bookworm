@@ -32,7 +32,7 @@ export function useStudySync({
 				input: study.value.url,
 				accessToken: lichessAccessToken.value || undefined,
 			});
-			state.value = commitLocalEdit({
+			commitLocalEdit({
 				edit: ({ state: s, outbox }) =>
 					upsertLocalStudies({ state: s, outbox, incoming: [incoming] }),
 			});

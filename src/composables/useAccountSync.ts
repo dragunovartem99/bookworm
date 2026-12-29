@@ -1,16 +1,14 @@
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type { Ref } from "vue";
 
 import { i18n } from "../i18n";
 import { createSessionWithLichess, fetchServerLichessToken } from "../lib/sync-api";
-import type { PersistedState } from "../lib/types";
 import { setLichessTokenOwner } from "../lib/user-storage";
 import { useCloudSession } from "./useCloudSession";
 import { useProgressSync } from "./useProgressSync";
 import { useSyncWake } from "./useSyncWake";
 
 export function useAccountSync(options: {
-	state: Ref<PersistedState>;
 	activeStudyId: Ref<string>;
 	selectedChapterId: Ref<string>;
 	lichessAccessToken: Ref<string>;
@@ -20,7 +18,7 @@ export function useAccountSync(options: {
 	const cloud = useCloudSession();
 	const accountError = ref<string>("");
 	const sync = useProgressSync({
-		state: options.state,
+		userId: computed(() => cloud.user.value?.id ?? null),
 		sessionToken: cloud.sessionToken,
 		cursor: cloud.cursor,
 		epoch: cloud.epoch,
@@ -94,8 +92,6 @@ export function useAccountSync(options: {
 		},
 		{ immediate: true }
 	);
-	watch(options.state, () => sync.scheduleSync(), { deep: true, flush: "sync" });
-
 	void restoreCloudAccess();
 	useSyncWake(cloud.signedIn, () => void sync.syncNow());
 
@@ -104,7 +100,7 @@ export function useAccountSync(options: {
 		signedIn: cloud.signedIn,
 		syncStatus: sync.status,
 		lastSyncedAt: sync.lastSyncedAt,
-		accountError,
+		accountError: computed(() => sync.error.value || accountError.value),
 		signIn,
 		signOut,
 		syncNow: () => sync.syncNow(),

@@ -25,9 +25,6 @@ const { userStats, streakState, formattedPoints, gamificationTitle } = useGamifi
 			<h2>{{ t("panel.reviewProgress") }}</h2>
 			<span>{{ t("panel.recalled", { percent: stats.recalledPercent }) }}</span>
 		</div>
-		<p class="session-count">
-			{{ t("panel.sessionCount", { count: sessionReviews }) }}
-		</p>
 		<div class="memory-track">
 			<span :style="{ width: `${stats.recalledPercent}%` }" />
 		</div>
@@ -43,19 +40,26 @@ const { userStats, streakState, formattedPoints, gamificationTitle } = useGamifi
 			<div :class="['gam-tile streak', streakState]">
 				<Icon
 					name="flame"
-					:size="15"
+					:size="14"
 				/>
-				<strong>{{ userStats.streakDays }}</strong>
-				<span>{{ t("panel.streakUnit") }}</span>
+				<span class="gam-text">
+					<strong>{{ userStats.streakDays }}</strong>
+					<span>{{ t("panel.streakUnit") }}</span>
+				</span>
 			</div>
 			<div class="gam-tile points">
 				<Icon
 					name="star"
-					:size="15"
+					:size="14"
 				/>
-				<strong>{{ formattedPoints }}</strong>
-				<span>{{ t("panel.pointsUnit") }}</span>
+				<span class="gam-text">
+					<strong>{{ formattedPoints }}</strong>
+					<span>{{ t("panel.pointsUnit") }}</span>
+				</span>
 			</div>
 		</div>
+		<p class="session-count">
+			{{ t("panel.sessionCount", { count: sessionReviews }) }}
+		</p>
 	</section>
 </template>

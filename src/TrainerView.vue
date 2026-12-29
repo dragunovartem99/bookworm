@@ -286,18 +286,18 @@ const sidebarLineLabel = computed(() => {
 								<button
 									class="primary-button"
 									type="button"
-									:title="`${summaryPrimaryLabel} (Space / Enter)`"
 									@click="summaryPrimaryAction"
 								>
 									{{ summaryPrimaryLabel }}
+									<kbd class="hotkey-kbd">Space</kbd>
 								</button>
 								<button
 									class="secondary-button"
 									type="button"
-									:title="`${t('freePlay.button')} (F)`"
 									@click="startFreePlay"
 								>
 									{{ t("freePlay.button") }}
+									<kbd class="hotkey-kbd">F</kbd>
 								</button>
 							</div>
 							<div
@@ -307,11 +307,6 @@ const sidebarLineLabel = computed(() => {
 								<button
 									class="secondary-button"
 									type="button"
-									:title="
-										isFork
-											? `${branchesVisible ? t('training.hideBranches') : t('training.showBranches')} (B)`
-											: `${t('training.revealMove')} (H)`
-									"
 									@click="isFork ? toggleBranches() : revealMove()"
 								>
 									{{
@@ -321,6 +316,7 @@ const sidebarLineLabel = computed(() => {
 												: t("training.showBranches")
 											: t("training.revealMove")
 									}}
+									<kbd class="hotkey-kbd">{{ isFork ? "B" : "H" }}</kbd>
 								</button>
 								<div
 									v-if="isFork && branchesVisible"

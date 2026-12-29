@@ -3,18 +3,30 @@ import { computed, onScopeDispose, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { useFreePlay } from "../composables/useFreePlay";
-import { freePlayPgn } from "../lib/free-play";
-import { lichessAnalysisUrl } from "../lib/lichess-analysis";
+import { fullBranchPgn } from "../lib/branch-pgn";
+import { lichessPgnAnalysisUrl } from "../lib/lichess-analysis";
 import { MAIA_ELO_MAX, MAIA_ELO_MIN } from "../lib/maia/settings";
+import type { Chapter } from "../lib/types";
 import Icon from "./Icon.vue";
 import MoveText from "./MoveText.vue";
 
-const props = defineProps<{ session: ReturnType<typeof useFreePlay> }>();
-const { statusMessage, fen, startFen, moves, elo, isSetup, begin, restart, stop } = props.session;
+const props = defineProps<{
+	session: ReturnType<typeof useFreePlay>;
+	chapter?: Chapter;
+}>();
+const { statusMessage, startFen, moves, elo, isSetup, begin, restart, stop } = props.session;
 const { t } = useI18n();
 
 const statusText = computed(() => t(statusMessage.value.key, statusMessage.value.params ?? {}));
-const analysisUrl = computed(() => lichessAnalysisUrl({ fen: fen.value }));
+const fullPgn = computed(() =>
+	fullBranchPgn({
+		chapterFen: props.chapter?.fen ?? "",
+		chapterMoves: props.chapter?.moves ?? [],
+		startFen: startFen.value,
+		playMoves: moves.value,
+	})
+);
+const pgnAnalysisUrl = computed(() => lichessPgnAnalysisUrl({ pgn: fullPgn.value }));
 const eloNote = computed(() => `${t("freePlay.eloLabel")}. ${t("freePlay.eloRangeNote")}`);
 
 const copied = ref(false);
@@ -25,9 +37,7 @@ onScopeDispose(() => {
 
 async function copyMoves() {
 	try {
-		await navigator.clipboard.writeText(
-			freePlayPgn({ startFen: startFen.value, moves: moves.value })
-		);
+		await navigator.clipboard.writeText(fullPgn.value);
 	} catch {
 		return;
 	}
@@ -50,7 +60,7 @@ async function copyMoves() {
 					type="button"
 					class="tool-btn"
 					:class="{ copied }"
-					:disabled="!moves.length"
+					:disabled="!fullPgn"
 					:title="copied ? t('freePlay.copied') : t('freePlay.copyMoves')"
 					:aria-label="copied ? t('freePlay.copied') : t('freePlay.copyMoves')"
 					@click="copyMoves"
@@ -62,11 +72,11 @@ async function copyMoves() {
 				</button>
 				<a
 					class="tool-btn"
-					:href="analysisUrl"
+					:href="pgnAnalysisUrl"
 					target="_blank"
 					rel="noopener noreferrer"
-					:title="t('freePlay.analyze')"
-					:aria-label="t('freePlay.analyze')"
+					:title="t('freePlay.analyzeGame')"
+					:aria-label="t('freePlay.analyzeGame')"
 				>
 					<Icon
 						name="microscope"

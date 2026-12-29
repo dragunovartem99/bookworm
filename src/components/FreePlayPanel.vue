@@ -103,7 +103,7 @@ async function copyMoves() {
 				v-if="isSetup"
 				class="primary-button"
 				type="button"
-				:title="`${t('freePlay.start')} (Enter)`"
+				:title="`${t('freePlay.start')} (Space / Enter)`"
 				@click="begin"
 			>
 				{{ t("freePlay.start") }}

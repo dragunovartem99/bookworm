@@ -3,9 +3,12 @@ import { effectScope, ref } from "vue";
 
 import { useTrainerHotkeys } from "./useTrainerHotkeys";
 
-function press(doc: EventTarget, code: string): boolean {
+function press(doc: EventTarget, code: string, key = code): boolean {
 	const event = new Event("keydown", { cancelable: true });
-	Object.defineProperty(event, "code", { value: code });
+	Object.defineProperties(event, {
+		code: { value: code },
+		key: { value: key },
+	});
 	doc.dispatchEvent(event);
 	return event.defaultPrevented;
 }
@@ -68,11 +71,13 @@ describe("useTrainerHotkeys", () => {
 	it("triggers summary continue on Enter and stops listening after dispose", () => {
 		const { scope, actions } = setup();
 
-		expect(press(doc, "Enter")).toBe(true);
+		expect(press(doc, "Space", " ")).toBe(true);
 		expect(actions.summaryPrimaryAction).toHaveBeenCalledTimes(1);
+		expect(press(doc, "Enter")).toBe(true);
+		expect(actions.summaryPrimaryAction).toHaveBeenCalledTimes(2);
 
 		scope.stop();
-		expect(press(doc, "Enter")).toBe(false);
+		expect(press(doc, "Space", " ")).toBe(false);
 	});
 
 	it("wires branches toggle and reveal according to board state", () => {

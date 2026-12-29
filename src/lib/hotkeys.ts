@@ -15,6 +15,7 @@ export type HotkeyContext = {
 
 export type HotkeyEvent = {
 	code: string;
+	key?: string;
 	defaultPrevented: boolean;
 	repeat: boolean;
 	ctrlKey: boolean;
@@ -45,6 +46,16 @@ export function hotkeyTargetFlags(target: EventTarget | null): {
 	return { editableTarget, buttonTarget };
 }
 
+// `event.code` is the physical key position (KeyH stays KeyH on RU, EN, DE, etc.),
+// so matching by `code` works universally across keyboard layouts.
+const ACTION_BY_CODE: Record<string, HotkeyAction> = {
+	KeyH: "reveal",
+	KeyB: "branches",
+	KeyF: "freePlay",
+	KeyR: "restart",
+	Escape: "back",
+};
+
 export function hotkeyActionFor({
 	event,
 	context,
@@ -56,21 +67,12 @@ export function hotkeyActionFor({
 	if (event.ctrlKey || event.metaKey || event.altKey) return null;
 	if (context.editableTarget || context.overlayOpen) return null;
 
-	switch (event.code) {
-		case "Enter":
-			// Let focused buttons/links handle Enter natively instead of firing twice.
-			return !context.buttonTarget && context.primary ? "primary" : null;
-		case "KeyH":
-			return context.reveal ? "reveal" : null;
-		case "KeyB":
-			return context.branches ? "branches" : null;
-		case "KeyF":
-			return context.freePlay ? "freePlay" : null;
-		case "KeyR":
-			return context.restart ? "restart" : null;
-		case "Escape":
-			return context.back ? "back" : null;
-		default:
-			return null;
+	if (event.code === "Enter" || event.code === "Space") {
+		// Let focused buttons/links handle activation natively instead of firing twice.
+		return !context.buttonTarget && context.primary ? "primary" : null;
 	}
+
+	const action = ACTION_BY_CODE[event.code];
+	if (!action) return null;
+	return context[action] ? action : null;
 }

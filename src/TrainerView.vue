@@ -286,7 +286,7 @@ const sidebarLineLabel = computed(() => {
 								<button
 									class="primary-button"
 									type="button"
-									:title="`${summaryPrimaryLabel} (Enter)`"
+									:title="`${summaryPrimaryLabel} (Space / Enter)`"
 									@click="summaryPrimaryAction"
 								>
 									{{ summaryPrimaryLabel }}

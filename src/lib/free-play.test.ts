@@ -1,7 +1,8 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
 
-import { isPlayersTurn, isPromotionTarget, outcomeMessage } from "./free-play";
+import { freePlayPgn, isPlayersTurn, isPromotionTarget, outcomeMessage } from "./free-play";
+import { lichessAnalysisUrl } from "./lichess-analysis";
 
 describe("free-play helpers", () => {
 	it("detects whose turn it is", () => {
@@ -27,5 +28,18 @@ describe("free-play helpers", () => {
 
 		const bare = new Chess("7k/8/5K2/8/8/8/8/8 w - - 0 1");
 		expect(outcomeMessage(bare, "white").key).toBe("freePlay.insufficient");
+	});
+
+	it("exports Maia game moves as PGN and links positions to Lichess analysis", () => {
+		const pgn = freePlayPgn({
+			startFen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+			moves: ["Nf3", "Nc6"],
+		});
+		expect(pgn).toContain('FEN "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"');
+		expect(pgn).toContain("2. Nf3 Nc6");
+
+		expect(lichessAnalysisUrl({ fen: "8/8/4k3/8/4K3/8/8/8 w - - 0 12" })).toBe(
+			"https://lichess.org/analysis/standard/8/8/4k3/8/4K3/8/8/8_w_-_-_0_12"
+		);
 	});
 });

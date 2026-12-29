@@ -82,7 +82,7 @@ const label = computed(() => {
 	justify-content: space-between;
 	flex-wrap: wrap;
 	gap: 10px 16px;
-	margin: 0 0 22px;
+	margin: 0 0 16px;
 	padding: 9px 14px;
 	border: 1px solid var(--line);
 	border-radius: 10px;

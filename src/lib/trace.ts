@@ -40,3 +40,31 @@ export function buildTrace({
 		};
 	});
 }
+
+export function buildSanTrace({
+	startFen,
+	moves,
+}: {
+	startFen: string;
+	moves: string[];
+}): TraceMove[] {
+	const fields = (startFen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").split(
+		" "
+	);
+	const firstTurn = fields[1] ?? "w";
+	const firstNumber = Number(fields[5] ?? 1);
+
+	return moves.map((san, index) => {
+		const white = index % 2 === 0 ? firstTurn === "w" : firstTurn === "b";
+		const number = firstNumber + Math.floor((index + (firstTurn === "b" ? 1 : 0)) / 2);
+
+		return {
+			id: `fp-${index}`,
+			san,
+			number,
+			white,
+			label: white || index === 0 ? `${number}${white ? "." : "…"}` : "",
+			current: index === moves.length - 1,
+		};
+	});
+}

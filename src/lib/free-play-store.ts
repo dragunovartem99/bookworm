@@ -7,6 +7,7 @@ export type FreePlayPhase = "setup" | "loading" | "thinking" | "playing" | "over
 export type FreePlaySnapshot = {
 	active: boolean;
 	phase: FreePlayPhase;
+	startFen: string;
 	fen: string;
 	lastMove: { from: string; to: string; id: string } | null;
 	moves: string[];
@@ -17,6 +18,7 @@ export function initialFreePlaySnapshot(): FreePlaySnapshot {
 	return {
 		active: false,
 		phase: "playing",
+		startFen: "",
 		fen: "",
 		lastMove: null,
 		moves: [],

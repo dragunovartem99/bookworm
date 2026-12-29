@@ -74,3 +74,9 @@ export function outcomeMessage(game: Chess, playerColor: BoardColor): PlayOutcom
 
 	return { key: "freePlay.over" };
 }
+
+export function freePlayPgn({ startFen, moves }: { startFen: string; moves: string[] }): string {
+	const game = new Chess(startFen);
+	for (const san of moves) game.move(san);
+	return game.pgn();
+}

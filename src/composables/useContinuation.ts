@@ -63,7 +63,9 @@ export function useContinuation({
 
 	function startFreePlay() {
 		const startFen = position.value?.fen;
-		if (startFen) freePlay.start(startFen);
+		if (!startFen) return;
+		if (freePlay.startFen.value === startFen) freePlay.resume();
+		else freePlay.start(startFen);
 	}
 
 	return {

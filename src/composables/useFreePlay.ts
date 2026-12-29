@@ -64,6 +64,7 @@ export function useFreePlay({
 
 	return {
 		active,
+		startFen: computed(() => snapshot.startFen),
 		fen: computed(() => snapshot.fen),
 		lastMove: computed(() => snapshot.lastMove),
 		moves: computed(() => snapshot.moves),
@@ -79,5 +80,6 @@ export function useFreePlay({
 			game.playMove(move),
 		restart: () => game.restart(),
 		stop: () => game.stop(),
+		resume: () => game.resume(),
 	};
 }

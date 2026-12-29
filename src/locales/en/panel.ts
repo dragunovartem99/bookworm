@@ -13,13 +13,5 @@ export default {
 		currentLine: "Current line",
 		emptyTrace: "Moves in this line will appear here.",
 		positionNote: "Position note",
-
-		rhythm: {
-			title: "Memory rhythm",
-			correct: "Correct",
-			correctSchedule: "Tomorrow, then ×2",
-			mistake: "Mistake",
-			mistakeSchedule: "Again next",
-		},
 	},
 };

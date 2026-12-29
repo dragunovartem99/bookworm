@@ -1033,43 +1033,6 @@ cg-board square.oc.move-dest {
 	line-height: 1.65;
 }
 
-.rhythm-section {
-	display: none;
-}
-
-.rhythm-section > div {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	margin-top: 15px;
-}
-
-.rhythm-mark {
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--accent);
-}
-
-.rhythm-mark.wrong {
-	background: var(--danger);
-}
-
-.rhythm-section p {
-	display: flex;
-	flex: 1;
-	justify-content: space-between;
-	gap: 8px;
-	margin: 0;
-	color: var(--muted);
-	font-size: 10px;
-}
-
-.rhythm-section strong {
-	color: #d0dae3;
-	font-weight: 500;
-}
-
 .visually-hidden {
 	position: absolute;
 	width: 1px;
@@ -1090,15 +1053,6 @@ cg-board square.oc.move-dest {
 
 	.memory-panel > section {
 		padding: 18px;
-	}
-
-	.rhythm-section p {
-		display: block;
-	}
-
-	.rhythm-section strong {
-		display: block;
-		margin-bottom: 2px;
 	}
 }
 
@@ -1161,10 +1115,6 @@ cg-board square.oc.move-dest {
 
 	.memory-panel > section {
 		border-right: 1px solid var(--line);
-	}
-
-	.rhythm-section {
-		display: none;
 	}
 
 	.memory-panel > .status-section {

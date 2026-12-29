@@ -12,13 +12,5 @@ export default {
 		currentLine: "Текущая линия",
 		emptyTrace: "Ходы этой линии появятся здесь.",
 		positionNote: "Заметка к позиции",
-
-		rhythm: {
-			title: "Ритм памяти",
-			correct: "Верно",
-			correctSchedule: "Завтра, затем ×2",
-			mistake: "Ошибка",
-			mistakeSchedule: "Сразу снова",
-		},
 	},
 };

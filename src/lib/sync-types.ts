@@ -1,4 +1,4 @@
-import type { CardProgress } from "./types";
+import type { CardProgress, UserStats } from "./types";
 
 export type SyncUser = { id: string; username: string };
 
@@ -21,9 +21,19 @@ export type RemoteCard = {
 	reviewedAt: number;
 };
 
-export type SyncResponse = { seq: number; studies: RemoteStudy[]; progress: RemoteCard[] };
+export type SyncResponse = {
+	seq: number;
+	studies: RemoteStudy[];
+	progress: RemoteCard[];
+	stats?: UserStats;
+};
 
-export type SyncPush = { since: number; studies: RemoteStudy[]; progress: RemoteCard[] };
+export type SyncPush = {
+	since: number;
+	studies: RemoteStudy[];
+	progress: RemoteCard[];
+	stats?: UserStats;
+};
 
 export type SyncedStudy = { title: string; color: string; chapterId: string };
 
@@ -31,6 +41,7 @@ export type SyncMirror = {
 	cursor: number;
 	syncedProgress: Record<string, CardProgress>;
 	syncedStudies: Record<string, SyncedStudy>;
+	syncedStats?: UserStats;
 };
 
 export type StoredSync = SyncMirror & {

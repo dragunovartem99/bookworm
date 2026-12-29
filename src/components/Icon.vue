@@ -6,6 +6,7 @@ import cloudCheckSvg from "@tabler/icons/outline/cloud-check.svg?raw";
 import cloudOffSvg from "@tabler/icons/outline/cloud-off.svg?raw";
 import copySvg from "@tabler/icons/outline/copy.svg?raw";
 import dotsSvg from "@tabler/icons/outline/dots.svg?raw";
+import flameSvg from "@tabler/icons/outline/flame.svg?raw";
 import librarySvg from "@tabler/icons/outline/library.svg?raw";
 import logoutSvg from "@tabler/icons/outline/logout.svg?raw";
 import microscopeSvg from "@tabler/icons/outline/microscope.svg?raw";
@@ -24,6 +25,7 @@ export type IconName =
 	| "cloud-check"
 	| "cloud-off"
 	| "dots"
+	| "flame"
 	| "library"
 	| "logout"
 	| "microscope"
@@ -41,6 +43,7 @@ const ICONS: Record<IconName, string> = {
 	"cloud-check": innerSvg(cloudCheckSvg),
 	"cloud-off": innerSvg(cloudOffSvg),
 	"dots": innerSvg(dotsSvg),
+	"flame": innerSvg(flameSvg),
 	"library": innerSvg(librarySvg),
 	"logout": innerSvg(logoutSvg),
 	"microscope": innerSvg(microscopeSvg),

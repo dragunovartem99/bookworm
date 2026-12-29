@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref } from "vue";
 
 import { moveProgressKey } from "../lib/card-path";
+import { applyReviewReward } from "../lib/gamification";
 import { eligibleReplies, needsReplyReview } from "../lib/replies";
 import { reviewCard } from "../lib/scheduler";
 import type {
@@ -51,11 +52,13 @@ export function useProgress({
 	}
 
 	function reviewMove({ move, result }: { move: RepertoireMove; result: ReviewResult }) {
+		const now = new Date();
 		const key = keyFor(move);
 		state.value.progress = {
 			...state.value.progress,
-			[key]: reviewCard({ progress: state.value.progress[key], result }),
+			[key]: reviewCard({ progress: state.value.progress[key], result, now }),
 		};
+		state.value.stats = applyReviewReward({ stats: state.value.stats, result, now });
 	}
 
 	function eligibleMoves(position: TrainingPosition) {

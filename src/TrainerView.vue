@@ -5,16 +5,19 @@ import { useI18n } from "vue-i18n";
 import AccountMenu from "./components/AccountMenu.vue";
 import ChessBoard from "./components/ChessBoard.vue";
 import FreePlayPanel from "./components/FreePlayPanel.vue";
+import Icon from "./components/Icon.vue";
 import LandingSyncCard from "./components/LandingSyncCard.vue";
 import LocaleSwitcher from "./components/LocaleSwitcher.vue";
 import MoveText from "./components/MoveText.vue";
 import StudyMenu from "./components/StudyMenu.vue";
 import StudyPickerModal from "./components/StudyPickerModal.vue";
 import SyncStatusLine from "./components/SyncStatusLine.vue";
+import { useGamification } from "./composables/useGamification";
 import { useTrainerWorkspace } from "./composables/useTrainerWorkspace";
 import { buildSanTrace, traceLabel } from "./lib/trace";
 
 const {
+	state,
 	studies,
 	study,
 	activeStudyId,
@@ -85,6 +88,7 @@ const {
 } = picker;
 
 const { t } = useI18n();
+const { userStats, streakClass, gamificationTitle } = useGamification(state);
 
 const freePlayTrace = computed(() =>
 	buildSanTrace({ startFen: freePlay.startFen.value, moves: freePlay.moves.value })
@@ -497,6 +501,22 @@ const sidebarLineLabel = computed(() => {
 								><span>{{ t("panel.dueReview") }}</span>
 							</div>
 						</div>
+						<p
+							:class="streakClass"
+							:title="gamificationTitle"
+						>
+							<Icon
+								name="flame"
+								:size="14"
+							/>
+							<span>{{
+								t("panel.streakShort", { count: userStats.streakDays })
+							}}</span>
+							<span aria-hidden="true">·</span>
+							<span>{{
+								t("panel.pointsShort", { count: userStats.totalPoints })
+							}}</span>
+						</p>
 					</section>
 
 					<section class="line-section">

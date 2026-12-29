@@ -840,6 +840,29 @@ cg-board square.oc.move-dest {
 	font-variant-numeric: tabular-nums;
 }
 
+.gamification-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 14px 0 0;
+	padding-top: 12px;
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+.gamification-line.active {
+	color: #e6a94a;
+}
+
+.gamification-line.pending .app-icon {
+	color: #e68f00;
+	opacity: 0.65;
+}
+
 .session-count {
 	margin: 6px 0 0;
 	color: var(--muted);

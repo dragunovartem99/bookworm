@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getQueueStats, hasDueCards, pickNextCard } from "./queue";
+import { getQueueStats, pickNextCard } from "./queue";
 import { reviewCard } from "./scheduler";
 import type { CardProgress, TrainingCard, TrainingPosition } from "./types";
 
@@ -93,18 +93,5 @@ describe("getQueueStats", () => {
 			recalledPercent: 33,
 		});
 		expect(read(new Date(now.getTime() + 24 * 60 * 60_000)).dueReview).toBe(1);
-	});
-});
-
-describe("hasDueCards", () => {
-	it("detects cards that are already due right now, not only future ones", () => {
-		const cards = [card({ id: "failed", line: ["e4"], order: 0 })];
-		const failed = reviewCard({ result: "failed", now });
-		const progressFor = () => failed;
-
-		expect(hasDueCards({ cards, progressFor, now: new Date(now.getTime() + 1000) })).toBe(true);
-		expect(hasDueCards({ cards, progressFor, now: new Date(now.getTime() - 1000) })).toBe(
-			false
-		);
 	});
 });

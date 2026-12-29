@@ -46,9 +46,6 @@ export function useOpponent({
 						newMoves: current.moves.filter((move) => isMoveNew(move)),
 					})
 				: { key: "training.prompt.endOfLine" };
-		if (session.status.value === "learn" || session.status.value === "ready") {
-			session.cardIsReview.value = !learn;
-		}
 		session.hadMistake.value = false;
 	}
 

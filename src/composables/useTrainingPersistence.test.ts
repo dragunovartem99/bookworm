@@ -14,7 +14,10 @@ const study: Study = {
 };
 const chapter = study.chapters[0]!;
 
-function snapshot(path: string[]): TrainingSessionSnapshot {
+function snapshot(
+	path: string[],
+	overrides: Partial<TrainingSessionSnapshot> = {}
+): TrainingSessionSnapshot {
 	return {
 		version: 1,
 		studyId: study.id,
@@ -27,30 +30,20 @@ function snapshot(path: string[]): TrainingSessionSnapshot {
 		hadMistake: false,
 		sessionReviews: 7,
 		visitedFens: [],
+		...overrides,
 	};
 }
 
-function restore(path: string[]) {
+function restore(path: string[], overrides: Partial<TrainingSessionSnapshot> = {}) {
 	const data = new Map<string, string>();
 	vi.stubGlobal("sessionStorage", {
 		getItem: (key: string) => data.get(key) ?? null,
 		setItem: (key: string, value: string) => data.set(key, value),
 	});
-	saveSessionSnapshot(snapshot(path));
+	saveSessionSnapshot(snapshot(path, overrides));
 	const session = useTrainingSession();
 	const chooseNextCard = vi.fn<() => void>();
-
-	return { ...runPersistence({ session, chooseNextCard }), data, session, chooseNextCard };
-}
-
-function runPersistence({
-	session,
-	chooseNextCard,
-}: {
-	session: ReturnType<typeof useTrainingSession>;
-	chooseNextCard: () => void;
-}) {
-	return useTrainingPersistence({
+	const persistence = useTrainingPersistence({
 		study: computed(() => study),
 		currentChapter: computed(() => chapter),
 		selectedColor: ref("white"),
@@ -58,6 +51,7 @@ function runPersistence({
 		restorePosition: ({ position, snapshot: saved }) => {
 			session.currentPosition.value = position;
 			session.status.value = saved.status;
+			session.statusMessage.value = saved.statusMessage;
 			session.sessionReviews.value = saved.sessionReviews;
 		},
 		runOpponent: () => Promise.resolve(),
@@ -65,6 +59,8 @@ function runPersistence({
 		invalidate: vi.fn<() => void>(),
 		chooseNextCard,
 	});
+
+	return { ...persistence, data, session, chooseNextCard };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -83,14 +79,26 @@ describe("useTrainingPersistence", () => {
 		}
 	);
 
+	it.each(["complete", "caughtUp"] as const)(
+		"restores the %s summary status instead of auto-starting a card after reload",
+		(status) => {
+			const { session, chooseNextCard } = restore(["0"], {
+				status,
+				statusMessage: { key: "training.prompt.endOfLine" },
+			});
+
+			expect(session.status.value).toBe(status);
+			expect(session.currentPosition.value?.path.map((move) => move.id)).toEqual(["0"]);
+			expect(chooseNextCard).not.toHaveBeenCalled();
+		}
+	);
+
 	it("restarts from a fresh card instead of restoring the saved snapshot", () => {
-		const { session } = restore([]);
-		const chooseNextCard = vi.fn<() => void>(() => {
+		const { restartTraining, session, chooseNextCard } = restore([]);
+		chooseNextCard.mockClear();
+		chooseNextCard.mockImplementation(() => {
 			session.sessionReviews.value = 0;
 		});
-		const { restartTraining } = runPersistence({ session, chooseNextCard });
-		chooseNextCard.mockClear();
-		session.sessionReviews.value = 7;
 
 		restartTraining();
 

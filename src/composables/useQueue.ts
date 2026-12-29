@@ -2,7 +2,7 @@ import { computed, onUnmounted, ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
 import { i18n } from "../i18n";
-import { getQueueStats, hasDueCards, pickNextCard } from "../lib/queue";
+import { getQueueStats, pickNextCard } from "../lib/queue";
 import { chapterCards } from "../lib/repertoire";
 import { nextDue } from "../lib/scheduler";
 import type { BoardColor, CardProgress, Chapter, TrainingCard } from "../lib/types";
@@ -44,13 +44,11 @@ export function useQueue({
 		}).format(upcoming);
 	});
 
-	function nextCard({ force }: { force: boolean }) {
-		return pickNextCard({ cards: cards.value, progressFor, force, now: now.value });
-	}
+	const nextCard = ({ force }: { force: boolean }) =>
+		pickNextCard({ cards: cards.value, progressFor, force, now: now.value });
 
-	const reviewDueNow = computed(() =>
-		hasDueCards({ cards: cards.value, progressFor, now: now.value })
-	);
+	// Mirrors nextCard({ force: false }) so summary actions never bounce back.
+	const hasNextScheduledCard = computed(() => nextCard({ force: false }) !== undefined);
 
-	return { cards, stats, upcomingReviewText, reviewDueNow, nextCard };
+	return { cards, stats, upcomingReviewText, hasNextScheduledCard, nextCard };
 }

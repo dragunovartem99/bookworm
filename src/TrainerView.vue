@@ -55,8 +55,8 @@ const {
 	startFreePlay,
 	queueStats,
 	reviewScheduleText,
-	cardIsReview,
-	reviewDueNow,
+	summaryPrimaryLabel,
+	summaryPrimaryAction,
 	sessionReviews,
 	status,
 	statusText,
@@ -70,8 +70,6 @@ const {
 	currentComment,
 	traceElement,
 	revealMove,
-	nextCard,
-	practiceAnyway,
 	baseUrl,
 	importInput,
 	toFigurines,
@@ -382,52 +380,26 @@ const sidebarLineLabel = computed(() => {
 								}}</span>
 							</div>
 							<p class="status-text">
-								<MoveText
-									:text="
-										status === 'caughtUp' && reviewDueNow
-											? t('training.reviewDueNow')
-											: statusText
-									"
-								/>
+								<MoveText :text="statusText" />
 							</p>
 
 							<p
-								v-if="
-									reviewScheduleText &&
-									((status === 'complete' && cardIsReview) ||
-										(status === 'caughtUp' && !reviewDueNow))
-								"
+								v-if="reviewScheduleText"
 								class="status-hint"
 							>
 								{{ reviewScheduleText }}
 							</p>
 
 							<div
-								v-if="status === 'caughtUp'"
+								v-if="summaryPrimaryLabel"
 								class="status-actions"
 							>
 								<button
 									class="primary-button"
 									type="button"
-									@click="reviewDueNow ? nextCard() : practiceAnyway()"
+									@click="summaryPrimaryAction"
 								>
-									{{
-										reviewDueNow
-											? t("training.reviewNow")
-											: t("training.reviewPosition")
-									}}
-								</button>
-							</div>
-							<div
-								v-else-if="status === 'complete'"
-								class="status-actions"
-							>
-								<button
-									class="primary-button"
-									type="button"
-									@click="nextCard"
-								>
-									{{ t("training.nextPosition") }}
+									{{ summaryPrimaryLabel }}
 								</button>
 								<button
 									class="secondary-button"

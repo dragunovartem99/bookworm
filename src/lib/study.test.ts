@@ -46,10 +46,13 @@ describe("fetchStudy", () => {
 			id: "abcd1234",
 			title: "Private study",
 		});
-		expect(fetchMock).toHaveBeenCalledWith("https://lichess.org/api/study/abcd1234.pgn", {
-			cache: "no-store",
-			headers: { Accept: "application/x-chess-pgn" },
-		});
+		expect(fetchMock).toHaveBeenCalledWith(
+			"https://lichess.org/api/study/abcd1234.pgn",
+			expect.objectContaining({
+				cache: "no-store",
+				headers: { Accept: "application/x-chess-pgn" },
+			})
+		);
 	});
 
 	it("uses the OAuth access token for a private study", async () => {
@@ -60,13 +63,16 @@ describe("fetchStudy", () => {
 
 		await fetchStudy({ input: "abcd1234", accessToken: "access-token" });
 
-		expect(fetchMock).toHaveBeenCalledWith("https://lichess.org/api/study/abcd1234.pgn", {
-			cache: "no-store",
-			headers: {
-				Accept: "application/x-chess-pgn",
-				Authorization: "Bearer access-token",
-			},
-		});
+		expect(fetchMock).toHaveBeenCalledWith(
+			"https://lichess.org/api/study/abcd1234.pgn",
+			expect.objectContaining({
+				cache: "no-store",
+				headers: {
+					Accept: "application/x-chess-pgn",
+					Authorization: "Bearer access-token",
+				},
+			})
+		);
 	});
 
 	it("explains how to recover from missing private study access", async () => {

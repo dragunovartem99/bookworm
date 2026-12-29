@@ -78,11 +78,19 @@ function onPointerDown(event: PointerEvent) {
 	if (event.target instanceof Node && !root.value?.contains(event.target)) close();
 }
 
+function onDocumentKeydown(event: KeyboardEvent) {
+	if (event.key === "Escape") close({ restoreFocus: true });
+}
+
 watch(open, (isOpen, _previous, onCleanup) => {
 	if (!isOpen) return;
 
 	document.addEventListener("pointerdown", onPointerDown);
-	onCleanup(() => document.removeEventListener("pointerdown", onPointerDown));
+	document.addEventListener("keydown", onDocumentKeydown);
+	onCleanup(() => {
+		document.removeEventListener("pointerdown", onPointerDown);
+		document.removeEventListener("keydown", onDocumentKeydown);
+	});
 });
 </script>
 

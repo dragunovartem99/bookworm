@@ -1,5 +1,6 @@
 import { i18n } from "../i18n";
 import type { AuthSession, SyncPush, SyncResponse } from "./sync-types";
+import { fetchWithTimeout } from "./timeout-fetch";
 
 const DEFAULT_API_URL = "https://bookworm.dragunov.dev";
 
@@ -28,11 +29,15 @@ async function apiRequest<T>(
 
 	let response: Response;
 	try {
-		response = await fetch(`${baseUrl(options.apiUrl)}${path}`, {
-			method: options.method ?? "GET",
-			headers,
-			...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
-		});
+		response = await fetchWithTimeout(
+			`${baseUrl(options.apiUrl)}${path}`,
+			{
+				method: options.method ?? "GET",
+				headers,
+				...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+			},
+			15_000
+		);
 	} catch {
 		throw new SyncApiError({ status: 0, message: i18n.global.t("errors.syncNetwork") });
 	}

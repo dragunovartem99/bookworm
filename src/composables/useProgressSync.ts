@@ -37,8 +37,8 @@ export function useProgressSync(options: {
 		const retry = retryQueued;
 		retryQueued = false;
 		const ok = await runProgressSyncRound(roundOptions, retry);
-		if (!queued) {
-			status.value = ok ? "synced" : "offline";
+		if (!options.sessionToken.value || !queued) {
+			status.value = ok || !options.sessionToken.value ? "synced" : "offline";
 			if (ok) lastSyncedAt.value = Date.now();
 			running = null;
 			return;

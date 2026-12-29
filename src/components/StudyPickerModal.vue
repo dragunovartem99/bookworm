@@ -51,15 +51,21 @@ function onInput(event: Event) {
 	emit("update:query", (event.target as HTMLInputElement).value);
 }
 
+function onDocumentKeydown(event: KeyboardEvent) {
+	if (event.key === "Escape") emit("close");
+}
+
 watch(
 	() => props.open,
 	(isOpen, _old, onCleanup) => {
 		if (!isOpen) return;
 		const previousOverflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
+		document.addEventListener("keydown", onDocumentKeydown);
 		void nextTick(() => searchInput.value?.focus());
 		onCleanup(() => {
 			document.body.style.overflow = previousOverflow;
+			document.removeEventListener("keydown", onDocumentKeydown);
 		});
 	},
 	{ immediate: true }
@@ -79,7 +85,6 @@ watch(
 					role="dialog"
 					aria-modal="true"
 					:aria-label="t('picker.title')"
-					@keydown.escape="emit('close')"
 				>
 					<header class="picker-header">
 						<div class="picker-title-row">
@@ -93,7 +98,6 @@ watch(
 							class="icon-close"
 							type="button"
 							:aria-label="t('picker.cancel')"
-							:disabled="importing"
 							@click="emit('close')"
 						>
 							<Icon
@@ -238,7 +242,6 @@ watch(
 							<button
 								class="secondary-button compact"
 								type="button"
-								:disabled="importing"
 								@click="emit('close')"
 							>
 								{{ t("import.cancel") }}

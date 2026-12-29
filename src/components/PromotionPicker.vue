@@ -1,16 +1,43 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from "vue";
+
 import type { PromotionLetter } from "../lib/maia/position";
 import type { BoardColor } from "../lib/types";
 
-const ROLES: { role: string; letter: PromotionLetter; key: string }[] = [
-	{ role: "queen", letter: "q", key: "board.piece.queen" },
-	{ role: "rook", letter: "r", key: "board.piece.rook" },
-	{ role: "bishop", letter: "b", key: "board.piece.bishop" },
-	{ role: "knight", letter: "n", key: "board.piece.knight" },
+const ROLES: {
+	role: string;
+	letter: PromotionLetter;
+	code: string;
+	shortcut: string;
+	key: string;
+}[] = [
+	{ role: "queen", letter: "q", code: "KeyQ", shortcut: "Q", key: "board.piece.queen" },
+	{ role: "rook", letter: "r", code: "KeyR", shortcut: "R", key: "board.piece.rook" },
+	{ role: "bishop", letter: "b", code: "KeyB", shortcut: "B", key: "board.piece.bishop" },
+	{ role: "knight", letter: "n", code: "KeyN", shortcut: "N", key: "board.piece.knight" },
 ];
 
 defineProps<{ color: BoardColor }>();
 const emit = defineEmits<{ pick: [PromotionLetter]; cancel: [] }>();
+
+function onKeydown(event: KeyboardEvent) {
+	if (event.defaultPrevented || event.repeat) return;
+	if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+	if (event.key === "Escape") {
+		event.preventDefault();
+		emit("cancel");
+		return;
+	}
+
+	const role = ROLES.find((item) => item.code === event.code);
+	if (!role) return;
+	event.preventDefault();
+	emit("pick", role.letter);
+}
+
+onMounted(() => document.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
@@ -30,7 +57,7 @@ const emit = defineEmits<{ pick: [PromotionLetter]; cancel: [] }>();
 				:key="item.role"
 				type="button"
 				:aria-label="$t(item.key)"
-				:title="$t(item.key)"
+				:title="`${$t(item.key)} (${item.shortcut})`"
 				@click="emit('pick', item.letter)"
 			>
 				<piece :class="[item.role, color]" />

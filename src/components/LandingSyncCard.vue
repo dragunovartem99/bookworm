@@ -159,14 +159,36 @@ const { t } = useI18n();
 }
 
 .status-dot {
+	position: relative;
 	width: 7px;
 	height: 7px;
+	flex: none;
 	border-radius: 50%;
 	background: #78c6a3;
 }
 
 .status-dot.syncing {
-	background: var(--accent);
+	background: #fff;
+}
+
+.status-dot.syncing::after {
+	position: absolute;
+	inset: -4px;
+	border: 1.5px solid rgb(255 255 255 / 90%);
+	border-radius: 50%;
+	animation: sync-ring 1.2s ease-out infinite;
+	content: "";
+}
+
+@keyframes sync-ring {
+	from {
+		opacity: 0.95;
+		transform: scale(0.7);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.8);
+	}
 }
 
 .status-dot.offline {

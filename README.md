@@ -19,6 +19,7 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 - “My Lichess studies” picker modal with search and checkboxes for public, unlisted and private studies
 - Optional continuation against Maia 3 at the end of a line: choose a Lichess blitz rating (600–2600) and play on with no training hints or schedule changes
 - Piece picker on pawn promotion (queen, rook, bishop or knight)
+- Keyboard shortcuts (physical key positions, layout-independent): `Enter` for the main status-panel action (continue/review or start a Maia game), `H` to reveal a move, `B` to show/hide branches, `F` to start playing on with Maia, `R` to restart the current Maia game, `Esc` to return to training, `Q`/`R`/`B`/`N` to pick a promotion piece and `Esc` to cancel promotion
 - Premoves during opponent replies in both repertoire training and Maia continuation; illegal or off-repertoire premoves are silently dropped
 - No ads, analytics or tracking; the optional sync API stores only study IDs, titles, an encrypted Lichess token and per-card review state — never PGNs or move trees
 

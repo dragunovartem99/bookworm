@@ -667,7 +667,7 @@ cg-board square.oc.move-dest {
 }
 
 .status-content.wrong .status-text {
-	color: var(--danger);
+	color: #e6b86a;
 }
 
 .status-content.correct .status-text,

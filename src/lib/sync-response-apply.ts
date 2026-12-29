@@ -49,14 +49,9 @@ export function applyEngineResponse(options: {
 		: latest.outbox;
 	outbox = ackSentEntries({ outbox, sent: options.sent });
 
-	const afterResets = applyServerResets({
+	const afterCards = applyServerProgress({
 		progress: latest.state.progress,
 		outbox,
-		serverResets: response.resets,
-	});
-	const afterCards = applyServerProgress({
-		progress: afterResets.progress,
-		outbox: afterResets.outbox,
 		serverCards: response.progress,
 	});
 	const mergedStudies = applyServerStudies({
@@ -65,15 +60,22 @@ export function applyEngineResponse(options: {
 		outbox: afterCards.outbox,
 		serverStudies: response.studies,
 	});
+	// Apply scope watermarks last so reset-covered cards are removed even if
+	// they also appeared in progress payloads (server already filters them too).
+	const afterResets = applyServerResets({
+		progress: mergedStudies.progress,
+		outbox: mergedStudies.outbox,
+		serverResets: response.resets,
+	});
 	const nextStats = mergeStats(latest.state.stats, response.stats);
 	const state: PersistedState = {
 		...latest.state,
 		studies: mergedStudies.studies,
-		progress: mergedStudies.progress,
+		progress: afterResets.progress,
 		...(nextStats ? { stats: nextStats } : {}),
 	};
 	return {
-		next: { state, outbox: mergedStudies.outbox },
+		next: { state, outbox: afterResets.outbox },
 		fetchIds: mergedStudies.fetchIds,
 		removeIds: mergedStudies.removeIds,
 	};

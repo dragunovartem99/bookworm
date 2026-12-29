@@ -3,7 +3,7 @@ import { fetchStudy } from "./study";
 import type { Study } from "./types";
 
 // Downloads PGNs straight from Lichess and reports which IDs failed so the caller
-// can keep them in pendingStudyIds for a later retry (never treated as deletions).
+// can keep them in pendingStudies for a later retry (never treated as deletions).
 export async function downloadMissingStudies({
 	ids,
 	accessToken,

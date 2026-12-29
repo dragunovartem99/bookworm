@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCloudSession } from "../composables/useCloudSession";
 import { prepareUserStorage, resetUserStorageForTests } from "./init-storage";
-import { cardToRemote, putOutboxCard } from "./outbox";
+import { cardToRemote, emptyOutbox, putOutboxCard } from "./outbox";
 import { emptyState } from "./storage";
 import { flushLocalPersistence } from "./storage-persistence";
 import { loadStoredSync } from "./sync-storage";
@@ -60,7 +60,7 @@ describe("IndexedDB sync persistence", () => {
 			expiresAt: Math.floor(Date.now() / 1000) + 3600,
 			user: { id: "alice", username: "Alice" },
 		});
-		cloud.persistMeta({ cursor: 12, epoch: "e1", pendingStudyIds: [] });
+		cloud.persistMeta({ cursor: 12, epoch: "e1", pendingStudies: [] });
 		await flushLocalPersistence();
 
 		resetUserStorageForTests();
@@ -70,7 +70,7 @@ describe("IndexedDB sync persistence", () => {
 		expect(loadOutboxForUser("alice").cards["study001:c1:white:e2e4"]?.value.reviews).toBe(1);
 	});
 
-	it("normalizes a bare outbox on boot and ignores legacy v2 mirror sync records", async () => {
+	it("normalizes legacy bare outbox entries to an empty outbox and ignores v2 sync records", async () => {
 		await prepareUserStorage();
 		const card = {
 			cardKey: "study001:c1:white:e2e4",
@@ -99,7 +99,6 @@ describe("IndexedDB sync persistence", () => {
 		resetUserStorageForTests();
 		await prepareUserStorage();
 		expect(loadStoredSync("bob")).toBeNull();
-		expect(loadOutboxForUser("bob").cards[card.cardKey]?.value.reviews).toBe(1);
-		expect(loadOutboxForUser("bob").resets["study001:"]?.value.resetAt).toBe(123);
+		expect(loadOutboxForUser("bob")).toEqual(emptyOutbox());
 	});
 });

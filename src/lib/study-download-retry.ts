@@ -13,6 +13,8 @@ export function forgetStudyRetry(userId: string, studyId: string): void {
 	retryByKey.delete(keyFor(userId, studyId));
 }
 
+// Returns the delay in ms until the earliest pending retry (undefined when no
+// pending study is scheduled for a later retry). Callers use it to wake up sync.
 export async function retryMissingStudyDownloads({
 	userId,
 	ids,
@@ -25,7 +27,7 @@ export async function retryMissingStudyDownloads({
 	accessToken: string;
 	isCurrent: () => boolean;
 	onDownloaded: (study: Study) => void;
-}): Promise<void> {
+}): Promise<{ retryDelayMs?: number }> {
 	const now = Date.now();
 	const toDownload = ids
 		.filter((id) => (retryByKey.get(keyFor(userId, id))?.retryAt ?? 0) <= now)
@@ -40,7 +42,7 @@ export async function retryMissingStudyDownloads({
 			onDownloaded(study);
 		},
 	});
-	if (!isCurrent()) return;
+	if (!isCurrent()) return {};
 
 	const failedAt = Date.now();
 	for (const id of failedIds) {
@@ -49,4 +51,10 @@ export async function retryMissingStudyDownloads({
 		const delayMs = Math.min(15 * 60_000, 30_000 * 2 ** Math.min(failures - 1, 5));
 		retryByKey.set(key, { failures, retryAt: failedAt + delayMs });
 	}
+
+	const retryDelays = ids
+		.map((id) => retryByKey.get(keyFor(userId, id))?.retryAt)
+		.filter((retryAt): retryAt is number => retryAt !== undefined)
+		.map((retryAt) => Math.max(0, retryAt - Date.now()));
+	return retryDelays.length > 0 ? { retryDelayMs: Math.min(...retryDelays) } : {};
 }

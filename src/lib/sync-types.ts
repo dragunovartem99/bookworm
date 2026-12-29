@@ -51,5 +51,5 @@ export type StoredSync = {
 	sessionExpiresAt: number;
 	cursor: number;
 	epoch?: string;
-	pendingStudyIds?: string[];
+	pendingStudies?: RemoteStudy[];
 };

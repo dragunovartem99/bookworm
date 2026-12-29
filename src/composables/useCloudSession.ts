@@ -1,7 +1,7 @@
 import { computed, ref } from "vue";
 
 import { loadStoredSync, saveStoredSync } from "../lib/sync-storage";
-import type { AuthSession, StoredSync, SyncUser } from "../lib/sync-types";
+import type { AuthSession, RemoteStudy, StoredSync, SyncUser } from "../lib/sync-types";
 import { activeUserId } from "../lib/user-storage";
 
 function toStored(
@@ -10,7 +10,7 @@ function toStored(
 	ttl: number,
 	cursor: number,
 	epoch?: string,
-	pending?: string[]
+	pending?: RemoteStudy[]
 ): StoredSync {
 	return {
 		version: 3,
@@ -19,7 +19,7 @@ function toStored(
 		sessionExpiresAt: ttl,
 		cursor,
 		...(epoch ? { epoch } : {}),
-		...(pending && pending.length > 0 ? { pendingStudyIds: pending } : {}),
+		...(pending && pending.length > 0 ? { pendingStudies: pending } : {}),
 	};
 }
 
@@ -31,13 +31,13 @@ export function useCloudSession() {
 	const user = ref<SyncUser | null>(stored?.user ?? null);
 	const cursor = ref<number>(stored?.cursor ?? 0);
 	const epoch = ref<string | undefined>(stored?.epoch);
-	const pendingStudyIds = ref<string[]>(stored?.pendingStudyIds ?? []);
+	const pendingStudies = ref<RemoteStudy[]>(stored?.pendingStudies ?? []);
 	const signedIn = computed(() => sessionToken.value !== "" && user.value !== null);
 
 	function persist(token = sessionToken.value, ttl = expiresAt.value) {
 		if (user.value) {
 			saveStoredSync(
-				toStored(user.value, token, ttl, cursor.value, epoch.value, pendingStudyIds.value)
+				toStored(user.value, token, ttl, cursor.value, epoch.value, pendingStudies.value)
 			);
 		}
 	}
@@ -51,15 +51,15 @@ export function useCloudSession() {
 			const other = loadStoredSync(session.user.id);
 			cursor.value = other?.cursor ?? 0;
 			epoch.value = other?.epoch;
-			pendingStudyIds.value = other?.pendingStudyIds ?? [];
+			pendingStudies.value = other?.pendingStudies ?? [];
 		}
 		persist();
 	}
 
-	function persistMeta(meta: { cursor: number; epoch?: string; pendingStudyIds: string[] }) {
+	function persistMeta(meta: { cursor: number; epoch?: string; pendingStudies: RemoteStudy[] }) {
 		cursor.value = meta.cursor;
 		epoch.value = meta.epoch;
-		pendingStudyIds.value = [...meta.pendingStudyIds];
+		pendingStudies.value = [...meta.pendingStudies];
 		persist();
 	}
 
@@ -76,7 +76,7 @@ export function useCloudSession() {
 		user.value = null;
 		cursor.value = 0;
 		epoch.value = undefined;
-		pendingStudyIds.value = [];
+		pendingStudies.value = [];
 	}
 
 	return {
@@ -85,7 +85,7 @@ export function useCloudSession() {
 		signedIn,
 		cursor,
 		epoch,
-		pendingStudyIds,
+		pendingStudies,
 		adoptSession,
 		persistMeta,
 		invalidateToken,

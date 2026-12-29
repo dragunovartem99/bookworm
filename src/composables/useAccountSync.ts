@@ -22,7 +22,7 @@ export function useAccountSync(options: {
 		sessionToken: cloud.sessionToken,
 		cursor: cloud.cursor,
 		epoch: cloud.epoch,
-		pendingStudyIds: cloud.pendingStudyIds,
+		pendingStudies: cloud.pendingStudies,
 		accessToken: options.lichessAccessToken,
 		activeStudyId: options.activeStudyId,
 		selectedChapterId: options.selectedChapterId,

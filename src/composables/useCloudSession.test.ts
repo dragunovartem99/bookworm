@@ -21,12 +21,21 @@ describe("useCloudSession", () => {
 			expiresAt: Math.floor(Date.now() / 1000) + 3600,
 			user: { id: "alice", username: "Alice" },
 		});
-		cloud.persistMeta({ cursor: 77, epoch: "e1", pendingStudyIds: ["study001"] });
+		const pending = [
+			{
+				studyId: "study001",
+				title: "Sicilian",
+				color: "white" as const,
+				deleted: false,
+				updatedAt: 50,
+			},
+		];
+		cloud.persistMeta({ cursor: 77, epoch: "e1", pendingStudies: pending });
 		cloud.signOut();
 
 		expect(loadStoredSync("alice")?.sessionToken).toBe("");
 		expect(loadStoredSync("alice")?.cursor).toBe(77);
-		expect(loadStoredSync("alice")?.pendingStudyIds).toEqual(["study001"]);
+		expect(loadStoredSync("alice")?.pendingStudies).toEqual(pending);
 
 		cloud.adoptSession({
 			token: "token-2",
@@ -34,7 +43,7 @@ describe("useCloudSession", () => {
 			user: { id: "alice", username: "Alice" },
 		});
 		expect(cloud.cursor.value).toBe(77);
-		expect(cloud.pendingStudyIds.value).toEqual(["study001"]);
+		expect(cloud.pendingStudies.value).toEqual(pending);
 		expect(loadStoredSync("alice")?.sessionToken).toBe("token-2");
 	});
 });

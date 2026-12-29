@@ -75,10 +75,18 @@ export type Preferences = {
 	color: BoardColor;
 };
 
+export type UserStats = {
+	totalPoints: number;
+	streakDays: number;
+	lastDay: string;
+	updatedAt: number;
+};
+
 export type PersistedState = {
 	version: 4;
 	studies: Study[];
 	activeStudyId?: string;
 	progress: Record<string, CardProgress>;
 	preferences: Preferences;
+	stats?: UserStats;
 };

@@ -3,7 +3,12 @@ import { parsePgn } from "chessops/pgn";
 
 import { i18n } from "../i18n";
 import { buildMoves } from "./pgn-moves";
-import type { Chapter, Study } from "./types";
+import type { BoardColor, Chapter, Study } from "./types";
+
+function parseOrientation(value: string | undefined): BoardColor | undefined {
+	const normalized = value?.trim().toLowerCase();
+	return normalized === "black" || normalized === "white" ? normalized : undefined;
+}
 
 function chapterId({ site, studyId, index }: { site?: string; studyId: string; index: number }) {
 	const match = site?.match(/\/study\/[^/]+\/([^/?#]+)/u);
@@ -44,9 +49,16 @@ export function parseStudy({
 		};
 	});
 
+	const color = games
+		.map((game) =>
+			parseOrientation(game.headers.get("Orientation") ?? game.headers.get("orientation"))
+		)
+		.find((value) => value !== undefined);
+
 	return {
 		id,
 		url,
+		...(color ? { color } : {}),
 		title:
 			games[0]?.headers.get("StudyName") ?? i18n.global.t("errors.defaultStudyTitle", { id }),
 		importedAt: now.toISOString(),

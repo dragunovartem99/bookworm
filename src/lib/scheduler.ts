@@ -61,9 +61,10 @@ export function reviewCard({
 		};
 	}
 
-	// Extra early practice (e.g. "Practice anyway" before due) must not push the
-	// deadline forward or grow the interval; only due reviews graduate intervals.
-	if (progress && !isDue({ progress, now })) {
+	// Only graduated review cards (interval > 0) keep their deadline and interval
+	// on early extra practice. Learning cards graduate immediately on unaided
+	// recall, otherwise they earn recall points while stuck in learning.
+	if (progress && progress.interval > 0 && !isDue({ progress, now })) {
 		return { ...progress, lastReviewed: now.toISOString() };
 	}
 

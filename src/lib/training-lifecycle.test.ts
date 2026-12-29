@@ -44,7 +44,7 @@ describe("training card lifecycle", () => {
 		expect(select(tenMinutesLater)?.position.id).toBe("first");
 	});
 
-	it("keeps early practice rotating without delaying graduation once due", () => {
+	it("graduates learning cards on early recall and keeps graduated reviews waiting", () => {
 		const progressById = new Map<string, CardProgress>();
 		const select = lifecycleQueue([card("first", 0), card("second", 1)], progressById);
 		progressById.set("first", reviewCard({ result: "guided", now }));
@@ -60,20 +60,8 @@ describe("training card lifecycle", () => {
 			"second",
 			reviewCard({ progress: progressById.get("second"), result: "recalled", now: earlyAt })
 		);
+		expect(progressById.get("second")?.interval).toBe(1);
 		expect(select(earlyAt)).toBeUndefined();
 		expect(select(earlyAt, true)?.position.id).toBe("first");
-
-		const secondDueAt = new Date(tenMinutesLater.getTime() - 60_000);
-		expect(select(secondDueAt)?.position.id).toBe("second");
-		progressById.set(
-			"second",
-			reviewCard({
-				progress: progressById.get("second"),
-				result: "recalled",
-				now: secondDueAt,
-			})
-		);
-		expect(progressById.get("second")?.interval).toBe(1);
-		expect(select(secondDueAt)?.position.id).toBeUndefined();
 	});
 });

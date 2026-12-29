@@ -1,6 +1,7 @@
 import { i18n } from "../i18n";
 import { exchangeLichessCode } from "./lichess-token";
 import { clearOAuthCallbackParameters, oauthCodeChallenge, randomOAuthValue } from "./oauth";
+import { LICHESS_TOKEN_OWNER_KEY, activeUserId } from "./user-storage";
 
 const AUTHORIZATION_URL = "https://lichess.org/oauth";
 const CLIENT_ID = "dragunovartem99.github.io/bookworm";
@@ -33,12 +34,18 @@ function readPendingLogin(): PendingLogin | null {
 }
 
 export function getLichessAccessToken(): string {
+	const owner = sessionStorage.getItem(LICHESS_TOKEN_OWNER_KEY);
+	if (owner && owner !== activeUserId()) {
+		clearLichessAuth();
+		return "";
+	}
 	return sessionStorage.getItem(ACCESS_TOKEN_KEY) ?? "";
 }
 
 export function clearLichessAuth() {
 	sessionStorage.removeItem(PENDING_LOGIN_KEY);
 	sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+	sessionStorage.removeItem(LICHESS_TOKEN_OWNER_KEY);
 }
 
 export async function startLichessLogin({
@@ -54,6 +61,7 @@ export async function startLichessLogin({
 	const pending: PendingLogin = { state, verifier, redirectUri, studyUrl, showImport };
 
 	sessionStorage.setItem(PENDING_LOGIN_KEY, JSON.stringify(pending));
+	sessionStorage.removeItem(LICHESS_TOKEN_OWNER_KEY);
 
 	const parameters = new URLSearchParams({
 		response_type: "code",

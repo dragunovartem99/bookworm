@@ -1,28 +1,28 @@
 import type { StoredSync, SyncMirror } from "./sync-types";
 
-const STORAGE_KEY = "bookworm:sync:v1";
+export function syncUserKey(userId: string): string {
+	return `bookworm:sync:user:${encodeURIComponent(userId)}`;
+}
 
 export function emptyMirror(): SyncMirror {
 	return { cursor: 0, syncedProgress: {}, syncedStudies: {} };
 }
 
-export function loadStoredSync(): StoredSync | null {
+export function loadStoredSync(userId: string): StoredSync | null {
 	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
+		const raw = localStorage.getItem(syncUserKey(userId));
 		if (!raw) return null;
 
 		const parsed = JSON.parse(raw) as Partial<StoredSync>;
 		if (
 			parsed.version !== 1 ||
-			!parsed.user?.id ||
+			parsed.user?.id !== userId ||
 			!parsed.syncedProgress ||
 			!parsed.syncedStudies
 		) {
 			return null;
 		}
 
-		// Expired session tokens are dropped, while cursor and mirror stay valid
-		// for a one-click Lichess re-login.
 		const expired = (parsed.sessionExpiresAt ?? 0) * 1000 <= Date.now();
 		return {
 			version: 1,
@@ -38,17 +38,19 @@ export function loadStoredSync(): StoredSync | null {
 	}
 }
 
+// Always writes under the user's own key derived from data.user.id, so an
+// in-flight callback from a previous session can never write into another user.
 export function saveStoredSync(data: StoredSync): void {
 	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+		localStorage.setItem(syncUserKey(data.user.id), JSON.stringify(data));
 	} catch {
-		// Storage full or private mode: sync keeps working for this session in memory.
+		// Storage full or private mode: sync keeps working in memory.
 	}
 }
 
-export function clearStoredSync(): void {
+export function clearStoredSync(userId: string): void {
 	try {
-		localStorage.removeItem(STORAGE_KEY);
+		localStorage.removeItem(syncUserKey(userId));
 	} catch {
 		// Ignore unavailable storage.
 	}

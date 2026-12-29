@@ -1,11 +1,13 @@
-import { onScopeDispose, ref, watch } from "vue";
+import { ref, watch } from "vue";
 import type { Ref } from "vue";
 
 import { i18n } from "../i18n";
 import { createSessionWithLichess, fetchServerLichessToken } from "../lib/sync-api";
 import type { PersistedState } from "../lib/types";
+import { setLichessTokenOwner } from "../lib/user-storage";
 import { useCloudSession } from "./useCloudSession";
 import { useProgressSync } from "./useProgressSync";
+import { useSyncWake } from "./useSyncWake";
 
 export function useAccountSync(options: {
 	state: Ref<PersistedState>;
@@ -13,6 +15,7 @@ export function useAccountSync(options: {
 	selectedChapterId: Ref<string>;
 	lichessAccessToken: Ref<string>;
 	connectLichess: () => Promise<void>;
+	switchLocalUser: (nextUserId: string | null) => void;
 }) {
 	const cloud = useCloudSession();
 	const accountError = ref<string>("");
@@ -36,7 +39,12 @@ export function useAccountSync(options: {
 
 		try {
 			const session = await createSessionWithLichess({ lichessToken: accessToken });
+			// Switch folders BEFORE adopting the session, so the old user's state
+			// is saved into the old user's folder and never mixed into the new one.
+			options.switchLocalUser(session.user.id);
 			cloud.adoptSession(session);
+			options.lichessAccessToken.value = accessToken;
+			setLichessTokenOwner(session.user.id);
 			void sync.syncNow({ retryMissing: true });
 		} catch (caught) {
 			accountError.value =
@@ -47,7 +55,8 @@ export function useAccountSync(options: {
 	}
 
 	async function restoreCloudAccess() {
-		if (!cloud.signedIn.value) return;
+		if (!cloud.signedIn.value || !cloud.user.value) return;
+		setLichessTokenOwner(cloud.user.value.id);
 		if (!options.lichessAccessToken.value) {
 			try {
 				options.lichessAccessToken.value = await fetchServerLichessToken({
@@ -72,6 +81,7 @@ export function useAccountSync(options: {
 
 	function signOut() {
 		cloud.signOut();
+		options.switchLocalUser(null);
 		accountError.value = "";
 	}
 
@@ -85,15 +95,7 @@ export function useAccountSync(options: {
 	watch(options.state, () => sync.scheduleSync(), { deep: true, flush: "sync" });
 
 	void restoreCloudAccess();
-	const onWake = () => {
-		if (document.visibilityState === "visible" && cloud.signedIn.value) void sync.syncNow();
-	};
-	document.addEventListener("visibilitychange", onWake);
-	window.addEventListener("online", onWake);
-	onScopeDispose(() => {
-		document.removeEventListener("visibilitychange", onWake);
-		window.removeEventListener("online", onWake);
-	});
+	useSyncWake(cloud.signedIn, () => void sync.syncNow());
 
 	return {
 		accountUser: cloud.user,

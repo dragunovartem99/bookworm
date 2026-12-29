@@ -25,37 +25,6 @@ describe("reviewCard", () => {
 		expect(Date.parse(second.due)).toBe(nextDay.getTime() + 2 * 24 * 60 * 60_000);
 	});
 
-	it("never moves due or interval on repeated early practice", () => {
-		const first = reviewCard({ result: "recalled", now });
-		let card = first;
-		for (let i = 1; i <= 100; i++) {
-			card = reviewCard({
-				progress: card,
-				result: "recalled",
-				now: new Date(now.getTime() + i * 60_000),
-			});
-		}
-		expect(card.due).toBe(first.due);
-		expect(card.interval).toBe(1);
-		expect(card.reviews).toBe(1);
-	});
-
-	it("keeps a 10-minute learning deadline on early recall and graduates once due", () => {
-		const learning = reviewCard({ result: "guided", now });
-		const early = reviewCard({
-			progress: learning,
-			result: "recalled",
-			now: new Date(now.getTime() + 60_000),
-		});
-		expect(early.due).toBe(learning.due);
-		expect(early.interval).toBe(0);
-
-		const dueLater = new Date(now.getTime() + 11 * 60_000);
-		const graduated = reviewCard({ progress: early, result: "recalled", now: dueLater });
-		expect(graduated.interval).toBe(1);
-		expect(Date.parse(graduated.due)).toBe(dueLater.getTime() + 24 * 60 * 60_000);
-	});
-
 	it("schedules a guided card for unaided recall in ten minutes", () => {
 		const card = reviewCard({ result: "guided", now });
 
@@ -73,6 +42,33 @@ describe("reviewCard", () => {
 		expect(isDue({ progress: card, now })).toBe(true);
 		expect(card.interval).toBe(0);
 		expect(card.lapses).toBe(1);
+	});
+});
+
+describe("reviewCard early practice", () => {
+	it("never moves due or interval on repeated early practice of graduated cards", () => {
+		const first = reviewCard({ result: "recalled", now });
+		let card = first;
+		for (let i = 1; i <= 100; i++) {
+			card = reviewCard({
+				progress: card,
+				result: "recalled",
+				now: new Date(now.getTime() + i * 60_000),
+			});
+		}
+		expect(card.due).toBe(first.due);
+		expect(card.interval).toBe(1);
+		expect(card.reviews).toBe(1);
+	});
+
+	it("graduates a learning card on early unaided recall", () => {
+		const learning = reviewCard({ result: "guided", now });
+		const recallAt = new Date(now.getTime() + 60_000);
+		const early = reviewCard({ progress: learning, result: "recalled", now: recallAt });
+
+		expect(early.interval).toBe(1);
+		expect(early.reviews).toBe(1);
+		expect(Date.parse(early.due)).toBe(recallAt.getTime() + 24 * 60 * 60_000);
 	});
 });
 

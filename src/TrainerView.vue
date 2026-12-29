@@ -88,7 +88,7 @@ const {
 } = picker;
 
 const { t } = useI18n();
-const { userStats, streakClass, gamificationTitle } = useGamification(state);
+const { userStats, streakState, formattedPoints, gamificationTitle } = useGamification(state);
 
 const freePlayTrace = computed(() =>
 	buildSanTrace({ startFen: freePlay.startFen.value, moves: freePlay.moves.value })
@@ -501,22 +501,27 @@ const sidebarLineLabel = computed(() => {
 								><span>{{ t("panel.dueReview") }}</span>
 							</div>
 						</div>
-						<p
-							:class="streakClass"
+						<div
+							class="gam-row"
 							:title="gamificationTitle"
 						>
-							<Icon
-								name="flame"
-								:size="14"
-							/>
-							<span>{{
-								t("panel.streakShort", { count: userStats.streakDays })
-							}}</span>
-							<span aria-hidden="true">·</span>
-							<span>{{
-								t("panel.pointsShort", { count: userStats.totalPoints })
-							}}</span>
-						</p>
+							<div :class="['gam-tile streak', streakState]">
+								<Icon
+									name="flame"
+									:size="15"
+								/>
+								<strong>{{ userStats.streakDays }}</strong>
+								<span>{{ t("panel.streakUnit") }}</span>
+							</div>
+							<div class="gam-tile points">
+								<Icon
+									name="star"
+									:size="15"
+								/>
+								<strong>{{ formattedPoints }}</strong>
+								<span>{{ t("panel.pointsUnit") }}</span>
+							</div>
+						</div>
 					</section>
 
 					<section class="line-section">

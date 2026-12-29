@@ -77,10 +77,17 @@ function applyResult(
 		progress: value.progress,
 		removeIds,
 	});
+	const nextProgress = mergeIncomingProgress({
+		current: withRemovals.progress,
+		incoming: progress,
+	});
+	const studiesChanged = withRemovals.studies.length !== value.studies.length;
+	if (!studiesChanged && nextProgress === value.progress) return;
+
 	options.state.value = {
 		...value,
 		studies: withRemovals.studies,
-		progress: mergeIncomingProgress({ current: withRemovals.progress, incoming: progress }),
+		progress: nextProgress,
 	};
 	if (removeIds.includes(options.activeStudyId.value)) {
 		const first = options.state.value.studies[0];

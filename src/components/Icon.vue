@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import arrowBackUpSvg from "@tabler/icons/outline/arrow-back-up.svg?raw";
+import checkSvg from "@tabler/icons/outline/check.svg?raw";
 import chevronDownSvg from "@tabler/icons/outline/chevron-down.svg?raw";
 import cloudCheckSvg from "@tabler/icons/outline/cloud-check.svg?raw";
 import cloudOffSvg from "@tabler/icons/outline/cloud-off.svg?raw";
+import copySvg from "@tabler/icons/outline/copy.svg?raw";
 import dotsSvg from "@tabler/icons/outline/dots.svg?raw";
 import librarySvg from "@tabler/icons/outline/library.svg?raw";
 import logoutSvg from "@tabler/icons/outline/logout.svg?raw";
+import microscopeSvg from "@tabler/icons/outline/microscope.svg?raw";
 import plusSvg from "@tabler/icons/outline/plus.svg?raw";
 import refreshSvg from "@tabler/icons/outline/refresh.svg?raw";
 import searchSvg from "@tabler/icons/outline/search.svg?raw";
@@ -15,12 +18,15 @@ import { computed } from "vue";
 
 export type IconName =
 	| "arrow-back-up"
+	| "check"
 	| "chevron-down"
+	| "copy"
 	| "cloud-check"
 	| "cloud-off"
 	| "dots"
 	| "library"
 	| "logout"
+	| "microscope"
 	| "plus"
 	| "refresh"
 	| "search"
@@ -29,12 +35,15 @@ export type IconName =
 
 const ICONS: Record<IconName, string> = {
 	"arrow-back-up": innerSvg(arrowBackUpSvg),
+	"check": innerSvg(checkSvg),
 	"chevron-down": innerSvg(chevronDownSvg),
+	"copy": innerSvg(copySvg),
 	"cloud-check": innerSvg(cloudCheckSvg),
 	"cloud-off": innerSvg(cloudOffSvg),
 	"dots": innerSvg(dotsSvg),
 	"library": innerSvg(librarySvg),
 	"logout": innerSvg(logoutSvg),
+	"microscope": innerSvg(microscopeSvg),
 	"plus": innerSvg(plusSvg),
 	"refresh": innerSvg(refreshSvg),
 	"search": innerSvg(searchSvg),

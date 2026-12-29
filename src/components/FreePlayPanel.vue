@@ -1,62 +1,105 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onScopeDispose, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { useFreePlay } from "../composables/useFreePlay";
+import { freePlayPgn } from "../lib/free-play";
+import { lichessAnalysisUrl } from "../lib/lichess-analysis";
 import { MAIA_ELO_MAX, MAIA_ELO_MIN } from "../lib/maia/settings";
-import { toFigurines } from "../lib/notation";
+import Icon from "./Icon.vue";
 import MoveText from "./MoveText.vue";
 
 const props = defineProps<{ session: ReturnType<typeof useFreePlay> }>();
-const { statusMessage, moves, elo, isSetup, begin, restart, stop } = props.session;
+const { statusMessage, fen, startFen, moves, elo, isSetup, begin, restart, stop } = props.session;
 const { t } = useI18n();
 
 const statusText = computed(() => t(statusMessage.value.key, statusMessage.value.params ?? {}));
-const trace = computed(() => moves.value.map(toFigurines).join(" "));
+const analysisUrl = computed(() => lichessAnalysisUrl({ fen: fen.value }));
+const eloNote = computed(() => `${t("freePlay.eloLabel")}. ${t("freePlay.eloRangeNote")}`);
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+onScopeDispose(() => {
+	if (copiedTimer) clearTimeout(copiedTimer);
+});
+
+async function copyMoves() {
+	try {
+		await navigator.clipboard.writeText(
+			freePlayPgn({ startFen: startFen.value, moves: moves.value })
+		);
+	} catch {
+		return;
+	}
+
+	copied.value = true;
+	if (copiedTimer) clearTimeout(copiedTimer);
+	copiedTimer = setTimeout(() => (copied.value = false), 1500);
+}
 </script>
 
 <template>
 	<div
-		class="move-feedback free-play-mode"
+		class="status-content free-play-panel"
 		aria-live="polite"
 	>
-		<div class="task-copy">
+		<div class="task-label-row">
 			<span class="task-label">{{ t("freePlay.label") }}</span>
-			<p><MoveText :text="statusText" /></p>
+			<span class="status-tools">
+				<button
+					type="button"
+					class="tool-btn"
+					:class="{ copied }"
+					:disabled="!moves.length"
+					:title="copied ? t('freePlay.copied') : t('freePlay.copyMoves')"
+					:aria-label="copied ? t('freePlay.copied') : t('freePlay.copyMoves')"
+					@click="copyMoves"
+				>
+					<Icon
+						:name="copied ? 'check' : 'copy'"
+						:size="15"
+					/>
+				</button>
+				<a
+					class="tool-btn"
+					:href="analysisUrl"
+					target="_blank"
+					rel="noopener noreferrer"
+					:title="t('freePlay.analyze')"
+					:aria-label="t('freePlay.analyze')"
+				>
+					<Icon
+						name="microscope"
+						:size="15"
+					/>
+				</a>
+			</span>
 		</div>
+		<p class="status-text"><MoveText :text="statusText" /></p>
 
-		<p
-			v-if="trace"
-			class="free-play-moves"
+		<div
+			class="elo-field"
+			:title="eloNote"
 		>
-			{{ trace }}
-		</p>
-
-		<div class="elo-controls">
-			<div class="elo-controls-head">
-				<label for="maia-elo-slider">{{ t("freePlay.eloLabel") }}</label>
+			<div class="elo-inline-row">
+				<label for="maia-elo-slider">{{ t("freePlay.eloShort") }}</label>
+				<input
+					id="maia-elo-slider"
+					v-model.number="elo"
+					type="range"
+					class="elo-slider"
+					:min="MAIA_ELO_MIN"
+					:max="MAIA_ELO_MAX"
+					step="50"
+				/>
 				<span class="elo-value">{{ elo }}</span>
 			</div>
-			<input
-				id="maia-elo-slider"
-				v-model.number="elo"
-				type="range"
-				class="elo-slider"
-				:min="MAIA_ELO_MIN"
-				:max="MAIA_ELO_MAX"
-				step="50"
-			/>
-			<div class="elo-bounds">
-				<span>{{ MAIA_ELO_MIN }}</span>
-				<span>{{ MAIA_ELO_MAX }}</span>
-			</div>
-			<p class="elo-note">{{ t("freePlay.eloRangeNote") }}</p>
 		</div>
 
-		<div class="free-play-actions">
+		<div class="status-actions">
 			<button
 				v-if="isSetup"
-				class="primary-button compact"
+				class="primary-button"
 				type="button"
 				@click="begin"
 			>
@@ -64,15 +107,16 @@ const trace = computed(() => moves.value.map(toFigurines).join(" "));
 			</button>
 			<button
 				v-else
-				class="secondary-button compact"
+				class="secondary-button"
 				type="button"
 				@click="restart"
 			>
 				{{ t("freePlay.restart") }}
 			</button>
 			<button
-				class="text-button"
+				class="text-button free-play-back"
 				type="button"
+				:title="t('freePlay.back')"
 				@click="stop"
 			>
 				{{ t("freePlay.back") }}

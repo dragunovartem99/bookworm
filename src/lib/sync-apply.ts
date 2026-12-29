@@ -10,6 +10,17 @@ export function cardReviewMs(card?: CardProgress): number {
 
 // Applies incoming progress only when it is at least as recent as what is
 // currently local, preserving answers given while the network request ran.
+function sameCard(a?: CardProgress, b?: CardProgress): boolean {
+	if (!a || !b) return a === b;
+	return (
+		a.due === b.due &&
+		a.interval === b.interval &&
+		a.reviews === b.reviews &&
+		a.lapses === b.lapses &&
+		a.lastReviewed === b.lastReviewed
+	);
+}
+
 export function mergeIncomingProgress({
 	current,
 	incoming,
@@ -17,11 +28,17 @@ export function mergeIncomingProgress({
 	current: Record<string, CardProgress>;
 	incoming: Record<string, CardProgress>;
 }): Record<string, CardProgress> {
-	const next = { ...current };
+	let next: Record<string, CardProgress> | undefined;
+
 	for (const [key, card] of Object.entries(incoming)) {
-		if (cardReviewMs(card) >= cardReviewMs(current[key])) next[key] = card;
+		if (cardReviewMs(card) < cardReviewMs(current[key])) continue;
+		if (sameCard(current[key], card)) continue;
+
+		next ??= { ...current };
+		next[key] = card;
 	}
-	return next;
+
+	return next ?? current;
 }
 
 export function applyStudyRemovals({

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AccountMenu from "./components/AccountMenu.vue";
@@ -11,6 +12,7 @@ import StudyMenu from "./components/StudyMenu.vue";
 import StudyPickerModal from "./components/StudyPickerModal.vue";
 import SyncStatusLine from "./components/SyncStatusLine.vue";
 import { useTrainerWorkspace } from "./composables/useTrainerWorkspace";
+import { buildSanTrace, traceLabel } from "./lib/trace";
 
 const {
 	studies,
@@ -81,10 +83,22 @@ const {
 } = picker;
 
 const { t } = useI18n();
+
+const freePlayTrace = computed(() =>
+	buildSanTrace({ startFen: freePlay.startFen.value, moves: freePlay.moves.value })
+);
+const sidebarTrace = computed(() =>
+	freePlayActive.value ? freePlayTrace.value : traceMoves.value
+);
+const sidebarLineLabel = computed(() => {
+	if (!freePlayActive.value) return currentLineLabel.value;
+	const last = sidebarTrace.value.at(-1);
+	return last ? traceLabel(last) : t("board.start");
+});
 </script>
 
 <template>
-	<div class="app-shell">
+	<div class="app-shell workspace-shell">
 		<header class="topbar">
 			<RouterLink
 				class="brand"
@@ -264,6 +278,7 @@ const { t } = useI18n();
 			</form>
 
 			<SyncStatusLine
+				v-if="!signedIn"
 				:signed-in="signedIn"
 				:status="syncStatus"
 				@sign-in="signInToSync"
@@ -336,107 +351,107 @@ const { t } = useI18n();
 						:orientation="selectedColor"
 						@move="onBoardMove"
 					/>
-
-					<FreePlayPanel
-						v-if="freePlayActive"
-						:session="freePlay"
-					/>
-
-					<div
-						v-else
-						class="move-feedback"
-						:class="status"
-						aria-live="polite"
-					>
-						<div class="task-copy">
-							<span class="task-label">{{
-								status === "complete" ? t("training.done") : t("training.label")
-							}}</span>
-							<div>
-								<p><MoveText :text="statusText" /></p>
-							</div>
-						</div>
-						<div
-							v-if="status === 'caughtUp'"
-							class="caught-up"
-						>
-							<span v-if="upcomingReviewText">{{
-								t("training.nextReview", { time: upcomingReviewText })
-							}}</span>
-							<button
-								class="secondary-button"
-								type="button"
-								@click="practiceAnyway"
-							>
-								{{ t("training.reviewPosition") }}
-							</button>
-						</div>
-						<div
-							v-else-if="status === 'complete'"
-							class="complete-actions"
-						>
-							<button
-								class="secondary-button compact"
-								type="button"
-								@click="startFreePlay"
-							>
-								{{ t("freePlay.button") }}
-							</button>
-							<button
-								class="primary-button compact"
-								type="button"
-								@click="nextCard"
-							>
-								{{ t("training.nextPosition") }}
-							</button>
-						</div>
-						<div
-							v-else-if="canMove && (isFork || status !== 'learn')"
-							class="hint-control"
-						>
-							<button
-								v-if="isFork"
-								class="hint-button"
-								type="button"
-								@click="toggleBranches"
-							>
-								{{
-									branchesVisible
-										? t("training.hideBranches")
-										: t("training.showBranches")
-								}}
-							</button>
-							<button
-								v-else
-								class="hint-button"
-								type="button"
-								@click="revealMove"
-							>
-								{{ t("training.revealMove") }}
-							</button>
-							<div
-								v-if="isFork && branchesVisible"
-								class="branch-legend"
-							>
-								<span
-									><i class="branch-dot new" />{{ t("training.legendNew") }}</span
-								>
-								<span
-									><i class="branch-dot review" />{{
-										t("training.legendReview")
-									}}</span
-								>
-								<span
-									><i class="branch-dot learned" />{{
-										t("training.legendLearned")
-									}}</span
-								>
-							</div>
-						</div>
-					</div>
 				</section>
 
 				<aside class="memory-panel">
+					<section class="status-section">
+						<FreePlayPanel
+							v-if="freePlayActive"
+							:session="freePlay"
+						/>
+
+						<div
+							v-else
+							class="status-content"
+							:class="status"
+							aria-live="polite"
+						>
+							<div class="task-label-row">
+								<span class="task-label">{{
+									status === "complete" ? t("training.done") : t("training.label")
+								}}</span>
+							</div>
+							<p class="status-text"><MoveText :text="statusText" /></p>
+
+							<p
+								v-if="status === 'caughtUp' && upcomingReviewText"
+								class="status-hint"
+							>
+								{{ t("training.nextReview", { time: upcomingReviewText }) }}
+							</p>
+
+							<div
+								v-if="status === 'caughtUp'"
+								class="status-actions"
+							>
+								<button
+									class="secondary-button"
+									type="button"
+									@click="practiceAnyway"
+								>
+									{{ t("training.reviewPosition") }}
+								</button>
+							</div>
+							<div
+								v-else-if="status === 'complete'"
+								class="status-actions"
+							>
+								<button
+									class="primary-button"
+									type="button"
+									@click="nextCard"
+								>
+									{{ t("training.nextPosition") }}
+								</button>
+								<button
+									class="secondary-button"
+									type="button"
+									@click="startFreePlay"
+								>
+									{{ t("freePlay.button") }}
+								</button>
+							</div>
+							<div
+								v-else-if="canMove && (isFork || status !== 'learn')"
+								class="status-actions"
+							>
+								<button
+									class="secondary-button"
+									type="button"
+									@click="isFork ? toggleBranches() : revealMove()"
+								>
+									{{
+										isFork
+											? branchesVisible
+												? t("training.hideBranches")
+												: t("training.showBranches")
+											: t("training.revealMove")
+									}}
+								</button>
+								<div
+									v-if="isFork && branchesVisible"
+									class="branch-legend"
+								>
+									<span
+										><i class="branch-dot new" />{{
+											t("training.legendNew")
+										}}</span
+									>
+									<span
+										><i class="branch-dot review" />{{
+											t("training.legendReview")
+										}}</span
+									>
+									<span
+										><i class="branch-dot learned" />{{
+											t("training.legendLearned")
+										}}</span
+									>
+								</div>
+							</div>
+						</div>
+					</section>
+
 					<section class="queue-section">
 						<div class="section-heading">
 							<h2>{{ t("panel.reviewProgress") }}</h2>
@@ -469,15 +484,18 @@ const { t } = useI18n();
 					<section class="line-section">
 						<div class="section-heading">
 							<h2>{{ t("panel.currentLine") }}</h2>
-							<span>{{ branchLabel }} · {{ currentLineLabel }}</span>
+							<span v-if="!freePlayActive"
+								>{{ branchLabel }} · {{ currentLineLabel }}</span
+							>
+							<span v-else>{{ sidebarLineLabel }}</span>
 						</div>
 						<p
-							v-if="traceMoves.length"
+							v-if="sidebarTrace.length"
 							ref="traceElement"
 							class="move-trace"
 						>
 							<span
-								v-for="move in traceMoves"
+								v-for="move in sidebarTrace"
 								:key="move.id"
 								class="trace-item"
 							>
@@ -523,8 +541,6 @@ const { t } = useI18n();
 							</p>
 						</div>
 					</section>
-
-					<p class="privacy-note">{{ t("panel.privacy") }}</p>
 				</aside>
 			</div>
 		</main>

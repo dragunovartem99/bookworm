@@ -41,9 +41,9 @@ export function loadSessionSnapshot(
 		if (!raw) return undefined;
 
 		const snapshot = JSON.parse(raw) as Partial<TrainingSessionSnapshot>;
+		// Snapshot survives study re-imports; positionAtPath validates the path against the new tree.
 		const sameContext =
 			snapshot.studyId === context.studyId &&
-			snapshot.importedAt === context.importedAt &&
 			snapshot.chapterId === context.chapterId &&
 			snapshot.color === context.color;
 		const valid =

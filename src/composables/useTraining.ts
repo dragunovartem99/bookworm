@@ -10,6 +10,7 @@ import type {
 	TrainingCard,
 	TrainingPosition,
 } from "../lib/types";
+import { useCardNavigation } from "./useCardNavigation";
 import { useCardSelection } from "./useCardSelection";
 import { useOpponent } from "./useOpponent";
 import { useTrainingMoves } from "./useTrainingMoves";
@@ -83,13 +84,11 @@ export function useTraining({
 		restartTraining,
 		playMove,
 		revealMove,
-		nextCard: () => {
-			invalidate();
-			chooseNextCard();
-		},
-		practiceAnyway: () => {
-			invalidate();
-			chooseNextCard(true);
-		},
+		...useCardNavigation({
+			invalidate,
+			chooseNextCard,
+			session,
+			hasCards: () => cards.value.length > 0,
+		}),
 	};
 }

@@ -1,4 +1,4 @@
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { toFigurines } from "../lib/notation";
@@ -29,6 +29,13 @@ export function useTrainerWorkspace() {
 	const { t } = useI18n();
 	const baseUrl = import.meta.env.BASE_URL;
 	const importInput = ref<HTMLInputElement>();
+
+	watch([freePlayActive, () => freePlay.moves.value.length], async () => {
+		if (!freePlayActive.value) return;
+		await nextTick();
+		if (training.traceElement.value)
+			training.traceElement.value.scrollTop = training.traceElement.value.scrollHeight;
+	});
 
 	function openImport() {
 		studyStore.showImport.value = true;

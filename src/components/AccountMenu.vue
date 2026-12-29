@@ -103,7 +103,6 @@ watch(open, (isOpen, _old, onCleanup) => {
 				ref="trigger"
 				type="button"
 				class="account-chip"
-				:class="{ syncing: isSyncing }"
 				:aria-label="t('sync.menuLabel')"
 				:title="t('sync.menuLabel')"
 				aria-haspopup="menu"
@@ -236,11 +235,6 @@ watch(open, (isOpen, _old, onCleanup) => {
 .account-chip[aria-expanded="true"] {
 	border-color: #5c85a8;
 	background: var(--surface-raised);
-}
-
-.account-chip.syncing {
-	border-color: rgb(255 255 255 / 55%);
-	animation: chip-pulse 1.2s ease-in-out infinite;
 }
 
 .account-name {
@@ -426,12 +420,6 @@ watch(open, (isOpen, _old, onCleanup) => {
 	to {
 		opacity: 0;
 		transform: scale(1.8);
-	}
-}
-
-@keyframes chip-pulse {
-	50% {
-		box-shadow: 0 0 0 4px rgb(255 255 255 / 12%);
 	}
 }
 

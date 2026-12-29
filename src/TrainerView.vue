@@ -255,6 +255,7 @@ const sidebarLineLabel = computed(() => {
 						<FreePlayPanel
 							v-if="freePlayActive"
 							:session="freePlay"
+							:chapter="study.chapters.find((c) => c.id === selectedChapterId)"
 						/>
 
 						<div

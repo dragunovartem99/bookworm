@@ -54,6 +54,14 @@ describe("fullBranchPgn", () => {
 
 		expect(pgn).toContain("4k3/8/8/8/8/8/8/4K3");
 		expect(pgn).toContain("Ke2");
+
+		const decoded = simulateLichessDecode(lichessPgnAnalysisUrl({ pgn }));
+		const reloaded = new Chess();
+		reloaded.loadPgn(decoded);
+		expect(reloaded.history()).toEqual(["Ke2", "Kd7"]);
+		const expected = new Chess();
+		expected.loadPgn(pgn);
+		expect(reloaded.fen()).toBe(expected.fen());
 	});
 
 	it("survives Lichess PGN URL decoding with checks and castling intact", () => {
@@ -72,7 +80,8 @@ describe("fullBranchPgn", () => {
 		expected.loadPgn(pgn);
 
 		const url = lichessPgnAnalysisUrl({ pgn });
-		expect(url.startsWith("https://lichess.org/analysis/pgn/")).toBe(true);
+		expect(url.startsWith("https://lichess.org/analysis/pgn/1._e4_e5_")).toBe(true);
+		expect(url).not.toContain("%5B");
 
 		const decoded = simulateLichessDecode(url);
 		const reloaded = new Chess();

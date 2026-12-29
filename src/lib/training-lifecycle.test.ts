@@ -17,34 +17,63 @@ function card(id: string, order: number): TrainingCard {
 	return { position, move, order };
 }
 
+const now = new Date("2026-01-01T00:00:00.000Z");
+const tenMinutesLater = new Date(now.getTime() + 10 * 60_000);
+
+function lifecycleQueue(cards: TrainingCard[], progressById: Map<string, CardProgress>) {
+	return (date: Date, force = false) =>
+		pickNextCard({
+			cards,
+			progressFor: (candidate) => progressById.get(candidate.position.id),
+			force,
+			now: date,
+		});
+}
+
 describe("training card lifecycle", () => {
-	it("mixes delayed learning with new cards and starts learning when new runs out", () => {
-		const now = new Date("2026-01-01T00:00:00.000Z");
-		const cards = [card("first", 0), card("second", 1)];
+	it("waits for the 10-minute deadline once no new cards remain", () => {
 		const progressById = new Map<string, CardProgress>();
-		const select = (date: Date) =>
-			pickNextCard({
-				cards,
-				progressFor: (candidate) => progressById.get(candidate.position.id),
-				force: false,
-				now: date,
-			});
+		const select = lifecycleQueue([card("first", 0), card("second", 1)], progressById);
 
 		expect(select(now)?.position.id).toBe("first");
-
 		progressById.set("first", reviewCard({ result: "guided", now }));
 		expect(select(now)?.position.id).toBe("second");
 
-		const recallAt = new Date(now.getTime() + 10 * 60_000);
-		expect(select(recallAt)?.position.id).toBe("first");
-
 		progressById.set("second", reviewCard({ result: "guided", now }));
-		expect(select(now)?.position.id).toBe("first");
+		expect(select(now)).toBeUndefined();
+		expect(select(tenMinutesLater)?.position.id).toBe("first");
+	});
+
+	it("keeps early practice rotating without delaying graduation once due", () => {
+		const progressById = new Map<string, CardProgress>();
+		const select = lifecycleQueue([card("first", 0), card("second", 1)], progressById);
+		progressById.set("first", reviewCard({ result: "guided", now }));
+		progressById.set(
+			"second",
+			reviewCard({ result: "guided", now: new Date(now.getTime() - 60_000) })
+		);
+
+		const earlyAt = new Date(now.getTime() + 60_000);
+		expect(select(earlyAt, true)?.position.id).toBe("second");
 
 		progressById.set(
-			"first",
-			reviewCard({ progress: progressById.get("first"), result: "recalled", now: recallAt })
+			"second",
+			reviewCard({ progress: progressById.get("second"), result: "recalled", now: earlyAt })
 		);
-		expect(select(recallAt)?.position.id).toBe("second");
+		expect(select(earlyAt)).toBeUndefined();
+		expect(select(earlyAt, true)?.position.id).toBe("first");
+
+		const secondDueAt = new Date(tenMinutesLater.getTime() - 60_000);
+		expect(select(secondDueAt)?.position.id).toBe("second");
+		progressById.set(
+			"second",
+			reviewCard({
+				progress: progressById.get("second"),
+				result: "recalled",
+				now: secondDueAt,
+			})
+		);
+		expect(progressById.get("second")?.interval).toBe(1);
+		expect(select(secondDueAt)?.position.id).toBeUndefined();
 	});
 });

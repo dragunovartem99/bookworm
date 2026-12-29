@@ -45,10 +45,8 @@ export function pickNextCard({
 	now,
 }: QueueOptions & { force: boolean }): TrainingCard | undefined {
 	const candidates = cards.map((card) => ({ card, progress: progressFor(card) }));
-	const hasNew = candidates.some(({ progress }) => !progress);
 	const pool = candidates.filter(({ progress }) => {
-		if (force || !progress) return true;
-		return isDue({ progress, now }) || (!hasNew && progress.interval === 0);
+		return force || !progress || isDue({ progress, now });
 	});
 
 	return pool.toSorted((a, b) => {

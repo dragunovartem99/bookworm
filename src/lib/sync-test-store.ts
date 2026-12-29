@@ -22,13 +22,8 @@ export class SyncTestStore {
 	}
 
 	apply(body: SyncPush): SyncResponse {
-		const isEmpty =
-			body.studies.length === 0 &&
-			body.progress.length === 0 &&
-			body.resets.length === 0 &&
-			!body.stats;
-		if (isEmpty) return this.snapshot(Math.min(body.since, this.seq), this.seq);
-		const batchSeq = ++this.seq;
+		const hasRowWrites = body.studies.length > 0 || body.progress.length > 0;
+		const batchSeq = hasRowWrites ? ++this.seq : this.seq;
 		const losingStudies: string[] = [];
 		const losingCards: string[] = [];
 		for (const study of body.studies) {
@@ -39,26 +34,29 @@ export class SyncTestStore {
 				continue;
 			}
 			this.studies.set(study.studyId, { ...study, updatedAt, seq: batchSeq });
-			if (study.deleted) this.tombstoneStudyCards(study.studyId, updatedAt, batchSeq);
-		}
-		for (const reset of body.resets) this.applyReset(reset, batchSeq);
-		const currentResets = this.allResets();
-		for (const input of body.progress) {
-			let card = input;
-			if (!card.deleted) {
-				const resetAt = coveringReset(currentResets, card.cardKey);
-				if (resetAt !== undefined && resetAt >= card.reviewedAt)
-					card = { ...card, deleted: true, reviewedAt: resetAt };
+			if (study.deleted) {
+				this.tombstoneStudyCards(study.studyId, updatedAt, batchSeq);
+				this.applyReset({ prefix: `${study.studyId}:`, resetAt: updatedAt });
 			}
-			const prev = this.cards.get(card.cardKey);
-			if (prev && card.reviewedAt < prev.reviewedAt) losingCards.push(card.cardKey);
-			else this.cards.set(card.cardKey, { ...card, seq: batchSeq });
+		}
+		for (const reset of body.resets) this.applyReset(reset);
+		for (const input of body.progress) {
+			const resetAt = coveringReset(this.allResets(), input.cardKey);
+			if (resetAt !== undefined && input.reviewedAt <= resetAt) {
+				losingCards.push(input.cardKey);
+				continue;
+			}
+			const prev = this.cards.get(input.cardKey);
+			if (prev && input.reviewedAt < prev.reviewedAt) losingCards.push(input.cardKey);
+			else this.cards.set(input.cardKey, { ...input, seq: batchSeq });
 		}
 		if (body.stats && (!this.stats || body.stats.updatedAt >= this.stats.updatedAt))
 			this.stats = { ...body.stats };
-		const result = this.snapshot(Math.min(body.since, batchSeq - 1), batchSeq);
+		const since = Math.min(body.since, batchSeq);
+		const result = this.snapshot(since);
 		appendWinningRows(result.studies, losingStudies, this.studies, (s) => s.studyId);
 		appendWinningRows(result.progress, losingCards, this.cards, (c) => c.cardKey);
+		result.progress = this.withoutResetCards(result.progress);
 		return result;
 	}
 
@@ -73,12 +71,17 @@ export class SyncTestStore {
 				});
 	}
 
-	private applyReset(reset: RemoteReset, seq: number) {
+	private applyReset(reset: RemoteReset) {
 		if ((this.resets.get(reset.prefix) ?? -1) > reset.resetAt) return;
 		this.resets.set(reset.prefix, reset.resetAt);
-		for (const [key, card] of this.cards)
-			if (key.startsWith(reset.prefix) && !card.deleted && card.reviewedAt <= reset.resetAt)
-				this.cards.set(key, { ...card, deleted: true, reviewedAt: reset.resetAt, seq });
+	}
+
+	private withoutResetCards(cards: RemoteCard[]): RemoteCard[] {
+		const resets = this.allResets();
+		return cards.filter((card) => {
+			const resetAt = coveringReset(resets, card.cardKey);
+			return resetAt === undefined || card.reviewedAt > resetAt;
+		});
 	}
 
 	allResets(): RemoteReset[] {
@@ -87,14 +90,16 @@ export class SyncTestStore {
 			.toSorted((a, b) => a.prefix.localeCompare(b.prefix));
 	}
 
-	snapshot(since: number, currentSeq: number): SyncResponse {
+	snapshot(since: number): SyncResponse {
 		return {
-			seq: currentSeq,
+			seq: this.seq,
 			epoch: this.epoch,
 			studies: [...this.studies.values()]
 				.filter((s) => s.seq > since)
 				.map((r) => stripSeq(r)),
-			progress: [...this.cards.values()].filter((c) => c.seq > since).map((r) => stripSeq(r)),
+			progress: this.withoutResetCards(
+				[...this.cards.values()].filter((c) => c.seq > since).map((r) => stripSeq(r))
+			),
 			resets: this.allResets(),
 			...(this.stats ? { stats: { ...this.stats } } : {}),
 		};

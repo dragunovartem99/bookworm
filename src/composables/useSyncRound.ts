@@ -4,6 +4,7 @@ import { pushServerSync, SyncApiError } from "../lib/sync-api";
 import { runSyncEngine } from "../lib/sync-engine";
 import { mergeDownloadedStudy } from "../lib/sync-round-apply";
 import type { SyncRoundOptions } from "../lib/sync-round-apply";
+import type { RemoteStudy } from "../lib/sync-types";
 import {
 	activeUserId,
 	commitSyncState,
@@ -11,7 +12,12 @@ import {
 	loadStateForUser,
 } from "../lib/user-storage";
 
-export type SyncRoundResult = { ok: boolean; hasMore: boolean; error?: string };
+export type SyncRoundResult = {
+	ok: boolean;
+	hasMore: boolean;
+	error?: string;
+	retryAfterMs?: number;
+};
 
 export async function runProgressSyncRound(options: SyncRoundOptions): Promise<SyncRoundResult> {
 	const userId = options.userId.value;
@@ -20,14 +26,16 @@ export async function runProgressSyncRound(options: SyncRoundOptions): Promise<S
 	const isCurrent = () =>
 		options.userId.value === userId && options.sessionToken.value === roundToken;
 
-	const pendingDownloads = new Set(options.pendingStudyIds.value);
+	const pendingMeta = new Map<string, RemoteStudy>(
+		options.pendingStudies.value.map((meta) => [meta.studyId, meta])
+	);
 	let cursor = options.cursor.value;
 	let epoch = options.epoch.value;
-	const persistMeta = (pending: string[]) =>
+	const persistMeta = () =>
 		options.onPersistMeta({
 			cursor,
 			...(epoch ? { epoch } : {}),
-			pendingStudyIds: pending,
+			pendingStudies: [...pendingMeta.values()],
 		});
 
 	try {
@@ -57,29 +65,36 @@ export async function runProgressSyncRound(options: SyncRoundOptions): Promise<S
 
 		cursor = result.cursor;
 		epoch = result.epoch;
+		for (const study of result.fetchStudies) {
+			pendingMeta.set(study.studyId, study);
+		}
 		for (const id of result.removeIds) {
-			pendingDownloads.delete(id);
+			pendingMeta.delete(id);
 			forgetStudyRetry(userId, id);
 		}
-		for (const id of result.fetchIds) pendingDownloads.add(id);
-		persistMeta([...pendingDownloads]);
 
-		const metaById = new Map(result.fetchStudies.map((meta) => [meta.studyId, meta]));
-		await retryMissingStudyDownloads({
+		const loadedIds = new Set(loadStateForUser(userId).studies.map((s) => s.id));
+		const toDownload = [...pendingMeta.keys()].filter((id) => !loadedIds.has(id));
+		persistMeta();
+
+		const download = await retryMissingStudyDownloads({
 			userId,
-			ids: [...pendingDownloads].filter(
-				(id) => !loadStateForUser(userId).studies.some((s) => s.id === id)
-			),
+			ids: toDownload,
 			accessToken: options.accessToken.value,
 			isCurrent,
 			onDownloaded: (study) => {
-				pendingDownloads.delete(study.id);
-				mergeDownloadedStudy(userId, study, metaById.get(study.id));
+				const meta = pendingMeta.get(study.id);
+				pendingMeta.delete(study.id);
+				mergeDownloadedStudy(userId, study, meta);
 			},
 		});
 		if (!isCurrent()) return { ok: false, hasMore: false };
-		persistMeta([...pendingDownloads]);
-		return { ok: true, hasMore: result.hasMore };
+		persistMeta();
+		return {
+			ok: true,
+			hasMore: result.hasMore,
+			...(download.retryDelayMs === undefined ? {} : { retryAfterMs: download.retryDelayMs }),
+		};
 	} catch (caught) {
 		if (!isCurrent()) return { ok: false, hasMore: false };
 		if (caught instanceof SyncApiError && caught.status === 401) options.onUnauthorized();

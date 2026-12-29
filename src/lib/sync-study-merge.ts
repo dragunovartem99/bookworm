@@ -32,12 +32,6 @@ export function applyServerStudies({
 		const pending = nextOutbox.studies[remote.studyId];
 		if (pending && pending.value.updatedAt > remote.updatedAt) continue;
 
-		if (pending) {
-			const studiesMap = { ...nextOutbox.studies };
-			delete studiesMap[remote.studyId];
-			nextOutbox = { ...nextOutbox, studies: studiesMap };
-		}
-
 		const localIndex = nextStudies.findIndex((s) => s.id === remote.studyId);
 		if (remote.deleted) {
 			if (localIndex !== -1) {
@@ -50,6 +44,13 @@ export function applyServerStudies({
 				Object.entries(nextProgress).filter(([key]) => !key.startsWith(prefix))
 			);
 			nextOutbox = dropOutboxStudyCards(nextOutbox, remote.studyId);
+			// Drop the superseded study entry too so an equal-timestamp tombstone
+			// cannot be followed by a re-push that ties and revives the study.
+			if (pending) {
+				const studiesMap = { ...nextOutbox.studies };
+				delete studiesMap[remote.studyId];
+				nextOutbox = { ...nextOutbox, studies: studiesMap };
+			}
 			continue;
 		}
 

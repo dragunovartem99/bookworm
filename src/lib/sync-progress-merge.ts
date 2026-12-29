@@ -50,8 +50,9 @@ export function applyServerResets({
 	};
 }
 
-// Last-write-wins by reviewedAt against both local progress and pending outbox
-// rows (including tombstones). Server response rows are authoritative on ties.
+// Last-write-wins by reviewedAt against local progress and pending outbox rows
+// (including tombstones). Outbox entries are cleared only by ackSentEntries (or
+// reset/study watermarks), never merely because a delta row arrived.
 export function applyServerProgress({
 	progress,
 	outbox,
@@ -61,19 +62,13 @@ export function applyServerProgress({
 	outbox: Outbox;
 	serverCards: RemoteCard[];
 }): { progress: Record<string, CardProgress>; outbox: Outbox } {
+	const nextOutbox = outbox;
 	let nextProgress = progress;
-	let nextOutbox = outbox;
 
 	for (const remote of serverCards) {
 		const key = remote.cardKey;
 		const pending = nextOutbox.cards[key];
 		if (pending && pending.value.reviewedAt > remote.reviewedAt) continue;
-
-		if (pending) {
-			const cards = { ...nextOutbox.cards };
-			delete cards[key];
-			nextOutbox = { ...nextOutbox, cards };
-		}
 
 		const local = nextProgress[key];
 		if (remote.deleted) {

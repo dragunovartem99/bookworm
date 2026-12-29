@@ -11,6 +11,8 @@ export function emptyState(): PersistedState {
 	};
 }
 
+// Tolerant to version bumps and extra fields: future additive versions keep
+// loading instead of being backed up and replaced with an empty library.
 export function parseStateValue(state: unknown): PersistedState {
 	if (typeof state !== "object" || state === null) {
 		throw new Error("This is not valid Bookworm data");
@@ -18,7 +20,6 @@ export function parseStateValue(state: unknown): PersistedState {
 	const raw = state as Record<string, unknown>;
 	const preferences = raw.preferences as { color?: unknown } | undefined;
 	if (
-		raw.version !== 4 ||
 		!Array.isArray(raw.studies) ||
 		typeof raw.progress !== "object" ||
 		raw.progress === null ||
@@ -27,7 +28,7 @@ export function parseStateValue(state: unknown): PersistedState {
 	) {
 		throw new Error("This is not valid Bookworm data");
 	}
-	return raw as unknown as PersistedState;
+	return { ...raw, version: 4 } as PersistedState;
 }
 
 export function parseState(value: string): PersistedState {

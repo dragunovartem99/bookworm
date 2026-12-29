@@ -4,7 +4,7 @@ import { ref } from "vue";
 import { resetUserStorageForTests } from "../lib/init-storage";
 import { reviewLocalCard } from "../lib/local-edits";
 import * as syncApi from "../lib/sync-api";
-import type { SyncResponse } from "../lib/sync-types";
+import type { RemoteStudy, SyncResponse } from "../lib/sync-types";
 import {
 	commitLocalEdit,
 	loadOutboxForUser,
@@ -14,7 +14,7 @@ import {
 import { runProgressSyncRound } from "./useSyncRound";
 
 const onPersistMeta =
-	vi.fn<(meta: { cursor: number; epoch?: string; pendingStudyIds: string[] }) => void>();
+	vi.fn<(meta: { cursor: number; epoch?: string; pendingStudies: RemoteStudy[] }) => void>();
 const onUnauthorized = vi.fn<() => void>();
 
 describe("sync round cancellation across accounts", () => {
@@ -43,7 +43,7 @@ describe("sync round cancellation across accounts", () => {
 			sessionToken,
 			cursor: ref(0),
 			epoch: ref("epoch-1"),
-			pendingStudyIds: ref([]),
+			pendingStudies: ref([]),
 			accessToken: ref(""),
 			activeStudyId: ref(""),
 			selectedChapterId: ref(""),

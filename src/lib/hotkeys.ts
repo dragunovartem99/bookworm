@@ -32,10 +32,15 @@ export function hotkeyTargetFlags(target: EventTarget | null): {
 	if (!el) return { editableTarget: false };
 
 	const tag = el.tagName?.toLowerCase() ?? "";
-	const editableTarget =
-		Boolean(el.isContentEditable) ||
-		["input", "textarea", "select"].includes(tag) ||
-		Boolean(el.closest?.("input, textarea, select"));
+	const inputType = tag === "input" ? (el as { type?: string }).type?.toLowerCase() : undefined;
+	// Selects and sliders keep focus after use, but only use arrows/selection,
+	// so trainer letter hotkeys should keep working without clicking empty space.
+	const isTextInput =
+		tag === "textarea" ||
+		(tag === "input" && inputType !== "range") ||
+		Boolean(el.closest?.("textarea")) ||
+		Boolean(el.closest?.('input:not([type="range"])'));
+	const editableTarget = Boolean(el.isContentEditable) || isTextInput;
 
 	return { editableTarget };
 }

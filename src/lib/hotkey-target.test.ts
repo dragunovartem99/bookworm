@@ -29,4 +29,16 @@ describe("hotkeyTargetFlags", () => {
 			editableTarget: false,
 		});
 	});
+
+	it("does not block hotkeys on focused selects and range sliders", () => {
+		const select = { tagName: "SELECT", closest: () => null };
+		expect(hotkeyTargetFlags(select as unknown as EventTarget)).toEqual({
+			editableTarget: false,
+		});
+
+		const range = { tagName: "INPUT", type: "range", closest: () => null };
+		expect(hotkeyTargetFlags(range as unknown as EventTarget)).toEqual({
+			editableTarget: false,
+		});
+	});
 });

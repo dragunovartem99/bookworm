@@ -8,8 +8,15 @@ import "./style.css";
 import App from "./App.vue";
 import { i18n } from "./i18n";
 import { prepareUserStorage } from "./lib/legacy-storage-migration";
+import { installPreloadRecovery } from "./lib/preload-recovery";
 import { flushLocalPersistence } from "./lib/storage-persistence";
 import { router } from "./router";
+
+installPreloadRecovery({
+	target: window,
+	storage: sessionStorage,
+	reload: () => window.location.reload(),
+});
 
 const app = createApp(App).use(i18n).use(router);
 

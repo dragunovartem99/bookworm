@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 
 import type { LocalBatch } from "./local-db";
+import { emptyOutbox } from "./outbox";
 import { emptyState } from "./storage";
 import {
 	flushLocalPersistence,
+	protectStateKey,
 	resetPersistenceQueue,
 	scheduleStatePersistence,
 	scheduleSyncPersistence,
@@ -29,9 +31,9 @@ describe("storage persistence queue", () => {
 			calls.push(batch);
 		});
 
-		scheduleStatePersistence("user:alice", "alice", emptyState());
+		scheduleStatePersistence("user:alice", "alice", emptyState(), emptyOutbox());
 		await expect(flushLocalPersistence()).rejects.toThrow("transient IDB failure");
-		scheduleStatePersistence("user:bob", "bob", emptyState());
+		scheduleStatePersistence("user:bob", "bob", emptyState(), emptyOutbox());
 		await flushLocalPersistence();
 
 		expect(calls).toHaveLength(1);
@@ -41,23 +43,27 @@ describe("storage persistence queue", () => {
 		]);
 	});
 
-	it("strips Vue reactivity proxies from sync mirrors before IndexedDB put", async () => {
-		const batches: unknown[] = [];
+	it("strips Vue proxies and never overwrites protected corrupted records", async () => {
+		const batches: LocalBatch[] = [];
 		setPersistenceWriter(async (batch) => {
-			// Native IndexedDB uses structured clone, which throws DataCloneError on Proxy.
-			batches.push(structuredClone(batch));
+			structuredClone(batch);
+			batches.push(batch);
 		});
+		protectStateKey("user:broken");
+		scheduleStatePersistence("user:broken", "broken", emptyState(), emptyOutbox());
+		scheduleStatePersistence("user:ok", "ok", emptyState(), emptyOutbox());
 		const user = reactive({ id: "alice", username: "Alice" });
-		const mirror = reactive({ cursor: 9, syncedProgress: {}, syncedStudies: {} });
 		scheduleSyncPersistence("alice", {
-			version: 2,
+			version: 3,
 			user,
 			sessionToken: "session-token",
 			sessionExpiresAt: 4_000_000,
-			...mirror,
+			cursor: 9,
 		});
 		await flushLocalPersistence();
+
 		expect(batches).toHaveLength(1);
-		expect(structuredClone(batches[0])).toEqual(batches[0]);
+		expect(batches[0]?.putStates?.map((r) => r.key)).toEqual(["user:ok"]);
+		expect(batches[0]?.putSyncs?.[0]?.cursor).toBe(9);
 	});
 });

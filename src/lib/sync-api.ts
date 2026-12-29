@@ -82,15 +82,6 @@ export async function fetchServerLichessToken(options: {
 	}
 }
 
-export function pullServerSync(options: {
-	sessionToken: string;
-	since: number;
-}): Promise<SyncResponse> {
-	return apiRequest<SyncResponse>(`/sync?since=${options.since}`, {
-		sessionToken: options.sessionToken,
-	});
-}
-
 export function pushServerSync(options: {
 	sessionToken: string;
 	body: SyncPush;

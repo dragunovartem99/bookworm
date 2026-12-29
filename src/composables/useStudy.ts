@@ -32,7 +32,6 @@ export function useStudy() {
 	});
 	const { isSyncing, syncStudy } = useStudySync({
 		state,
-		studies,
 		study,
 		selectedChapterId,
 		lichessAccessToken,
@@ -45,7 +44,6 @@ export function useStudy() {
 	});
 	const { removeStudy } = useStudyRemoval({
 		state,
-		studies,
 		study,
 		activeStudyId,
 		selectedChapterId,

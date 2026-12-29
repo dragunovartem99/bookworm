@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { pullServerSync, pushServerSync } from "./sync-api";
+import { pushServerSync } from "./sync-api";
 import contract from "./sync-contract.json";
 import type { SyncResponse } from "./sync-types";
 
@@ -42,8 +42,11 @@ describe("sync HTTP client contract", () => {
 		expect(pushed.stats?.totalPoints).toBe(10);
 		expect(pushed.progress.some((c) => c.deleted)).toBe(true);
 
-		await pullServerSync({ sessionToken: "session-token", since: 5 });
-		expect(calls[1]?.method).toBe("GET");
-		expect(calls[1]?.url).toContain("/sync?since=5");
+		await pushServerSync({
+			sessionToken: "session-token",
+			body: { since: 5, studies: [], progress: [] },
+		});
+		expect(calls[1]?.method).toBe("POST");
+		expect(calls[1]?.body).toEqual({ since: 5, studies: [], progress: [] });
 	});
 });

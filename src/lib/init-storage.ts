@@ -1,5 +1,5 @@
-import { readLegacyLocalStorage } from "./legacy-storage-import";
 import { openLocalDatabase, readLocalDatabase, writeLocalBatch } from "./local-db";
+import type { LocalBatch } from "./local-db";
 import { buildStorageBootstrap } from "./storage-bootstrap";
 import {
 	flushLocalPersistence,
@@ -9,26 +9,8 @@ import {
 import { hydrateStoredSyncs } from "./sync-storage";
 import { hydrateUserStorage, setActiveUserId } from "./user-storage";
 
-const SESSION_TOKEN_KEY = "bookworm.lichess-access-token";
-const OWNER_KEY = "bookworm.lichess-token-owner";
-
 let database: IDBDatabase | null = null;
 let initPromise: Promise<void> | null = null;
-
-function applyTabSessionSideEffects(options: {
-	tokenOwnerToSet: string | null;
-	clearSessionToken: boolean;
-}) {
-	try {
-		if (options.tokenOwnerToSet) sessionStorage.setItem(OWNER_KEY, options.tokenOwnerToSet);
-		if (options.clearSessionToken) {
-			sessionStorage.removeItem(SESSION_TOKEN_KEY);
-			sessionStorage.removeItem(OWNER_KEY);
-		}
-	} catch {
-		// Ignore unavailable sessionStorage.
-	}
-}
 
 async function initStorage(): Promise<void> {
 	try {
@@ -38,36 +20,21 @@ async function initStorage(): Promise<void> {
 		database = null;
 		setPersistenceWriter(null);
 	}
-
 	const snapshot = database
 		? await readLocalDatabase(database)
-		: {
-				states: [],
-				syncs: [],
-				meta: new Map(),
-				backups: [],
-			};
-	const boot = buildStorageBootstrap(snapshot, readLegacyLocalStorage());
+		: { states: [], syncs: [], meta: new Map<string, unknown>() };
+	const boot = buildStorageBootstrap(snapshot);
 
 	if (database) {
 		const db = database;
 		await writeLocalBatch(db, boot.batch);
-		setPersistenceWriter((batch) => writeLocalBatch(db, batch));
+		setPersistenceWriter((batch: LocalBatch) => writeLocalBatch(db, batch));
 	}
 
-	hydrateUserStorage(boot.states, boot.activeUser);
+	hydrateUserStorage(boot.records, boot.active);
 	hydrateStoredSyncs(boot.syncs);
-	setActiveUserId(boot.activeUser);
+	setActiveUserId(boot.active);
 	await flushLocalPersistence();
-
-	if (database && boot.consumedKeys.length > 0) {
-		try {
-			for (const key of boot.consumedKeys) localStorage.removeItem(key);
-		} catch {
-			// IDB already holds the migrated records; stale localStorage is ignored next boot.
-		}
-	}
-	applyTabSessionSideEffects(boot);
 }
 
 export function prepareUserStorage(): Promise<void> {

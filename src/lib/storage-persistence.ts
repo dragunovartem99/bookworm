@@ -1,11 +1,13 @@
 import type { LocalBatch, LocalStateRecord } from "./local-db";
+import type { Outbox } from "./outbox";
 import type { StoredSync } from "./sync-types";
 import type { PersistedState } from "./types";
 
 type Writer = (batch: LocalBatch) => Promise<void>;
-type PendingState = { userId: string | null; state: PersistedState };
+type PendingState = { userId: string | null; state: PersistedState; outbox: Outbox };
 
 const DEBOUNCE_MS = 150;
+const protectedKeys = new Set<string>();
 
 let writer: Writer | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -13,6 +15,11 @@ let chain: Promise<void> = Promise.resolve();
 const pendingStates = new Map<string, PendingState>();
 const pendingSyncs = new Map<string, StoredSync | null>();
 const pendingMeta = new Map<string, unknown>();
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const restore = <K, V>(batch: Map<K, V>, pending: Map<K, V>) => {
+	for (const [k, v] of batch) if (!pending.has(k)) pending.set(k, v);
+};
 
 function scheduleFlush() {
 	if (!writer || timer) return;
@@ -22,6 +29,10 @@ function scheduleFlush() {
 			console.error("Failed to persist Bookworm data to IndexedDB", err);
 		});
 	}, DEBOUNCE_MS);
+}
+
+export function protectStateKey(key: string): void {
+	protectedKeys.add(key);
 }
 
 export function setPersistenceWriter(next: Writer | null): void {
@@ -35,9 +46,10 @@ export function setPersistenceWriter(next: Writer | null): void {
 export function scheduleStatePersistence(
 	key: string,
 	userId: string | null,
-	state: PersistedState
+	state: PersistedState,
+	outbox: Outbox
 ): void {
-	pendingStates.set(key, { userId, state });
+	pendingStates.set(key, { userId, state, outbox });
 	scheduleFlush();
 }
 
@@ -62,41 +74,26 @@ async function writePendingBatch(): Promise<void> {
 	pendingSyncs.clear();
 	pendingMeta.clear();
 
-	const putStates: LocalStateRecord[] = [...statesBatch].map(([key, value]) => ({
-		key,
-		state: JSON.parse(JSON.stringify(value.state)) as PersistedState,
-	}));
-	const putSyncs: StoredSync[] = [];
-	const deleteSyncIds: string[] = [];
-	for (const [userId, record] of syncsBatch) {
-		// Mirror records come from Vue refs (nested Proxy objects): IndexedDB
-		// structured clone rejects Proxy and would drop session + cursor writes.
-		if (record) putSyncs.push(JSON.parse(JSON.stringify(record)) as StoredSync);
-		else deleteSyncIds.push(userId);
-	}
+	const putStates: LocalStateRecord[] = [...statesBatch]
+		.filter(([key]) => !protectedKeys.has(key))
+		.map(([key, value]) => clone({ key, state: value.state, outbox: value.outbox }));
+	const putSyncs = [...syncsBatch.values()].filter((r): r is StoredSync => r !== null).map(clone);
+	const deleteSyncIds = [...syncsBatch].filter(([, r]) => r === null).map(([id]) => id);
 
 	try {
 		await writer({ putStates, putSyncs, deleteSyncIds, putMeta: [...metaBatch] });
 	} catch (error) {
-		for (const [key, value] of statesBatch) {
-			if (!pendingStates.has(key)) pendingStates.set(key, value);
-		}
-		for (const [userId, record] of syncsBatch) {
-			if (!pendingSyncs.has(userId)) pendingSyncs.set(userId, record);
-		}
-		for (const [key, value] of metaBatch) {
-			if (!pendingMeta.has(key)) pendingMeta.set(key, value);
-		}
+		const statesRestored = new Map([...statesBatch].filter(([key]) => !protectedKeys.has(key)));
+		restore(statesRestored, pendingStates);
+		restore(syncsBatch, pendingSyncs);
+		restore(metaBatch, pendingMeta);
 		throw error;
 	}
 }
 
 export function flushLocalPersistence(): Promise<void> {
-	if (timer) {
-		clearTimeout(timer);
-		timer = undefined;
-	}
-	// A failed batch restores its pending entries and must not poison later flushes.
+	if (timer) clearTimeout(timer);
+	timer = undefined;
 	const next = chain.catch(() => {}).then(writePendingBatch);
 	chain = next;
 	return next;
@@ -108,6 +105,7 @@ export function resetPersistenceQueue(): void {
 	pendingStates.clear();
 	pendingSyncs.clear();
 	pendingMeta.clear();
+	protectedKeys.clear();
 	writer = null;
 	chain = Promise.resolve();
 }

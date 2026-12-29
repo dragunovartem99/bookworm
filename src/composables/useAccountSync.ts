@@ -22,11 +22,13 @@ export function useAccountSync(options: {
 	const sync = useProgressSync({
 		state: options.state,
 		sessionToken: cloud.sessionToken,
-		mirror: cloud.mirror,
+		cursor: cloud.cursor,
+		epoch: cloud.epoch,
+		pendingStudyIds: cloud.pendingStudyIds,
 		accessToken: options.lichessAccessToken,
 		activeStudyId: options.activeStudyId,
 		selectedChapterId: options.selectedChapterId,
-		onMirror: cloud.updateMirror,
+		onPersistMeta: cloud.persistMeta,
 		onUnauthorized: cloud.invalidateToken,
 	});
 
@@ -45,7 +47,7 @@ export function useAccountSync(options: {
 			cloud.adoptSession(session);
 			options.lichessAccessToken.value = accessToken;
 			setLichessTokenOwner(session.user.id);
-			void sync.syncNow({ retryMissing: true });
+			void sync.syncNow();
 		} catch (caught) {
 			accountError.value =
 				caught instanceof Error ? caught.message : i18n.global.t("errors.syncLoginFailed");
@@ -71,7 +73,7 @@ export function useAccountSync(options: {
 
 	async function signIn() {
 		accountError.value = "";
-		if (cloud.sessionToken.value) return sync.syncNow({ retryMissing: true });
+		if (cloud.sessionToken.value) return sync.syncNow();
 		if (options.lichessAccessToken.value) {
 			await exchangeToken(options.lichessAccessToken.value);
 			return;
@@ -105,6 +107,6 @@ export function useAccountSync(options: {
 		accountError,
 		signIn,
 		signOut,
-		syncNow: () => sync.syncNow({ retryMissing: true }),
+		syncNow: () => sync.syncNow(),
 	};
 }

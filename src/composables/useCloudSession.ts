@@ -1,20 +1,25 @@
 import { computed, ref } from "vue";
 
-import { emptyMirror, loadStoredSync, saveStoredSync, storedToMirror } from "../lib/sync-storage";
-import type { AuthSession, StoredSync, SyncMirror, SyncUser } from "../lib/sync-types";
+import { loadStoredSync, saveStoredSync } from "../lib/sync-storage";
+import type { AuthSession, StoredSync, SyncUser } from "../lib/sync-types";
 import { activeUserId } from "../lib/user-storage";
 
-function toStored(user: SyncUser, mirror: SyncMirror, token: string, ttl: number): StoredSync {
+function toStored(
+	user: SyncUser,
+	token: string,
+	ttl: number,
+	cursor: number,
+	epoch?: string,
+	pending?: string[]
+): StoredSync {
 	return {
-		version: 2,
+		version: 3,
 		user,
 		sessionToken: token,
 		sessionExpiresAt: ttl,
-		cursor: mirror.cursor,
-		syncedProgress: mirror.syncedProgress,
-		syncedStudies: mirror.syncedStudies,
-		...(mirror.syncedStats ? { syncedStats: mirror.syncedStats } : {}),
-		...(mirror.epoch ? { epoch: mirror.epoch } : {}),
+		cursor,
+		...(epoch ? { epoch } : {}),
+		...(pending && pending.length > 0 ? { pendingStudyIds: pending } : {}),
 	};
 }
 
@@ -24,44 +29,65 @@ export function useCloudSession() {
 	const sessionToken = ref<string>(stored?.sessionToken ?? "");
 	const expiresAt = ref<number>(stored?.sessionExpiresAt ?? 0);
 	const user = ref<SyncUser | null>(stored?.user ?? null);
-	const mirror = ref<SyncMirror>(storedToMirror(stored));
+	const cursor = ref<number>(stored?.cursor ?? 0);
+	const epoch = ref<string | undefined>(stored?.epoch);
+	const pendingStudyIds = ref<string[]>(stored?.pendingStudyIds ?? []);
 	const signedIn = computed(() => sessionToken.value !== "" && user.value !== null);
 
 	function persist(token = sessionToken.value, ttl = expiresAt.value) {
-		if (user.value) saveStoredSync(toStored(user.value, mirror.value, token, ttl));
+		if (user.value) {
+			saveStoredSync(
+				toStored(user.value, token, ttl, cursor.value, epoch.value, pendingStudyIds.value)
+			);
+		}
 	}
+
 	function adoptSession(session: AuthSession) {
 		const sameAccount = user.value?.id === session.user.id;
 		sessionToken.value = session.token;
 		expiresAt.value = session.expiresAt;
 		user.value = session.user;
-		mirror.value = sameAccount ? mirror.value : storedToMirror(loadStoredSync(session.user.id));
+		if (!sameAccount) {
+			const other = loadStoredSync(session.user.id);
+			cursor.value = other?.cursor ?? 0;
+			epoch.value = other?.epoch;
+			pendingStudyIds.value = other?.pendingStudyIds ?? [];
+		}
 		persist();
 	}
-	function updateMirror(nextMirror: SyncMirror) {
-		mirror.value = nextMirror;
+
+	function persistMeta(meta: { cursor: number; epoch?: string; pendingStudyIds: string[] }) {
+		cursor.value = meta.cursor;
+		epoch.value = meta.epoch;
+		pendingStudyIds.value = [...meta.pendingStudyIds];
 		persist();
 	}
+
 	function invalidateToken() {
 		sessionToken.value = "";
 		persist("", expiresAt.value);
 	}
+
 	function signOut() {
-		// Keep the account folder and sync mirror on disk; only drop this session token.
+		// Keep account folder, outbox and cursor on disk; only drop the session token.
 		persist("", 0);
 		sessionToken.value = "";
 		expiresAt.value = 0;
 		user.value = null;
-		mirror.value = emptyMirror();
+		cursor.value = 0;
+		epoch.value = undefined;
+		pendingStudyIds.value = [];
 	}
 
 	return {
 		sessionToken,
 		user,
-		mirror,
 		signedIn,
+		cursor,
+		epoch,
+		pendingStudyIds,
 		adoptSession,
-		updateMirror,
+		persistMeta,
 		invalidateToken,
 		signOut,
 	};

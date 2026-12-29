@@ -1,87 +1,91 @@
 import type { Ref } from "vue";
 
-import { pullServerSync, pushServerSync, SyncApiError } from "../lib/sync-api";
-import { downloadMissingStudies, upsertStudyInList } from "../lib/sync-apply";
-import { runSyncBatch } from "../lib/sync-batch";
-import type { RunSyncBatchOptions, SyncBatchResult } from "../lib/sync-batch";
-import { mergeSyncState } from "../lib/sync-state-merge";
-import type { SyncMirror } from "../lib/sync-types";
-import type { PersistedState } from "../lib/types";
+import { mergeStudies } from "../lib/merge";
+import { downloadMissingStudies } from "../lib/study-downloads";
+import { pushServerSync, SyncApiError } from "../lib/sync-api";
+import { runSyncEngine } from "../lib/sync-engine";
+import type { PersistedState, Study } from "../lib/types";
+import { activeUserId, commitLocalEdit, loadOutboxForUser } from "../lib/user-storage";
 
 type Options = {
 	state: Ref<PersistedState>;
 	sessionToken: Ref<string>;
-	mirror: Ref<SyncMirror>;
+	cursor: Ref<number>;
+	epoch: Ref<string | undefined>;
+	pendingStudyIds: Ref<string[]>;
 	accessToken: Ref<string>;
 	activeStudyId: Ref<string>;
 	selectedChapterId: Ref<string>;
-	onMirror: (next: SyncMirror) => void;
+	onPersistMeta: (meta: { cursor: number; epoch?: string; pendingStudyIds: string[] }) => void;
 	onUnauthorized: () => void;
-	setApplyingRemote: (value: boolean) => void;
 };
 
-async function applyBatchResult(
-	options: Options,
-	result: SyncBatchResult,
-	roundToken: string
-): Promise<void> {
-	options.setApplyingRemote(true);
-	try {
-		const merged = mergeSyncState({
-			state: options.state.value,
-			progress: result.progress,
-			progressTombstones: result.progressTombstones,
-			studyUpdates: result.studyUpdates,
-			removeIds: result.removeIds,
-			stats: result.stats,
-			epochReset: Boolean(result.epochReset),
+export async function runProgressSyncRound(options: Options): Promise<boolean> {
+	const roundToken = options.sessionToken.value;
+	const pendingDownloads = new Set(options.pendingStudyIds.value);
+	let cursor = options.cursor.value;
+	let epoch = options.epoch.value;
+
+	const persistMeta = (pending: string[]) =>
+		options.onPersistMeta({
+			cursor,
+			...(epoch ? { epoch } : {}),
+			pendingStudyIds: pending,
 		});
-		options.state.value = merged.next;
-		// Both updates enter the same debounced IndexedDB transaction, so the
-		// cursor never commits ahead of the state it acknowledges.
-		options.onMirror(result.mirror);
-		if (merged.activeStudyRemoved) {
-			const first = merged.next.studies[0];
-			options.activeStudyId.value = first?.id ?? "";
-			options.selectedChapterId.value = first?.chapters[0]?.id ?? "";
-		}
-		const ids = result.fetchIds.filter((id) => !result.removeIds.includes(id));
-		await downloadMissingStudies({
-			ids,
+
+	try {
+		const result = await runSyncEngine({
+			sessionToken: roundToken,
+			cursor,
+			...(epoch ? { epoch } : {}),
+			getCurrent: () => ({
+				state: options.state.value,
+				outbox: loadOutboxForUser(activeUserId()),
+			}),
+			applyRound: (next) => {
+				options.state.value = next.state;
+				commitLocalEdit({ edit: () => next });
+				if (!next.state.studies.some((s) => s.id === options.activeStudyId.value)) {
+					const first = next.state.studies[0];
+					options.activeStudyId.value = first?.id ?? "";
+					options.selectedChapterId.value = first?.chapters[0]?.id ?? "";
+				}
+			},
+			push: pushServerSync,
+		});
+		if (options.sessionToken.value !== roundToken) return false;
+
+		cursor = result.cursor;
+		epoch = result.epoch;
+		for (const id of result.removeIds) pendingDownloads.delete(id);
+		for (const id of result.fetchIds) pendingDownloads.add(id);
+		const toDownload = [...pendingDownloads].filter(
+			(id) => !options.state.value.studies.some((s) => s.id === id)
+		);
+		persistMeta([...pendingDownloads]);
+
+		const { failedIds } = await downloadMissingStudies({
+			ids: toDownload,
 			accessToken: options.accessToken.value,
-			onDownloaded: (study) => {
+			onDownloaded: (study: Study) => {
 				if (options.sessionToken.value !== roundToken) return;
-				const value = options.state.value;
-				options.state.value = {
-					...value,
-					studies: upsertStudyInList({ studies: value.studies, incoming: study }),
-				};
+				commitLocalEdit({
+					edit: ({ state, outbox }) => {
+						if (outbox.studies[study.id]?.deleted) return { state, outbox };
+						const prev = state.studies.find((s) => s.id === study.id);
+						const merged = prev
+							? mergeStudies({ previous: prev, incoming: study })
+							: study;
+						const studies = prev
+							? state.studies.map((s) => (s.id === merged.id ? merged : s))
+							: [...state.studies, merged];
+						return { state: { ...state, studies }, outbox };
+					},
+				});
 			},
 		});
-	} finally {
-		options.setApplyingRemote(false);
-	}
-}
-
-export async function runProgressSyncRound(
-	options: Options,
-	retryMissing: boolean
-): Promise<boolean> {
-	const roundToken = options.sessionToken.value;
-	const runOptions: RunSyncBatchOptions = {
-		sessionToken: roundToken,
-		progress: options.state.value.progress,
-		studies: options.state.value.studies,
-		...(options.state.value.stats ? { stats: options.state.value.stats } : {}),
-		mirror: options.mirror.value,
-		retryMissing,
-		push: pushServerSync,
-		pull: pullServerSync,
-	};
-	try {
-		const result = await runSyncBatch(runOptions);
 		if (options.sessionToken.value !== roundToken) return false;
-		await applyBatchResult(options, result, roundToken);
+		persistMeta(failedIds);
 		return true;
 	} catch (caught) {
 		if (caught instanceof SyncApiError && caught.status === 401) options.onUnauthorized();

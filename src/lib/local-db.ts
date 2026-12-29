@@ -1,4 +1,5 @@
 import { txComplete } from "./idb";
+import type { Outbox } from "./outbox";
 import type { StoredSync } from "./sync-types";
 import type { PersistedState } from "./types";
 
@@ -14,6 +15,7 @@ const ALL_STORES = [STORE_STATES, STORE_SYNC, STORE_META, STORE_BACKUPS];
 export type LocalStateRecord = {
 	key: string;
 	state: PersistedState;
+	outbox?: Outbox;
 };
 
 export type BackupRecord = {
@@ -84,11 +86,4 @@ export async function writeLocalBatch(db: IDBDatabase, batch: LocalBatch): Promi
 	for (const [key, value] of batch.putMeta ?? []) meta.put(value, key);
 	for (const record of batch.putBackups ?? []) backups.put(record);
 	await txComplete(tx);
-}
-
-export async function readBackups(db: IDBDatabase): Promise<BackupRecord[]> {
-	const tx = db.transaction(STORE_BACKUPS, "readonly");
-	const request = tx.objectStore(STORE_BACKUPS).getAll();
-	await txComplete(tx);
-	return request.result;
 }

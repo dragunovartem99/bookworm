@@ -1,9 +1,8 @@
 import type { ComputedRef, Ref } from "vue";
 
 import { moveProgressKey } from "../lib/card-path";
-import { applyReviewReward } from "../lib/gamification";
+import { reviewLocalCard } from "../lib/local-edits";
 import { eligibleReplies, needsReplyReview } from "../lib/replies";
-import { reviewCard } from "../lib/scheduler";
 import type {
 	BoardColor,
 	Chapter,
@@ -14,6 +13,7 @@ import type {
 	TrainingPosition,
 	ReviewResult,
 } from "../lib/types";
+import { commitLocalEdit } from "../lib/user-storage";
 
 export function useProgress({
 	state,
@@ -52,13 +52,11 @@ export function useProgress({
 	}
 
 	function reviewMove({ move, result }: { move: RepertoireMove; result: ReviewResult }) {
-		const now = new Date();
 		const key = keyFor(move);
-		state.value.progress = {
-			...state.value.progress,
-			[key]: reviewCard({ progress: state.value.progress[key], result, now }),
-		};
-		state.value.stats = applyReviewReward({ stats: state.value.stats, result, now });
+		state.value = commitLocalEdit({
+			edit: ({ state: current, outbox }) =>
+				reviewLocalCard({ state: current, outbox, key, result }),
+		});
 	}
 
 	function eligibleMoves(position: TrainingPosition) {

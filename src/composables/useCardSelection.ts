@@ -48,7 +48,6 @@ export function useCardSelection({
 		showPosition(position);
 		session.hadMistake.value = false;
 		session.status.value = isNew ? "learn" : "ready";
-		session.cardIsReview.value = !isNew;
 		session.statusMessage.value = message;
 	}
 
@@ -60,7 +59,9 @@ export function useCardSelection({
 			return;
 		}
 
-		session.currentPosition.value = null;
+		// Keep the finished position on caughtUp so the board, trace, Maia start and
+		// session snapshot stay anchored to the line the user just completed.
+		if (cards.value.length === 0) session.currentPosition.value = null;
 		session.status.value = cards.value.length === 0 ? "empty" : "caughtUp";
 		session.statusMessage.value =
 			cards.value.length === 0

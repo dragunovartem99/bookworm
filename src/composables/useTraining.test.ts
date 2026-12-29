@@ -19,14 +19,10 @@ function setup() {
 		branchLevel: 0,
 	};
 	const card: TrainingCard = { position, move: position.moves[0]!, order: 0 };
+	const pool = { next: card as TrainingCard | undefined };
 	const nextCard = vi
 		.fn<({ force }: { force: boolean }) => TrainingCard | undefined>()
-		.mockReturnValueOnce(card)
-		.mockReturnValueOnce(undefined)
-		.mockReturnValueOnce(card)
-		.mockReturnValueOnce(undefined)
-		.mockReturnValue(card);
-
+		.mockImplementation(({ force }) => (force ? card : pool.next));
 	const training = useTraining({
 		study: computed(() => study),
 		currentChapter: computed(() => chapter),
@@ -38,30 +34,40 @@ function setup() {
 		eligibleMoves: () => position.moves,
 		nextCard,
 	});
-	return { training, nextCard };
+
+	return { training, card, pool, nextCard };
 }
 
 describe("useTraining nextCard and practiceAnyway", () => {
-	it("lands on the caught-up summary when scheduled due work runs out", () => {
-		const { training } = setup();
+	it("lands on the caught-up summary without forcing when scheduled work runs out", () => {
+		const { training, pool, nextCard } = setup();
 		expect(training.status.value).toBe("ready");
+		const finished = training.currentPosition.value;
 
+		pool.next = undefined;
 		training.nextCard();
 
 		expect(training.status.value).toBe("caughtUp");
+		expect(nextCard).toHaveBeenLastCalledWith({ force: false });
+		expect(training.currentPosition.value).toBe(finished);
 	});
 
-	it("chains extra practice cards without bouncing back to caughtUp", () => {
-		const { training } = setup();
+	it("practices one extra card at a time without hidden endless chaining", () => {
+		const { training, pool, nextCard } = setup();
+
+		pool.next = undefined;
 		training.nextCard();
 		expect(training.status.value).toBe("caughtUp");
 
 		training.practiceAnyway();
+		expect(nextCard).toHaveBeenLastCalledWith({ force: true });
 		expect(training.status.value).toBe("ready");
-
-		training.nextCard();
-
-		expect(training.status.value).not.toBe("caughtUp");
 		expect(training.currentPosition.value?.id).toBe("e4");
+
+		pool.next = undefined;
+		training.status.value = "complete";
+		training.nextCard();
+		expect(training.status.value).toBe("caughtUp");
+		expect(nextCard).toHaveBeenLastCalledWith({ force: false });
 	});
 });

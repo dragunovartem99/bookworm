@@ -1,10 +1,10 @@
-import { computed, nextTick, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { nextTick, ref, watch } from "vue";
 
 import { toFigurines } from "../lib/notation";
 import { useContinuation } from "./useContinuation";
 import { useStudy } from "./useStudy";
 import { useTrainerSession } from "./useTrainerSession";
+import { useTrainingSummaryPanel } from "./useTrainingSummaryPanel";
 
 export function useTrainerWorkspace() {
 	const studyStore = useStudy();
@@ -28,7 +28,6 @@ export function useTrainerWorkspace() {
 		resetKey: training.resetKey,
 		onTrainingMove: training.playMove,
 	});
-	const { t } = useI18n();
 	const baseUrl = import.meta.env.BASE_URL;
 	const importInput = ref<HTMLInputElement>();
 
@@ -61,6 +60,15 @@ export function useTrainerWorkspace() {
 		training.restartTraining();
 	}
 
+	const summaryPanel = useTrainingSummaryPanel({
+		status: training.status,
+		statusMessage: training.statusMessage,
+		hasNextScheduledCard: training.hasNextScheduledCard,
+		upcomingReviewText: training.upcomingReviewText,
+		nextCard: training.nextCard,
+		practiceAnyway: training.practiceAnyway,
+	});
+
 	return {
 		...studyStore,
 		freePlay,
@@ -71,19 +79,9 @@ export function useTrainerWorkspace() {
 		onBoardPremoveCancel,
 		startFreePlay,
 		queueStats: training.queueStats,
-		cardIsReview: training.cardIsReview,
-		reviewDueNow: training.reviewDueNow,
-		reviewScheduleText: computed(() => {
-			if (training.reviewDueNow.value) return t("training.reviewDueNow");
-			if (training.upcomingReviewText.value)
-				return t("training.nextReview", { time: training.upcomingReviewText.value });
-			return "";
-		}),
+		...summaryPanel,
 		sessionReviews: training.sessionReviews,
 		status: training.status,
-		statusText: computed(() =>
-			t(training.statusMessage.value.key, training.statusMessage.value.params ?? {})
-		),
 		canMove: training.canMove,
 		isFork: training.isFork,
 		branchesVisible: training.branchesVisible,
@@ -94,8 +92,6 @@ export function useTrainerWorkspace() {
 		currentComment: training.currentComment,
 		traceElement: training.traceElement,
 		revealMove: training.revealMove,
-		nextCard: training.nextCard,
-		practiceAnyway: training.practiceAnyway,
 		openImport,
 		closeImport,
 		handleResetChapter,

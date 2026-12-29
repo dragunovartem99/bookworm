@@ -1,5 +1,6 @@
-import type { Outbox } from "./outbox";
 import type { PersistedState } from "./types";
+
+export { parseOutbox } from "./outbox-storage";
 
 export function emptyState(): PersistedState {
 	return {
@@ -31,22 +32,4 @@ export function parseStateValue(state: unknown): PersistedState {
 
 export function parseState(value: string): PersistedState {
 	return parseStateValue(JSON.parse(value));
-}
-
-export function parseOutbox(value: unknown): Outbox | undefined {
-	if (typeof value !== "object" || value === null) return undefined;
-	const raw = value as Partial<Outbox>;
-	if (
-		typeof raw.studies !== "object" ||
-		raw.studies === null ||
-		typeof raw.cards !== "object" ||
-		raw.cards === null
-	) {
-		return undefined;
-	}
-	return {
-		studies: { ...raw.studies },
-		cards: { ...raw.cards },
-		...(raw.stats ? { stats: raw.stats } : {}),
-	};
 }

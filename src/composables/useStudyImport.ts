@@ -45,7 +45,7 @@ export function useStudyImport({
 
 			if (previous && !window.confirm(i18n.global.t("study.reimportConfirm"))) return;
 
-			state.value = commitLocalEdit({
+			commitLocalEdit({
 				edit: ({ state: s, outbox }) =>
 					upsertLocalStudies({ state: s, outbox, incoming: [imported] }),
 			});
@@ -55,7 +55,7 @@ export function useStudyImport({
 				merged.chapters.find((item) => item.id === reference.chapterId)?.id ??
 				merged.chapters[0]?.id ??
 				"";
-			selectedColor.value = "white";
+			selectedColor.value = merged.color ?? "white";
 			showImport.value = false;
 			studyUrl.value = "";
 		} catch (caught) {

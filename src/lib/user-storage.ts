@@ -1,3 +1,6 @@
+import { ref } from "vue";
+import type { Ref } from "vue";
+
 import type { LocalStateRecord } from "./local-db";
 import type { Outbox } from "./outbox";
 import { emptyOutbox } from "./outbox";
@@ -10,9 +13,12 @@ const GUEST_FOLDER_KEY = "guest";
 export const LICHESS_TOKEN_OWNER_KEY = "bookworm.lichess-token-owner";
 
 type UserRecord = { state: PersistedState; outbox: Outbox };
+type LocalEditListener = (userId: string | null) => void;
 
 const recordCache = new Map<string, UserRecord>();
+const localEditListeners = new Set<LocalEditListener>();
 let currentActiveUserId: string | null = null;
+export const activeLibraryState: Ref<PersistedState> = ref(loadStateForUser(null));
 
 export function folderKey(userId: string | null): string {
 	return userId ? `user:${userId}` : GUEST_FOLDER_KEY;
@@ -32,6 +38,7 @@ export function activeUserId(): string | null {
 
 export function setActiveUserId(userId: string | null): void {
 	currentActiveUserId = userId;
+	activeLibraryState.value = loadStateForUser(userId);
 	scheduleMetaPersistence(ACTIVE_USER_META_KEY, userId);
 }
 
@@ -43,18 +50,26 @@ export function loadOutboxForUser(userId: string | null = currentActiveUserId): 
 	return recordCache.get(folderKey(userId))?.outbox ?? emptyOutbox();
 }
 
-export function saveStateForUser(state: PersistedState, userId: string | null): void {
-	const outbox = loadOutboxForUser(userId);
-	recordCache.set(folderKey(userId), { state, outbox });
-	scheduleStatePersistence(folderKey(userId), userId, state, outbox);
+export function onLocalLibraryEdit(listener: LocalEditListener): () => void {
+	localEditListeners.add(listener);
+	return () => localEditListeners.delete(listener);
 }
 
-export function loadCurrentState(): PersistedState {
-	return loadStateForUser(currentActiveUserId);
-}
-
-export function saveCurrentState(state: PersistedState): void {
-	saveStateForUser(state, currentActiveUserId);
+function commitRecord(
+	userId: string | null,
+	edit: (current: UserRecord) => UserRecord,
+	notifyLocalEdit: boolean
+): PersistedState {
+	const key = folderKey(userId);
+	const current = recordCache.get(key) ?? { state: emptyState(), outbox: emptyOutbox() };
+	const next = edit(current);
+	recordCache.set(key, next);
+	scheduleStatePersistence(key, userId, next.state, next.outbox);
+	if (key === folderKey(currentActiveUserId)) activeLibraryState.value = next.state;
+	if (notifyLocalEdit && next.outbox !== current.outbox) {
+		for (const listener of localEditListeners) listener(userId);
+	}
+	return next.state;
 }
 
 export function commitLocalEdit(options: {
@@ -62,21 +77,21 @@ export function commitLocalEdit(options: {
 	edit: (current: UserRecord) => UserRecord;
 }): PersistedState {
 	const userId = options.userId === undefined ? currentActiveUserId : options.userId;
-	const key = folderKey(userId);
-	const current = recordCache.get(key) ?? { state: emptyState(), outbox: emptyOutbox() };
-	const next = options.edit(current);
-	recordCache.set(key, next);
-	scheduleStatePersistence(key, userId, next.state, next.outbox);
-	return next.state;
+	return commitRecord(userId, options.edit, true);
 }
 
-export function switchUserContext(options: {
-	nextUserId: string | null;
-	currentState: PersistedState;
-}): PersistedState {
-	saveStateForUser(options.currentState, activeUserId());
-	setActiveUserId(options.nextUserId);
-	return loadStateForUser(options.nextUserId);
+// Applies server-authoritative sync/download results without scheduling a push.
+export function commitSyncState(userId: string | null, next: UserRecord): PersistedState {
+	return commitRecord(userId, () => next, false);
+}
+
+export function saveStateForUser(state: PersistedState, userId: string | null): void {
+	commitRecord(userId, (current) => ({ state, outbox: current.outbox }), false);
+}
+
+export function switchUserContext(nextUserId: string | null): PersistedState {
+	setActiveUserId(nextUserId);
+	return loadStateForUser(nextUserId);
 }
 
 export function hydrateUserStorage(
@@ -88,4 +103,5 @@ export function hydrateUserStorage(
 		recordCache.set(key, { state: record.state, outbox: record.outbox ?? emptyOutbox() });
 	}
 	currentActiveUserId = active;
+	activeLibraryState.value = loadStateForUser(active);
 }

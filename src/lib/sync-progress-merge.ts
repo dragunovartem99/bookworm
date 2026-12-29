@@ -1,45 +1,57 @@
-import { cardTombstone, cardToRemote, putOutboxCard, remoteToCard, sameRemoteCard } from "./outbox";
+import { cardToRemote, remoteToCard, sameRemoteCard } from "./outbox";
 import type { Outbox } from "./outbox";
 import { cardReviewMs } from "./scheduler";
-import type { RemoteCard } from "./sync-types";
+import type { RemoteCard, RemoteReset } from "./sync-types";
 import type { CardProgress } from "./types";
 
-function matchingResetPrefix(
-	outbox: Outbox,
-	key: string,
-	reviewedAt: number
-): [string, number] | undefined {
-	for (const [prefix, resetAt] of Object.entries(outbox.resets ?? {})) {
-		if (key.startsWith(prefix) && resetAt >= reviewedAt) return [prefix, resetAt];
+function coveringResetAt(resets: Map<string, number>, cardKey: string): number | undefined {
+	const firstColon = cardKey.indexOf(":");
+	if (firstColon === -1) return undefined;
+	const secondColon = cardKey.indexOf(":", firstColon + 1);
+	const studyPrefix = cardKey.slice(0, firstColon + 1);
+	const chapterPrefix = secondColon === -1 ? undefined : cardKey.slice(0, secondColon + 1);
+	const studyReset = resets.get(studyPrefix);
+	const chapterReset = chapterPrefix ? resets.get(chapterPrefix) : undefined;
+	if (studyReset === undefined) return chapterReset;
+	if (chapterReset === undefined) return studyReset;
+	return Math.max(studyReset, chapterReset);
+}
+
+export function applyServerResets({
+	progress,
+	outbox,
+	serverResets,
+}: {
+	progress: Record<string, CardProgress>;
+	outbox: Outbox;
+	serverResets: RemoteReset[];
+}): { progress: Record<string, CardProgress>; outbox: Outbox } {
+	if (serverResets.length === 0) return { progress, outbox };
+	const byPrefix = new Map(serverResets.map((reset) => [reset.prefix, reset.resetAt]));
+	let progressChanged = false;
+	let outboxChanged = false;
+	const nextProgress: Record<string, CardProgress> = {};
+	for (const [key, card] of Object.entries(progress)) {
+		const resetAt = coveringResetAt(byPrefix, key);
+		if (resetAt !== undefined && cardReviewMs(card) <= resetAt) progressChanged = true;
+		else nextProgress[key] = card;
 	}
-	return undefined;
-}
 
-function applyResetCleanup(outbox: Outbox): Outbox {
-	const prefixes = Object.keys(outbox.resets ?? {});
-	if (prefixes.length === 0) return outbox;
-	const active = Object.entries(outbox.resets ?? {}).filter(
-		([prefix]) => !Object.keys(outbox.cards).some((key) => key.startsWith(prefix))
-	);
-	return active.length === prefixes.length
-		? outbox
-		: { ...outbox, resets: Object.fromEntries(active) };
-}
-
-function tombstoneOrDeleteLocal(
-	key: string,
-	local: CardProgress | undefined,
-	reviewedAt: number,
-	progress: Record<string, CardProgress>
-) {
-	if (local && reviewedAt >= cardReviewMs(local)) {
-		const next = { ...progress };
-		delete next[key];
-		return next;
+	const nextCards: Outbox["cards"] = {};
+	for (const [key, entry] of Object.entries(outbox.cards)) {
+		const resetAt = coveringResetAt(byPrefix, key);
+		if (resetAt !== undefined && entry.value.reviewedAt <= resetAt) outboxChanged = true;
+		else nextCards[key] = entry;
 	}
-	return progress;
+
+	return {
+		progress: progressChanged ? nextProgress : progress,
+		outbox: outboxChanged ? { ...outbox, cards: nextCards } : outbox,
+	};
 }
 
+// Last-write-wins by reviewedAt against both local progress and pending outbox
+// rows (including tombstones). Server response rows are authoritative on ties.
 export function applyServerProgress({
 	progress,
 	outbox,
@@ -50,40 +62,35 @@ export function applyServerProgress({
 	serverCards: RemoteCard[];
 }): { progress: Record<string, CardProgress>; outbox: Outbox } {
 	let nextProgress = progress;
+	let nextOutbox = outbox;
+
 	for (const remote of serverCards) {
 		const key = remote.cardKey;
+		const pending = nextOutbox.cards[key];
+		if (pending && pending.value.reviewedAt > remote.reviewedAt) continue;
+
+		if (pending) {
+			const cards = { ...nextOutbox.cards };
+			delete cards[key];
+			nextOutbox = { ...nextOutbox, cards };
+		}
+
 		const local = nextProgress[key];
-		const pending = outbox.cards[key];
-		const reset = matchingResetPrefix(outbox, key, remote.reviewedAt);
-
-		if (reset) {
-			const [, resetAt] = reset;
-			if (!remote.deleted) {
-				outbox = putOutboxCard(
-					outbox,
-					cardTombstone(pending, key, Math.max(resetAt, remote.reviewedAt + 1))
-				);
-			}
-			nextProgress = tombstoneOrDeleteLocal(key, local, resetAt, nextProgress);
-			continue;
-		}
-
 		if (remote.deleted) {
-			if (pending && !pending.deleted && pending.reviewedAt >= remote.reviewedAt) continue;
-			if (local && cardReviewMs(local) > remote.reviewedAt) {
-				if (!pending) outbox = putOutboxCard(outbox, cardToRemote(key, local));
-				continue;
+			if (local && cardReviewMs(local) > remote.reviewedAt) continue;
+			if (local) {
+				const next = { ...nextProgress };
+				delete next[key];
+				nextProgress = next;
 			}
-			nextProgress = tombstoneOrDeleteLocal(key, local, remote.reviewedAt, nextProgress);
 			continue;
 		}
 
-		if (pending?.deleted && pending.reviewedAt >= remote.reviewedAt) continue;
-		if (!local || cardReviewMs(local) <= remote.reviewedAt) {
-			if (local && sameRemoteCard(cardToRemote(key, local), remote)) continue;
-			if (nextProgress === progress) nextProgress = { ...progress };
-			nextProgress[key] = remoteToCard(remote);
-		}
+		if (local && cardReviewMs(local) > remote.reviewedAt) continue;
+		if (local && sameRemoteCard({ a: cardToRemote({ cardKey: key, card: local }), b: remote }))
+			continue;
+		nextProgress = { ...nextProgress, [key]: remoteToCard(remote) };
 	}
-	return { progress: nextProgress, outbox: applyResetCleanup(outbox) };
+
+	return { progress: nextProgress, outbox: nextOutbox };
 }

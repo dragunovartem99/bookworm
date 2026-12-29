@@ -62,14 +62,11 @@ function withStudy(id: string): PersistedState {
 describe("per-user IndexedDB folders", () => {
 	it("keeps Alice, Bob and guest studies separate and persists them across reloads", async () => {
 		saveStateForUser(withStudy("guest-st"), null);
-		let current = switchUserContext({
-			nextUserId: "alice",
-			currentState: loadStateForUser(null),
-		});
-		current = { ...current, studies: withStudy("alice-private").studies };
-		current = switchUserContext({ nextUserId: "bob", currentState: current });
-		current = { ...current, studies: withStudy("bob-study").studies };
-		switchUserContext({ nextUserId: null, currentState: current });
+		switchUserContext("alice");
+		saveStateForUser(withStudy("alice-private"), "alice");
+		switchUserContext("bob");
+		saveStateForUser(withStudy("bob-study"), "bob");
+		switchUserContext(null);
 		await flushLocalPersistence();
 
 		resetUserStorageForTests();
@@ -81,12 +78,12 @@ describe("per-user IndexedDB folders", () => {
 	});
 
 	it("never returns a Lichess token owned by another user in the tab", () => {
-		switchUserContext({ nextUserId: "alice", currentState: emptyState() });
+		switchUserContext("alice");
 		ss.set("bookworm.lichess-access-token", "alice-lip");
 		setLichessTokenOwner("alice");
 		expect(getLichessAccessToken()).toBe("alice-lip");
 
-		switchUserContext({ nextUserId: "bob", currentState: emptyState() });
+		switchUserContext("bob");
 		expect(getLichessAccessToken()).toBe("");
 		clearLichessAuth();
 	});

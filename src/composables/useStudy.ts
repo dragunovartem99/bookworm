@@ -1,6 +1,6 @@
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 
-import { loadCurrentState, saveCurrentState } from "../lib/user-storage";
+import { activeLibraryState } from "../lib/user-storage";
 import { useCloudLibrary } from "./useCloudLibrary";
 import { useLichessAuth } from "./useLichessAuth";
 import { useProgressReset } from "./useProgressReset";
@@ -10,7 +10,7 @@ import { useStudySelection } from "./useStudySelection";
 import { useStudySync } from "./useStudySync";
 
 export function useStudy() {
-	const state = ref(loadCurrentState());
+	const state = activeLibraryState;
 	const studies = computed(() => state.value.studies);
 	const { activeStudyId, study, selectedChapterId, selectedColor, currentChapter, switchStudy } =
 		useStudySelection({ state, studies });
@@ -38,7 +38,6 @@ export function useStudy() {
 		error,
 	});
 	const { resetChapterProgress, resetStudyProgress } = useProgressReset({
-		state,
 		study,
 		currentChapter,
 	});
@@ -50,18 +49,12 @@ export function useStudy() {
 		showImport,
 	});
 	const cloudLibrary = useCloudLibrary({
-		state,
 		studies,
 		activeStudyId,
 		selectedChapterId,
 		lichessAccessToken,
 		connectLichess,
 		disconnectLichess,
-	});
-
-	watch(state, (value) => saveCurrentState(value), {
-		deep: true,
-		flush: "post",
 	});
 
 	return {

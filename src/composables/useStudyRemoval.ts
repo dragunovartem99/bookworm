@@ -26,7 +26,7 @@ export function useStudyRemoval({
 		if (!window.confirm(message)) return;
 		const removedId = activeStudy.id;
 
-		state.value = commitLocalEdit({
+		commitLocalEdit({
 			edit: ({ state: s, outbox }) =>
 				removeLocalStudy({ state: s, outbox, studyId: removedId }),
 		});

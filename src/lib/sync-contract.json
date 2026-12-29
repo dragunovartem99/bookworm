@@ -5,10 +5,9 @@
 			{
 				"studyId": "abcdefgh",
 				"title": "Sicilian",
-				"color": "white",
-				"chapterId": "",
 				"deleted": false,
-				"updatedAt": 1766991600000
+				"updatedAt": 1766991600000,
+				"color": "white"
 			}
 		],
 		"progress": [
@@ -29,6 +28,12 @@
 				"lapses": 0,
 				"reviewedAt": 1766991700000,
 				"deleted": true
+			}
+		],
+		"resets": [
+			{
+				"prefix": "abcdefgh:c2:",
+				"resetAt": 1766991750000
 			}
 		],
 		"stats": {

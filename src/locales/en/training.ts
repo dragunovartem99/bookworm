@@ -3,6 +3,7 @@ export default {
 		done: "DONE",
 		label: "TRAINING",
 		nextReview: "Next review: {time}",
+		reviewDueNow: "Next review is due now",
 		reviewPosition: "Review a position",
 		nextPosition: "Next position →",
 		hideBranches: "Hide branches",

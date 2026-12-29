@@ -3,6 +3,7 @@ export default {
 		done: "ГОТОВО",
 		label: "ТРЕНИРОВКА",
 		nextReview: "Следующее повторение: {time}",
+		reviewDueNow: "Повторение уже доступно",
 		reviewPosition: "Повторить позицию",
 		nextPosition: "Следующая позиция →",
 		hideBranches: "Скрыть ветки",

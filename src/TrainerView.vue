@@ -49,7 +49,7 @@ const {
 	onBoardMove,
 	startFreePlay,
 	queueStats,
-	upcomingReviewText,
+	reviewScheduleText,
 	sessionReviews,
 	status,
 	statusText,
@@ -374,10 +374,13 @@ const sidebarLineLabel = computed(() => {
 							<p class="status-text"><MoveText :text="statusText" /></p>
 
 							<p
-								v-if="status === 'caughtUp' && upcomingReviewText"
+								v-if="
+									(status === 'caughtUp' || status === 'complete') &&
+									reviewScheduleText
+								"
 								class="status-hint"
 							>
-								{{ t("training.nextReview", { time: upcomingReviewText }) }}
+								{{ reviewScheduleText }}
 							</p>
 
 							<div

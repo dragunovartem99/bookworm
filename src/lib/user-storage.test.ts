@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { prepareUserStorage, resetUserStorageForTests } from "./legacy-storage-migration";
+import { prepareUserStorage, resetUserStorageForTests } from "./init-storage";
 import { clearLichessAuth, getLichessAccessToken } from "./lichess-auth";
 import { emptyState } from "./storage";
 import { flushLocalPersistence } from "./storage-persistence";

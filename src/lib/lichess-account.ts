@@ -69,10 +69,12 @@ export async function runTaskPool<T>({
 	items,
 	concurrency = 3,
 	run,
+	onError,
 }: {
 	items: readonly T[];
 	concurrency?: number;
 	run: (item: T) => Promise<void>;
+	onError?: (item: T) => void;
 }): Promise<void> {
 	let cursor = 0;
 
@@ -83,7 +85,7 @@ export async function runTaskPool<T>({
 		try {
 			await run(items[index]!);
 		} catch {
-			// Individual task failures are tracked by the caller.
+			onError?.(items[index]!);
 		}
 		await worker();
 	}

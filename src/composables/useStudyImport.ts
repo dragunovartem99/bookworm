@@ -2,10 +2,10 @@ import { ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
 import { i18n } from "../i18n";
-import { mergeStudies } from "../lib/merge";
-import { withoutOrphanedStudyProgress } from "../lib/progress-reset";
 import { fetchStudy, parseStudyReference } from "../lib/study";
+import { upsertLocalStudies } from "../lib/study-edits";
 import type { BoardColor, PersistedState, Study } from "../lib/types";
+import { commitLocalEdit } from "../lib/user-storage";
 
 export function useStudyImport({
 	state,
@@ -45,14 +45,11 @@ export function useStudyImport({
 
 			if (previous && !window.confirm(i18n.global.t("study.reimportConfirm"))) return;
 
-			const merged = previous ? mergeStudies({ previous, incoming: imported }) : imported;
-			state.value.studies = previous
-				? studies.value.map((item) => (item.id === merged.id ? merged : item))
-				: [...studies.value, merged];
-			state.value.progress = withoutOrphanedStudyProgress({
-				progress: state.value.progress,
-				study: merged,
+			state.value = commitLocalEdit({
+				edit: ({ state: s, outbox }) =>
+					upsertLocalStudies({ state: s, outbox, incoming: [imported] }),
 			});
+			const merged = state.value.studies.find((item) => item.id === imported.id) ?? imported;
 			activeStudyId.value = merged.id;
 			selectedChapterId.value =
 				merged.chapters.find((item) => item.id === reference.chapterId)?.id ??

@@ -1,8 +1,9 @@
 import type { ComputedRef, Ref } from "vue";
 
 import { i18n } from "../i18n";
-import { withoutChapterProgress, withoutStudyProgress } from "../lib/progress-reset";
+import { resetLocalProgress } from "../lib/local-edits";
 import type { Chapter, PersistedState, Study } from "../lib/types";
+import { commitLocalEdit } from "../lib/user-storage";
 
 export function useProgressReset({
 	state,
@@ -22,10 +23,14 @@ export function useProgressReset({
 		const message = i18n.global.t("study.resetChapterConfirm", { title });
 		if (!window.confirm(message)) return false;
 
-		state.value.progress = withoutChapterProgress({
-			progress: state.value.progress,
-			studyId: activeStudy.id,
-			chapterId: current.id,
+		state.value = commitLocalEdit({
+			edit: ({ state: s, outbox }) =>
+				resetLocalProgress({
+					state: s,
+					outbox,
+					studyId: activeStudy.id,
+					chapterId: current.id,
+				}),
 		});
 		return true;
 	}
@@ -37,9 +42,9 @@ export function useProgressReset({
 		const message = i18n.global.t("study.resetStudyConfirm", { title: activeStudy.title });
 		if (!window.confirm(message)) return false;
 
-		state.value.progress = withoutStudyProgress({
-			progress: state.value.progress,
-			studyId: activeStudy.id,
+		state.value = commitLocalEdit({
+			edit: ({ state: s, outbox }) =>
+				resetLocalProgress({ state: s, outbox, studyId: activeStudy.id }),
 		});
 		return true;
 	}

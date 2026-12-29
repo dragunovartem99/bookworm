@@ -20,6 +20,8 @@ export default {
 		browseSubtitle: "Import more from your account",
 		connectedAs: "Signed in via Lichess",
 		privacyNote: "Progress is saved in this browser and synced when connected.",
+		mergeGuestConfirm:
+			"Merge your local studies and progress ({count} studies) into this account? Local data in the guest folder stays saved in this browser.",
 	},
 
 	picker: {

@@ -1,7 +1,9 @@
 import type { Ref } from "vue";
 
 import type { LichessStudySummary } from "./lichess-account";
+import { upsertLocalStudies } from "./study-edits";
 import type { PersistedState, Study } from "./types";
+import { commitLocalEdit } from "./user-storage";
 
 export function filterStudyList({
 	items,
@@ -55,7 +57,10 @@ export function applyImportedSelection({
 	imported: Study[];
 }): void {
 	if (imported.length === 0) return;
-	state.value = { ...state.value, studies: [...state.value.studies, ...imported] };
+	state.value = commitLocalEdit({
+		edit: ({ state: s, outbox }) =>
+			upsertLocalStudies({ state: s, outbox, incoming: imported }),
+	});
 	activeStudyId.value = imported[0]!.id;
 	selectedChapterId.value = imported[0]!.chapters[0]?.id ?? "";
 }

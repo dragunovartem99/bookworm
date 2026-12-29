@@ -5,6 +5,13 @@ export function studyUpdatedMs(study: Study): number {
 	return Date.parse(study.updatedAt ?? study.importedAt) || 0;
 }
 
+export function studyTitle(study: Study): string {
+	const title = study.title || study.id;
+	const bytes = new TextEncoder().encode(title);
+	if (bytes.length <= 500) return title;
+	return new TextDecoder().decode(bytes.slice(0, 500)).replace(/\uFFFD$/u, "");
+}
+
 export function applyRemoteStudyUpdates(studies: Study[], updates: RemoteStudy[]): Study[] {
 	const byId = new Map(updates.filter((s) => s.updatedAt).map((s) => [s.studyId, s]));
 	let next = studies;

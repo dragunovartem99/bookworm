@@ -38,26 +38,12 @@ export type SyncPush = {
 	stats?: UserStats;
 };
 
-export type SyncedStudy = {
-	title: string;
-	color: string;
-	chapterId: string;
-	updatedAt?: number;
-};
-
-export type SyncMirror = {
-	cursor: number;
-	epoch?: string;
-	// Always mirrors rows confirmed by the server (including deleted tombstones),
-	// never unacknowledged local values.
-	syncedProgress: Record<string, RemoteCard>;
-	syncedStudies: Record<string, SyncedStudy>;
-	syncedStats?: UserStats;
-};
-
-export type StoredSync = SyncMirror & {
-	version: 2;
+export type StoredSync = {
+	version: 3;
 	user: SyncUser;
 	sessionToken: string;
 	sessionExpiresAt: number;
+	cursor: number;
+	epoch?: string;
+	pendingStudyIds?: string[];
 };

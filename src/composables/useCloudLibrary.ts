@@ -1,8 +1,15 @@
 import { computed } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
+import { i18n } from "../i18n";
+import { mergeGuestSnapshot } from "../lib/merge-guest";
 import type { PersistedState, Study } from "../lib/types";
-import { switchUserContext } from "../lib/user-storage";
+import {
+	switchUserContext,
+	loadStateForUser,
+	commitLocalEdit,
+	activeUserId,
+} from "../lib/user-storage";
 import { useAccountSync } from "./useAccountSync";
 import { useStudyPicker } from "./useStudyPicker";
 
@@ -37,6 +44,24 @@ export function useCloudLibrary(options: {
 	});
 
 	function switchLocalUser(nextUserId: string | null) {
+		if (activeUserId() === null && nextUserId !== null) {
+			const guest = loadStateForUser(null);
+			if (guest.studies.length > 0 || Object.keys(guest.progress).length > 0) {
+				const message = i18n.global.t("sync.mergeGuestConfirm", {
+					count: guest.studies.length,
+				});
+				if (window.confirm(message)) {
+					commitLocalEdit({
+						userId: nextUserId,
+						edit: ({ state, outbox }) =>
+							mergeGuestSnapshot({
+								guest: { state: guest },
+								account: { state, outbox },
+							}),
+					});
+				}
+			}
+		}
 		options.state.value = switchUserContext({
 			nextUserId,
 			currentState: options.state.value,

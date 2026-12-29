@@ -78,17 +78,23 @@ export function useTraining({
 		invalidate,
 		chooseNextCard,
 	});
+	const navigation = useCardNavigation({
+		invalidate,
+		chooseNextCard,
+		session,
+		hasCards: () => cards.value.length > 0,
+		resetOn: () => `${study.value?.id}:${currentChapter.value?.id}:${selectedColor.value}`,
+	});
 
 	return {
 		...session,
-		restartTraining,
+		restartTraining: () => {
+			navigation.resetNavigation();
+			restartTraining();
+		},
 		playMove,
 		revealMove,
-		...useCardNavigation({
-			invalidate,
-			chooseNextCard,
-			session,
-			hasCards: () => cards.value.length > 0,
-		}),
+		nextCard: navigation.nextCard,
+		practiceAnyway: navigation.practiceAnyway,
 	};
 }

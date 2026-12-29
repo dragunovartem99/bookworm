@@ -67,7 +67,12 @@ export function useTrainerWorkspace() {
 		onBoardMove,
 		startFreePlay,
 		queueStats: training.queueStats,
-		upcomingReviewText: training.upcomingReviewText,
+		reviewScheduleText: computed(() => {
+			if (training.reviewDueNow.value) return t("training.reviewDueNow");
+			if (training.upcomingReviewText.value)
+				return t("training.nextReview", { time: training.upcomingReviewText.value });
+			return "";
+		}),
 		sessionReviews: training.sessionReviews,
 		status: training.status,
 		statusText: computed(() =>

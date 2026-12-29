@@ -23,6 +23,7 @@ export function useTrainerSession({
 		cards,
 		stats: queueStats,
 		upcomingReviewText,
+		reviewDueNow,
 		nextCard: nextTrainingCard,
 	} = useQueue({ currentChapter, selectedColor, progressFor });
 	const training = useTraining({
@@ -48,6 +49,7 @@ export function useTrainerSession({
 	return {
 		queueStats,
 		upcomingReviewText,
+		reviewDueNow,
 		sessionReviews: training.sessionReviews,
 		status: training.status,
 		statusMessage: training.statusMessage,

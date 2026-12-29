@@ -64,3 +64,10 @@ export function pickNextCard({
 		return aDate.localeCompare(bDate) || a.card.order - b.card.order;
 	})[0]?.card;
 }
+
+export function hasDueCards({ cards, progressFor, now }: QueueOptions): boolean {
+	return cards.some((card) => {
+		const progress = progressFor(card);
+		return progress !== undefined && isDue({ progress, now });
+	});
+}

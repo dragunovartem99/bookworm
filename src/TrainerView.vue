@@ -256,6 +256,7 @@ const sidebarLineLabel = computed(() => {
 							v-if="freePlayActive"
 							:session="freePlay"
 							:chapter="study.chapters.find((c) => c.id === selectedChapterId)"
+							:orientation="selectedColor"
 						/>
 
 						<div

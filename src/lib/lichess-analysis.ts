@@ -3,7 +3,15 @@
 // omitted to survive that replacement.
 const BOILERPLATE_TAG = /^\[(Event|Site|Date|Round|White|Black|Result)\b/u;
 
-export function lichessPgnAnalysisUrl({ pgn }: { pgn: string }): string {
+import type { BoardColor } from "./types";
+
+export function lichessPgnAnalysisUrl({
+	pgn,
+	orientation,
+}: {
+	pgn: string;
+	orientation?: BoardColor;
+}): string {
 	const lines = pgn.replaceAll("\r\n", "\n").split("\n");
 	const tags = lines
 		.map((line) => line.trim())
@@ -16,5 +24,6 @@ export function lichessPgnAnalysisUrl({ pgn }: { pgn: string }): string {
 	const compact = [...tags, moves].filter(Boolean).join("\n");
 	const urlPgn = compact.replaceAll("+", "").replaceAll(" ", "_");
 
-	return `https://lichess.org/analysis/pgn/${encodeURIComponent(urlPgn)}`;
+	const query = orientation === "black" ? "?color=black" : "";
+	return `https://lichess.org/analysis/pgn/${encodeURIComponent(urlPgn)}${query}`;
 }

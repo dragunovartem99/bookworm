@@ -61,6 +61,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 				@click="emit('pick', item.letter)"
 			>
 				<piece :class="[item.role, color]" />
+				<kbd class="promotion-kbd">{{ item.shortcut }}</kbd>
 			</button>
 		</div>
 	</div>
@@ -87,22 +88,26 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 
 button {
+	position: relative;
 	display: grid;
 	place-items: center;
 	width: 3.8rem;
 	height: 3.8rem;
 	padding: 0.3rem;
-	border: 1px solid transparent;
+	border: 1px solid #c9ae88;
 	border-radius: 10px;
-	background: var(--surface-raised);
+	background: #f0d9b5;
 	cursor: pointer;
 	transition:
 		background-color 0.15s ease,
-		border-color 0.15s ease;
+		border-color 0.15s ease,
+		box-shadow 0.15s ease;
 }
 
 button:hover {
 	border-color: var(--accent);
+	background: #fae7c6;
+	box-shadow: 0 0 0 2px rgb(138 203 255 / 45%);
 }
 
 button piece {
@@ -113,5 +118,25 @@ button piece {
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: contain;
+}
+
+.promotion-kbd {
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	padding: 2px 4px;
+	border-radius: 4px;
+	background: rgb(16 33 49 / 88%);
+	color: #fff;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+@media (hover: none) {
+	.promotion-kbd {
+		display: none;
+	}
 }
 </style>

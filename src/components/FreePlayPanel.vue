@@ -103,19 +103,19 @@ async function copyMoves() {
 				v-if="isSetup"
 				class="primary-button"
 				type="button"
-				:title="`${t('freePlay.start')} (Space / Enter)`"
 				@click="begin"
 			>
 				{{ t("freePlay.start") }}
+				<kbd class="hotkey-kbd">Space</kbd>
 			</button>
 			<button
 				v-else
 				class="secondary-button"
 				type="button"
-				:title="`${t('freePlay.restart')} (R)`"
 				@click="restart"
 			>
 				{{ t("freePlay.restart") }}
+				<kbd class="hotkey-kbd">R</kbd>
 			</button>
 			<button
 				class="text-button free-play-back"

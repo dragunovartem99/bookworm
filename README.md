@@ -19,6 +19,7 @@ Paste a study link, choose a chapter and a color, then play your repertoire on t
 - “My Lichess studies” picker modal with search and checkboxes for public, unlisted and private studies
 - Optional continuation against Maia 3 at the end of a line: choose a Lichess blitz rating (600–2600) and play on with no training hints or schedule changes
 - Piece picker on pawn promotion (queen, rook, bishop or knight)
+- Premoves during opponent replies in both repertoire training and Maia continuation; illegal or off-repertoire premoves are silently dropped
 - No ads, analytics or tracking; the optional sync API stores only study IDs, titles, an encrypted Lichess token and per-card review state — never PGNs or move trees
 
 Maia runs locally in a Web Worker via `onnxruntime-web`: the model is fetched on first use (about 27 MB with the runtime, model kept in Cache Storage) and is never downloaded during ordinary repertoire training. Continuation moves use concentrated sampling (temperature 0.5, top-p 0.9) over legal moves: for training, the opponent keeps typical human moves at the chosen Lichess blitz Elo but skips the low-probability blunder tail, so it plays noticeably stronger and blunders less than full-softmax rating-matched sampling (which t-chess uses instead). The Maia 3 model weights are AGPL-3.0 (`public/maia3/COPYING.txt`), originally from CSSLab's [Maia 3](https://github.com/CSSLab/maia3).

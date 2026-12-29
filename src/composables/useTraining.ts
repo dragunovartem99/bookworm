@@ -15,6 +15,7 @@ import { useCardSelection } from "./useCardSelection";
 import { useOpponent } from "./useOpponent";
 import { useTrainingMoves } from "./useTrainingMoves";
 import { useTrainingPersistence } from "./useTrainingPersistence";
+import { useTrainingPremove } from "./useTrainingPremove";
 import { useTrainingSession } from "./useTrainingSession";
 
 type TrainingOptions = {
@@ -68,7 +69,6 @@ export function useTraining({
 		runOpponent,
 		getToken,
 	});
-
 	const { restartTraining } = useTrainingPersistence({
 		...context,
 		session,
@@ -94,6 +94,7 @@ export function useTraining({
 		},
 		playMove,
 		revealMove,
+		...useTrainingPremove({ session, isMoveNew, eligibleMoves, playMove, getToken }),
 		nextCard: navigation.nextCard,
 		practiceAnyway: navigation.practiceAnyway,
 	};

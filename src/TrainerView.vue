@@ -50,6 +50,8 @@ const {
 	freePlayActive,
 	continuationBoard,
 	onBoardMove,
+	onBoardPremove,
+	onBoardPremoveCancel,
 	startFreePlay,
 	queueStats,
 	reviewScheduleText,
@@ -356,6 +358,8 @@ const sidebarLineLabel = computed(() => {
 						v-bind="continuationBoard"
 						:orientation="selectedColor"
 						@move="onBoardMove"
+						@premove="onBoardPremove"
+						@premove-cancel="onBoardPremoveCancel"
 					/>
 				</section>
 

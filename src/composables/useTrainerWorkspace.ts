@@ -16,6 +16,8 @@ export function useTrainerWorkspace() {
 		freePlayActive,
 		board: continuationBoard,
 		onBoardMove,
+		onBoardPremove,
+		onBoardPremoveCancel,
 		startFreePlay,
 	} = useContinuation({
 		studyId: activeStudyId,
@@ -65,6 +67,8 @@ export function useTrainerWorkspace() {
 		freePlayActive,
 		continuationBoard,
 		onBoardMove,
+		onBoardPremove,
+		onBoardPremoveCancel,
 		startFreePlay,
 		queueStats: training.queueStats,
 		cardIsReview: training.cardIsReview,

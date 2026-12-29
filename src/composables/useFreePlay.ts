@@ -6,6 +6,7 @@ import { initialFreePlaySnapshot } from "../lib/free-play-store";
 import { clampElo, MAIA_ELO_DEFAULT } from "../lib/maia/settings";
 import { legalDests } from "../lib/repertoire";
 import type { BoardColor } from "../lib/types";
+import { useFreePlayPremove } from "./useFreePlayPremove";
 import { createMaiaClient } from "./useMaiaClient";
 import type { MaiaClient } from "./useMaiaClient";
 
@@ -56,6 +57,11 @@ export function useFreePlay({
 
 	const active = computed(() => snapshot.active);
 	const canMove = computed(() => snapshot.active && snapshot.phase === "playing");
+	const premoveState = useFreePlayPremove({
+		snapshot,
+		selectedColor,
+		playMove: (move) => game.playMove(move),
+	});
 	const dests = computed(() =>
 		canMove.value ? legalDests(snapshot.fen) : new Map<string, string[]>()
 	);
@@ -71,6 +77,7 @@ export function useFreePlay({
 		statusMessage: computed(() => snapshot.statusMessage),
 		elo,
 		canMove,
+		...premoveState,
 		dests,
 		resetKey,
 		isSetup: computed(() => snapshot.phase === "setup"),

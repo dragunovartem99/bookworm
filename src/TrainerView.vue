@@ -510,16 +510,20 @@ const sidebarLineLabel = computed(() => {
 									name="flame"
 									:size="15"
 								/>
-								<strong>{{ userStats.streakDays }}</strong>
-								<span>{{ t("panel.streakUnit") }}</span>
+								<span class="gam-value">
+									<strong>{{ userStats.streakDays }}</strong>
+									<span>{{ t("panel.streakUnit") }}</span>
+								</span>
 							</div>
 							<div class="gam-tile points">
 								<Icon
 									name="star"
 									:size="15"
 								/>
-								<strong>{{ formattedPoints }}</strong>
-								<span>{{ t("panel.pointsUnit") }}</span>
+								<span class="gam-value">
+									<strong>{{ formattedPoints }}</strong>
+									<span>{{ t("panel.pointsUnit") }}</span>
+								</span>
 							</div>
 						</div>
 					</section>

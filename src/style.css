@@ -859,14 +859,27 @@ cg-board square.oc.move-dest {
 	background: var(--surface-raised);
 	color: var(--muted);
 	font-size: 11px;
+	line-height: 1;
 	white-space: nowrap;
 }
 
-.gam-tile strong {
+.gam-value {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 5px;
+	line-height: 1;
+}
+
+.gam-value strong {
 	color: var(--text);
 	font-size: 14px;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.gam-value > span {
+	line-height: 1;
 }
 
 .gam-tile.streak.none .app-icon {

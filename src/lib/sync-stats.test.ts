@@ -24,7 +24,6 @@ describe("sync-stats", () => {
 			localStats: stats({ totalPoints: 50, updatedAt: 3000 }),
 			syncedStats: stats({ totalPoints: 10, updatedAt: 1000 }),
 			serverStats: stats({ totalPoints: 20, updatedAt: 2000 }),
-			pushed: true,
 		});
 		// Local edit (3000) stays local and remains dirty against server mirror (2000).
 		expect(merged.stats?.totalPoints).toBe(50);
@@ -37,7 +36,6 @@ describe("sync-stats", () => {
 			localStats: stats({ totalPoints: 10, updatedAt: 1000 }),
 			syncedStats: stats({ totalPoints: 10, updatedAt: 1000 }),
 			serverStats: stats({ totalPoints: 70, updatedAt: 2500 }),
-			pushed: false,
 		});
 		expect(merged.stats).toEqual(stats({ totalPoints: 70, updatedAt: 2500 }));
 		expect(collectDirtyStats(merged)).toBeUndefined();

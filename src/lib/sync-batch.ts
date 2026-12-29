@@ -1,108 +1,88 @@
-import { applySyncProgress, collectDirtyProgress } from "./sync-merge";
-import { applySyncStats, collectDirtyStats } from "./sync-stats";
-import { applySyncStudies, collectDirtyStudies, missingStudyIds } from "./sync-studies";
-import type { SyncMirror, SyncPush, SyncResponse } from "./sync-types";
+import { createBatchContext, drainBatchRounds } from "./sync-batch-context";
+import type { PullFn, PushFn } from "./sync-batch-round";
+import { reconcileInitialPull } from "./sync-bootstrap";
+import type { Baseline } from "./sync-bootstrap";
+import { collectDirtyProgress } from "./sync-merge";
+import { collectDirtyStudies, missingStudyIds } from "./sync-studies";
+import type { RemoteStudy, SyncMirror } from "./sync-types";
 import type { CardProgress, Study, UserStats } from "./types";
-
-const CARD_CHUNK = 5000;
-const STUDY_CHUNK = 500;
-
-type PushFn = (options: { sessionToken: string; body: SyncPush }) => Promise<SyncResponse>;
 
 export type SyncBatchResult = {
 	progress: Record<string, CardProgress>;
+	progressTombstones: Record<string, number>;
+	studyUpdates: RemoteStudy[];
 	stats?: UserStats;
 	mirror: SyncMirror;
 	removeIds: string[];
 	fetchIds: string[];
 };
 
-export async function runSyncBatch(options: {
+export type RunSyncBatchOptions = {
 	sessionToken: string;
 	progress: Record<string, CardProgress>;
 	studies: Study[];
 	stats?: UserStats;
 	mirror: SyncMirror;
 	retryMissing?: boolean;
+	now?: number;
 	push: PushFn;
-}): Promise<SyncBatchResult> {
-	const { sessionToken, progress, studies, push } = options;
-	let currentProgress = progress;
-	let currentStats = options.stats;
-	let mirror = options.mirror;
-	const removeIds = new Set<string>();
-	const fetchIds = new Set<string>();
+	pull?: PullFn;
+};
 
-	const dirtyCards = collectDirtyProgress({
-		progress,
-		syncedProgress: mirror.syncedProgress,
-	});
-	const dirtyStudies = collectDirtyStudies({ studies, syncedStudies: mirror.syncedStudies });
-	const rounds = Math.max(
-		1,
-		Math.ceil(dirtyCards.length / CARD_CHUNK),
-		Math.ceil(dirtyStudies.length / STUDY_CHUNK)
-	);
-
-	for (let i = 0; i < rounds; i++) {
-		const batchStudies = dirtyStudies.slice(i * STUDY_CHUNK, (i + 1) * STUDY_CHUNK);
-		const batchCards = dirtyCards.slice(i * CARD_CHUNK, (i + 1) * CARD_CHUNK);
-		const dirtyStats = collectDirtyStats({
-			stats: currentStats,
-			syncedStats: mirror.syncedStats,
+function resolveBaseline(options: RunSyncBatchOptions): Promise<Baseline> {
+	if (options.mirror.cursor === 0 && options.pull) {
+		return reconcileInitialPull({
+			sessionToken: options.sessionToken,
+			progress: options.progress,
+			studies: options.studies,
+			stats: options.stats,
+			pull: options.pull,
 		});
-		const response = await push({
-			sessionToken,
-			body: {
-				since: mirror.cursor,
-				studies: batchStudies,
-				progress: batchCards,
-				stats: dirtyStats,
-			},
-		});
-		const mergedStats = applySyncStats({
-			localStats: currentStats,
-			syncedStats: mirror.syncedStats,
-			serverStats: response.stats,
-			pushed: dirtyStats !== undefined,
-		});
-		currentStats = mergedStats.stats;
-
-		const mergedProgress = applySyncProgress({
-			localProgress: currentProgress,
-			syncedProgress: mirror.syncedProgress,
-			serverProgress: response.progress,
-			pushedKeys: new Set(batchCards.map((c) => c.cardKey)),
-		});
-		currentProgress = mergedProgress.progress;
-
-		const mergedStudies = applySyncStudies({
-			serverStudies: response.studies,
-			localStudies: studies,
-			syncedStudies: mirror.syncedStudies,
-		});
-		for (const id of mergedStudies.removeIds) removeIds.add(id);
-		for (const id of mergedStudies.fetchIds) fetchIds.add(id);
-
-		mirror = {
-			cursor: response.seq,
-			syncedProgress: mergedProgress.syncedProgress,
-			syncedStudies: mergedStudies.syncedStudies,
-			syncedStats: mergedStats.syncedStats,
-		};
 	}
+	return Promise.resolve({
+		progress: options.progress,
+		studies: options.studies,
+		...(options.stats ? { stats: options.stats } : {}),
+		mirror: options.mirror,
+		removeIds: [],
+		fetchIds: [],
+		studyUpdates: [],
+	});
+}
 
+export async function runSyncBatch(options: RunSyncBatchOptions): Promise<SyncBatchResult> {
+	const boot = await resolveBaseline(options);
+	const cards = collectDirtyProgress({
+		progress: boot.progress,
+		syncedProgress: boot.mirror.syncedProgress,
+		now: options.now,
+	});
+	const studies = collectDirtyStudies({
+		studies: boot.studies,
+		syncedStudies: boot.mirror.syncedStudies,
+		now: options.now,
+	});
+	const rounds = Math.max(1, Math.ceil(cards.length / 5000), Math.ceil(studies.length / 500));
+	const context = createBatchContext(options, boot);
+
+	await drainBatchRounds(context, cards, studies, 0, rounds);
 	if (options.retryMissing) {
-		for (const id of missingStudyIds({ studies, syncedStudies: mirror.syncedStudies })) {
-			if (!removeIds.has(id)) fetchIds.add(id);
+		for (const id of missingStudyIds({
+			studies: boot.studies,
+			syncedStudies: context.mirror.syncedStudies,
+		})) {
+			if (!context.removeIds.has(id)) context.fetchIds.add(id);
 		}
 	}
-
 	return {
-		progress: currentProgress,
-		stats: currentStats,
-		mirror,
-		removeIds: [...removeIds],
-		fetchIds: [...fetchIds],
+		progress: context.currentProgress,
+		progressTombstones: Object.fromEntries(context.tombstones),
+		studyUpdates: [...context.updatesById.values()],
+		...(context.currentStats ? { stats: context.currentStats } : {}),
+		mirror: context.mirror,
+		removeIds: [...context.removeIds],
+		fetchIds: [...context.fetchIds],
 	};
 }
+
+export type { PullFn, PushFn };

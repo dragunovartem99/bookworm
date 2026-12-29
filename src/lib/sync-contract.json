@@ -1,0 +1,41 @@
+{
+	"request": {
+		"since": 0,
+		"studies": [
+			{
+				"studyId": "abcdefgh",
+				"title": "Sicilian",
+				"color": "white",
+				"chapterId": "",
+				"deleted": false,
+				"updatedAt": 1766991600000
+			}
+		],
+		"progress": [
+			{
+				"cardKey": "abcdefgh:c1:white:e2e4",
+				"dueAt": 1767250800000,
+				"interval": 1,
+				"reviews": 1,
+				"lapses": 0,
+				"reviewedAt": 1766991600000,
+				"deleted": false
+			},
+			{
+				"cardKey": "abcdefgh:c1:white:d2d4",
+				"dueAt": 0,
+				"interval": 0,
+				"reviews": 0,
+				"lapses": 0,
+				"reviewedAt": 1766991700000,
+				"deleted": true
+			}
+		],
+		"stats": {
+			"totalPoints": 10,
+			"streakDays": 1,
+			"lastDay": "2026-12-29",
+			"updatedAt": 1766991600000
+		}
+	}
+}

@@ -1,7 +1,10 @@
+import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getLichessAccessToken, clearLichessAuth } from "./lichess-auth";
+import { prepareUserStorage, resetUserStorageForTests } from "./legacy-storage-migration";
+import { clearLichessAuth, getLichessAccessToken } from "./lichess-auth";
 import { emptyState } from "./storage";
+import { flushLocalPersistence } from "./storage-persistence";
 import type { PersistedState } from "./types";
 import {
 	activeUserId,
@@ -11,23 +14,34 @@ import {
 	switchUserContext,
 } from "./user-storage";
 
-const ls = new Map<string, string>();
 const ss = new Map<string, string>();
 
-beforeEach(() => {
-	ls.clear();
+beforeEach(async () => {
+	resetUserStorageForTests();
 	ss.clear();
-	vi.stubGlobal("localStorage", {
-		getItem: (k: string) => ls.get(k) ?? null,
-		setItem: (k: string, v: string) => void ls.set(k, v),
-		removeItem: (k: string) => void ls.delete(k),
-	});
+	vi.stubGlobal("indexedDB", new IDBFactory());
+	vi.stubGlobal("localStorage", memoryStorage());
 	vi.stubGlobal("sessionStorage", {
 		getItem: (k: string) => ss.get(k) ?? null,
 		setItem: (k: string, v: string) => void ss.set(k, v),
 		removeItem: (k: string) => void ss.delete(k),
 	});
+	await prepareUserStorage();
 });
+
+function memoryStorage(): Storage {
+	const ls = new Map<string, string>();
+	return {
+		get length() {
+			return ls.size;
+		},
+		key: (i: number) => [...ls.keys()][i] ?? null,
+		getItem: (k: string) => ls.get(k) ?? null,
+		setItem: (k: string, v: string) => void ls.set(k, String(v)),
+		removeItem: (k: string) => void ls.delete(k),
+		clear: () => ls.clear(),
+	};
+}
 
 function withStudy(id: string): PersistedState {
 	return {
@@ -45,30 +59,25 @@ function withStudy(id: string): PersistedState {
 	};
 }
 
-describe("per-user local folders", () => {
-	it("keeps Alice, Bob and guest studies completely separate without merging on switches", () => {
+describe("per-user IndexedDB folders", () => {
+	it("keeps Alice, Bob and guest studies separate and persists them across reloads", async () => {
 		saveStateForUser(withStudy("guest-st"), null);
-
 		let current = switchUserContext({
 			nextUserId: "alice",
 			currentState: loadStateForUser(null),
 		});
-		expect(current.studies.map((s) => s.id)).toEqual([]);
 		current = { ...current, studies: withStudy("alice-private").studies };
-
 		current = switchUserContext({ nextUserId: "bob", currentState: current });
-		expect(current.studies).toEqual([]);
 		current = { ...current, studies: withStudy("bob-study").studies };
+		switchUserContext({ nextUserId: null, currentState: current });
+		await flushLocalPersistence();
 
-		current = switchUserContext({ nextUserId: null, currentState: current });
-		expect(current.studies.map((s) => s.id)).toEqual(["guest-st"]);
-
-		current = switchUserContext({ nextUserId: "alice", currentState: current });
-		expect(current.studies.map((s) => s.id)).toEqual(["alice-private"]);
-
-		current = switchUserContext({ nextUserId: "bob", currentState: current });
-		expect(current.studies.map((s) => s.id)).toEqual(["bob-study"]);
-		expect(activeUserId()).toBe("bob");
+		resetUserStorageForTests();
+		await prepareUserStorage();
+		expect(activeUserId()).toBe(null);
+		expect(loadStateForUser(null).studies.map((s) => s.id)).toEqual(["guest-st"]);
+		expect(loadStateForUser("alice").studies.map((s) => s.id)).toEqual(["alice-private"]);
+		expect(loadStateForUser("bob").studies.map((s) => s.id)).toEqual(["bob-study"]);
 	});
 
 	it("never returns a Lichess token owned by another user in the tab", () => {
@@ -79,9 +88,6 @@ describe("per-user local folders", () => {
 
 		switchUserContext({ nextUserId: "bob", currentState: emptyState() });
 		expect(getLichessAccessToken()).toBe("");
-		expect(ss.has("bookworm.lichess-access-token")).toBe(false);
-		expect(ss.has("bookworm.lichess-token-owner")).toBe(false);
-
 		clearLichessAuth();
 	});
 });

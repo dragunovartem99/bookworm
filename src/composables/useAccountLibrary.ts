@@ -1,11 +1,10 @@
 import { computed } from "vue";
-import type { ComputedRef, Ref } from "vue";
+import type { Ref } from "vue";
 
 import { i18n } from "../i18n";
 import { mergeGuestSnapshot } from "../lib/merge-guest";
 import { emptyOutbox } from "../lib/outbox";
 import { emptyState } from "../lib/storage";
-import type { Study } from "../lib/types";
 import {
 	switchUserContext,
 	loadStateForUser,
@@ -15,35 +14,19 @@ import {
 	activeUserId,
 } from "../lib/user-storage";
 import { useAccountSync } from "./useAccountSync";
-import { useStudyPicker } from "./useStudyPicker";
 
-export function useCloudLibrary(options: {
-	studies: ComputedRef<Study[]>;
-	activeStudyId: Ref<string>;
-	selectedChapterId: Ref<string>;
+export function useAccountLibrary(options: {
+	reconcileSelection: () => void;
 	lichessAccessToken: Ref<string>;
 	connectLichess: () => Promise<void>;
 	disconnectLichess: () => void;
 }) {
 	const account = useAccountSync({
-		activeStudyId: options.activeStudyId,
-		selectedChapterId: options.selectedChapterId,
+		reconcileSelection: options.reconcileSelection,
 		lichessAccessToken: options.lichessAccessToken,
 		connectLichess: options.connectLichess,
 		switchLocalUser,
 	});
-	const picker = useStudyPicker({
-		studies: options.studies,
-		activeStudyId: options.activeStudyId,
-		selectedChapterId: options.selectedChapterId,
-		lichessAccessToken: options.lichessAccessToken,
-		username: computed(() =>
-			account.signedIn.value ? account.accountUser.value?.username : undefined
-		),
-		connectLichess: options.connectLichess,
-		syncNow: account.syncNow,
-	});
-
 	function switchLocalUser(nextUserId: string | null) {
 		if (activeUserId() === null && nextUserId !== null) {
 			const guest = loadStateForUser(null);
@@ -67,14 +50,8 @@ export function useCloudLibrary(options: {
 				}
 			}
 		}
-		const nextState = switchUserContext(nextUserId);
-		const nextStudy =
-			nextState.studies.find((s) => s.id === nextState.activeStudyId) ?? nextState.studies[0];
-		options.activeStudyId.value = nextStudy?.id ?? "";
-		options.selectedChapterId.value =
-			nextStudy?.chapters.find((c) => c.id === nextState.preferences.chapterId)?.id ??
-			nextStudy?.chapters[0]?.id ??
-			"";
+		switchUserContext(nextUserId);
+		options.reconcileSelection();
 	}
 
 	function signOutAccount() {
@@ -84,6 +61,9 @@ export function useCloudLibrary(options: {
 
 	return {
 		accountUser: account.accountUser,
+		lichessUsername: computed(() =>
+			account.signedIn.value ? account.accountUser.value?.username : undefined
+		),
 		signedIn: account.signedIn,
 		syncStatus: account.syncStatus,
 		lastSyncedAt: account.lastSyncedAt,
@@ -91,6 +71,5 @@ export function useCloudLibrary(options: {
 		signInToSync: account.signIn,
 		signOutAccount,
 		syncProgressNow: account.syncNow,
-		picker,
 	};
 }

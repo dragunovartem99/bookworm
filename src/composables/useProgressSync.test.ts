@@ -47,8 +47,7 @@ describe("progress sync coordinator", () => {
 				epoch: ref("epoch-1"),
 				pendingStudies: ref([]),
 				accessToken: ref(""),
-				activeStudyId: ref(""),
-				selectedChapterId: ref(""),
+				reconcileSelection: () => {},
 				onPersistMeta,
 				onUnauthorized,
 			})

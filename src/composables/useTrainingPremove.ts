@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { BoardMoveInput } from "../lib/maia/position";
 import { resolveTrainingMove } from "../lib/training-move";
 import type { RepertoireMove, TrainingPosition } from "../lib/types";
-import type { TrainingSession } from "./useTrainingSession";
+import type { TrainingSessionState } from "./createTrainingSessionState";
 
 function isApplicablePremove({
 	position,
@@ -38,7 +38,7 @@ export function useTrainingPremove({
 	playMove,
 	getToken,
 }: {
-	session: TrainingSession;
+	session: TrainingSessionState;
 	isMoveNew: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
 	playMove: (move: BoardMoveInput) => void;

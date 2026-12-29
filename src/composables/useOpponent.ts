@@ -3,7 +3,7 @@ import type { Ref } from "vue";
 import { advanceOpponent } from "../lib/opponent";
 import { positionPrompt } from "../lib/position-prompt";
 import type { BoardColor, RepertoireMove, TrainingPosition } from "../lib/types";
-import type { TrainingSession } from "./useTrainingSession";
+import type { TrainingSessionState } from "./createTrainingSessionState";
 
 export function useOpponent({
 	session,
@@ -12,7 +12,7 @@ export function useOpponent({
 	hasUnseenMoves,
 	isMoveNew,
 }: {
-	session: TrainingSession;
+	session: TrainingSessionState;
 	selectedColor: Ref<BoardColor>;
 	getToken: () => number;
 	hasUnseenMoves: (position: TrainingPosition) => boolean;

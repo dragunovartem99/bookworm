@@ -3,7 +3,7 @@ import type { Ref } from "vue";
 
 import type { SessionStatus, StatusMessage, TrainingPosition } from "../lib/types";
 
-export type TrainingSession = {
+export type TrainingSessionState = {
 	visitedFens: Set<string>;
 	currentPosition: Ref<TrainingPosition | null>;
 	status: Ref<SessionStatus>;
@@ -13,7 +13,7 @@ export type TrainingSession = {
 	resetKey: Ref<number>;
 };
 
-export function useTrainingSession(): TrainingSession {
+export function createTrainingSessionState(): TrainingSessionState {
 	return {
 		visitedFens: new Set<string>(),
 		currentPosition: ref<TrainingPosition | null>(null),

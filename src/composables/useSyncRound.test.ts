@@ -45,8 +45,7 @@ describe("sync round cancellation across accounts", () => {
 			epoch: ref("epoch-1"),
 			pendingStudies: ref([]),
 			accessToken: ref(""),
-			activeStudyId: ref(""),
-			selectedChapterId: ref(""),
+			reconcileSelection: () => {},
 			onPersistMeta,
 			onUnauthorized,
 		});

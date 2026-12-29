@@ -1,7 +1,7 @@
-import type { Ref } from "vue";
-
 import type { LichessStudySummary } from "./lichess-account";
 import { upsertLocalStudies } from "./study-edits";
+import { updateStudySelection } from "./study-selection-state";
+import type { StudySelectionInput } from "./study-selection-state";
 import type { Study } from "./types";
 import { commitLocalEdit } from "./user-storage";
 
@@ -45,13 +45,17 @@ export function withFilteredSelected({
 	return next;
 }
 
+export function commitStudySelection(selection: StudySelectionInput): void {
+	commitLocalEdit({
+		edit: ({ state, outbox }) => updateStudySelection({ state, outbox, selection }),
+	});
+}
+
 export function applyImportedSelection({
-	activeStudyId,
-	selectedChapterId,
+	selectStudy,
 	imported,
 }: {
-	activeStudyId: Ref<string>;
-	selectedChapterId: Ref<string>;
+	selectStudy: (selection: StudySelectionInput) => void;
 	imported: Study[];
 }): void {
 	if (imported.length === 0) return;
@@ -59,6 +63,10 @@ export function applyImportedSelection({
 		edit: ({ state: s, outbox }) =>
 			upsertLocalStudies({ state: s, outbox, incoming: imported }),
 	});
-	activeStudyId.value = imported[0]!.id;
-	selectedChapterId.value = imported[0]!.chapters[0]?.id ?? "";
+	const first = imported[0]!;
+	selectStudy({
+		studyId: first.id,
+		chapterId: first.chapters[0]?.id,
+		color: first.color ?? "white",
+	});
 }

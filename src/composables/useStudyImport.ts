@@ -4,15 +4,14 @@ import type { ComputedRef, Ref } from "vue";
 import { i18n } from "../i18n";
 import { fetchStudy, parseStudyReference } from "../lib/study";
 import { upsertLocalStudies } from "../lib/study-edits";
-import type { BoardColor, PersistedState, Study } from "../lib/types";
+import type { StudySelectionInput } from "../lib/study-selection-state";
+import type { PersistedState, Study } from "../lib/types";
 import { commitLocalEdit } from "../lib/user-storage";
 
 export function useStudyImport({
 	state,
 	studies,
-	activeStudyId,
-	selectedChapterId,
-	selectedColor,
+	selectStudy,
 	studyUrl,
 	lichessAccessToken,
 	showImport,
@@ -20,9 +19,7 @@ export function useStudyImport({
 }: {
 	state: Ref<PersistedState>;
 	studies: ComputedRef<Study[]>;
-	activeStudyId: Ref<string>;
-	selectedChapterId: Ref<string>;
-	selectedColor: Ref<BoardColor>;
+	selectStudy: (selection: StudySelectionInput) => void;
 	studyUrl: Ref<string>;
 	lichessAccessToken: Ref<string>;
 	showImport: Ref<boolean>;
@@ -50,12 +47,13 @@ export function useStudyImport({
 					upsertLocalStudies({ state: s, outbox, incoming: [imported] }),
 			});
 			const merged = state.value.studies.find((item) => item.id === imported.id) ?? imported;
-			activeStudyId.value = merged.id;
-			selectedChapterId.value =
-				merged.chapters.find((item) => item.id === reference.chapterId)?.id ??
-				merged.chapters[0]?.id ??
-				"";
-			selectedColor.value = merged.color ?? "white";
+			selectStudy({
+				studyId: merged.id,
+				chapterId:
+					merged.chapters.find((item) => item.id === reference.chapterId)?.id ??
+					merged.chapters[0]?.id,
+				color: merged.color ?? "white",
+			});
 			showImport.value = false;
 			studyUrl.value = "";
 		} catch (caught) {

@@ -1,10 +1,10 @@
 import { positionAfterMove } from "../lib/repertoire";
 import { resolveTrainingMove } from "../lib/training-move";
 import type { RepertoireMove, ReviewResult, TrainingPosition } from "../lib/types";
-import type { TrainingSession } from "./useTrainingSession";
+import type { TrainingSessionState } from "./createTrainingSessionState";
 
 type MoveTools = {
-	session: TrainingSession;
+	session: TrainingSessionState;
 	reviewMove: (review: { move: RepertoireMove; result: ReviewResult }) => void;
 	isMoveNew: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];

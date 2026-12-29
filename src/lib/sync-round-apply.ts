@@ -13,8 +13,7 @@ export type SyncRoundOptions = {
 	epoch: Ref<string | undefined>;
 	pendingStudies: Ref<RemoteStudy[]>;
 	accessToken: Ref<string>;
-	activeStudyId: Ref<string>;
-	selectedChapterId: Ref<string>;
+	reconcileSelection: () => void;
 	onPersistMeta: (meta: {
 		cursor: number;
 		epoch?: string;

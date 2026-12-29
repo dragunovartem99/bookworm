@@ -6,7 +6,7 @@ import { useQueue } from "./useQueue";
 import { useTraining } from "./useTraining";
 import { useTrainingBoard } from "./useTrainingBoard";
 
-export function useTrainerSession({
+export function useTrainingController({
 	state,
 	study,
 	currentChapter,
@@ -47,38 +47,44 @@ export function useTrainerSession({
 	});
 
 	return {
-		queueStats,
-		upcomingReviewText,
-		hasNextScheduledCard,
-		sessionReviews: training.sessionReviews,
 		status: training.status,
 		statusMessage: training.statusMessage,
 		currentPosition: training.currentPosition,
 		resetKey: training.resetKey,
-		restartTraining: training.restartTraining,
-		playMove: training.playMove,
-		revealMove: training.revealMove,
-		nextCard: training.nextCard,
-		practiceAnyway: training.practiceAnyway,
-		canMove: board.canMove,
-		isFork: board.isFork,
-		branchesVisible: board.branchesVisible,
-		toggleBranches: board.toggleBranches,
-		traceMoves: board.traceMoves,
-		currentLineLabel: board.currentLineLabel,
-		branchLabel: board.branchLabel,
-		currentComment: board.currentComment,
-		traceElement: board.traceElement,
-		continuationBoard: {
-			boardFen: board.boardFen,
-			boardDests: board.boardDests,
+		queue: {
+			stats: queueStats,
+			sessionReviews: training.sessionReviews,
+			upcomingReviewText,
+			hasNextScheduledCard,
+		},
+		board: {
 			canMove: board.canMove,
-			canPremove: training.canPremove,
-			premove: training.premove,
-			setPremove: training.setPremove,
-			clearPremove: training.clearPremove,
-			lastMove: board.lastMove,
-			hintArrows: board.hintArrows,
+			isFork: board.isFork,
+			branchesVisible: board.branchesVisible,
+			traceMoves: board.traceMoves,
+			currentLineLabel: board.currentLineLabel,
+			branchLabel: board.branchLabel,
+			currentComment: board.currentComment,
+			traceElement: board.traceElement,
+			continuation: {
+				boardFen: board.boardFen,
+				boardDests: board.boardDests,
+				canMove: board.canMove,
+				canPremove: training.canPremove,
+				premove: training.premove,
+				setPremove: training.setPremove,
+				clearPremove: training.clearPremove,
+				lastMove: board.lastMove,
+				hintArrows: board.hintArrows,
+			},
+		},
+		actions: {
+			restartTraining: training.restartTraining,
+			playMove: training.playMove,
+			revealMove: training.revealMove,
+			nextCard: training.nextCard,
+			practiceAnyway: training.practiceAnyway,
+			toggleBranches: board.toggleBranches,
 		},
 	};
 }

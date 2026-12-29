@@ -1,16 +1,32 @@
-import { nextTick, ref, watch } from "vue";
+import { nextTick, watch } from "vue";
 
 import { toFigurines } from "../lib/notation";
+import { useAccountLibrary } from "./useAccountLibrary";
 import { useContinuation } from "./useContinuation";
 import { useStudy } from "./useStudy";
-import { useTrainerSession } from "./useTrainerSession";
+import { useStudyPicker } from "./useStudyPicker";
+import { useTrainingController } from "./useTrainingController";
 import { useTrainingSummaryPanel } from "./useTrainingSummaryPanel";
 
 export function useTrainerWorkspace() {
 	const studyStore = useStudy();
 	const { study, activeStudyId, selectedChapterId, selectedColor, state, currentChapter } =
 		studyStore;
-	const training = useTrainerSession({ state, study, currentChapter, selectedColor });
+	const account = useAccountLibrary({
+		reconcileSelection: studyStore.reconcileSelection,
+		lichessAccessToken: studyStore.lichessAccessToken,
+		connectLichess: studyStore.connectLichess,
+		disconnectLichess: studyStore.disconnectLichess,
+	});
+	const picker = useStudyPicker({
+		studies: studyStore.studies,
+		selectStudy: studyStore.selectStudy,
+		lichessAccessToken: studyStore.lichessAccessToken,
+		username: account.lichessUsername,
+		connectLichess: studyStore.connectLichess,
+		syncNow: account.syncProgressNow,
+	});
+	const training = useTrainingController({ state, study, currentChapter, selectedColor });
 	const {
 		freePlay,
 		freePlayActive,
@@ -24,53 +40,44 @@ export function useTrainerWorkspace() {
 		chapterId: selectedChapterId,
 		selectedColor,
 		position: training.currentPosition,
-		trainingBoard: training.continuationBoard,
+		trainingBoard: training.board.continuation,
 		resetKey: training.resetKey,
-		onTrainingMove: training.playMove,
+		onTrainingMove: training.actions.playMove,
 	});
-	const baseUrl = import.meta.env.BASE_URL;
-	const importInput = ref<HTMLInputElement>();
 
 	watch([freePlayActive, () => freePlay.moves.value.length], async () => {
 		if (!freePlayActive.value) return;
 		await nextTick();
-		if (training.traceElement.value)
-			training.traceElement.value.scrollTop = training.traceElement.value.scrollHeight;
+		if (training.board.traceElement.value)
+			training.board.traceElement.value.scrollTop =
+				training.board.traceElement.value.scrollHeight;
 	});
-
-	function openImport() {
-		studyStore.showImport.value = true;
-		void nextTick(() => importInput.value?.focus());
-	}
-
-	function closeImport() {
-		studyStore.showImport.value = false;
-		studyStore.error.value = "";
-	}
 
 	function handleResetChapter() {
 		if (!studyStore.resetChapterProgress()) return;
 		freePlay.stop();
-		training.restartTraining();
+		training.actions.restartTraining();
 	}
 
 	function handleResetStudy() {
 		if (!studyStore.resetStudyProgress()) return;
 		freePlay.stop();
-		training.restartTraining();
+		training.actions.restartTraining();
 	}
 
 	const summaryPanel = useTrainingSummaryPanel({
 		status: training.status,
 		statusMessage: training.statusMessage,
-		hasNextScheduledCard: training.hasNextScheduledCard,
-		upcomingReviewText: training.upcomingReviewText,
-		nextCard: training.nextCard,
-		practiceAnyway: training.practiceAnyway,
+		hasNextScheduledCard: training.queue.hasNextScheduledCard,
+		upcomingReviewText: training.queue.upcomingReviewText,
+		nextCard: training.actions.nextCard,
+		practiceAnyway: training.actions.practiceAnyway,
 	});
 
 	return {
 		...studyStore,
+		...account,
+		picker,
 		freePlay,
 		freePlayActive,
 		continuationBoard,
@@ -78,26 +85,10 @@ export function useTrainerWorkspace() {
 		onBoardPremove,
 		onBoardPremoveCancel,
 		startFreePlay,
-		queueStats: training.queueStats,
-		...summaryPanel,
-		sessionReviews: training.sessionReviews,
-		status: training.status,
-		canMove: training.canMove,
-		isFork: training.isFork,
-		branchesVisible: training.branchesVisible,
-		toggleBranches: training.toggleBranches,
-		traceMoves: training.traceMoves,
-		currentLineLabel: training.currentLineLabel,
-		branchLabel: training.branchLabel,
-		currentComment: training.currentComment,
-		traceElement: training.traceElement,
-		revealMove: training.revealMove,
-		openImport,
-		closeImport,
+		training: { ...training, summary: summaryPanel },
 		handleResetChapter,
 		handleResetStudy,
-		baseUrl,
-		importInput,
+		baseUrl: import.meta.env.BASE_URL,
 		toFigurines,
 	};
 }

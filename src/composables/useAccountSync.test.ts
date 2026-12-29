@@ -60,8 +60,7 @@ describe("account authentication races", () => {
 		scope = effectScope();
 		const account = scope.run(() =>
 			useAccountSync({
-				activeStudyId: ref(""),
-				selectedChapterId: ref(""),
+				reconcileSelection: () => {},
 				lichessAccessToken: accessToken,
 				connectLichess: () => Promise.resolve(),
 				switchLocalUser: setActiveUserId,

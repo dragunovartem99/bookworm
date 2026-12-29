@@ -5,13 +5,13 @@ import { positionAtPath } from "../lib/repertoire";
 import { saveSessionSnapshot } from "../lib/training-session-store";
 import type { TrainingSessionContext } from "../lib/training-session-store";
 import type { BoardColor, Chapter, Study } from "../lib/types";
-import type { TrainingSession } from "./useTrainingSession";
+import type { TrainingSessionState } from "./createTrainingSessionState";
 
 type SyncDeps = {
 	study: ComputedRef<Study | null>;
 	currentChapter: ComputedRef<Chapter | undefined>;
 	selectedColor: Ref<BoardColor>;
-	session: TrainingSession;
+	session: TrainingSessionState;
 };
 
 function contextOf(deps: SyncDeps): TrainingSessionContext | undefined {
@@ -28,7 +28,10 @@ function contextOf(deps: SyncDeps): TrainingSessionContext | undefined {
 
 // Re-syncing a study replaces chapter/move objects in place. Rebind the current
 // position to the fresh tree without resetting the board or session counters.
-function watchChapterRebind(currentChapter: SyncDeps["currentChapter"], session: TrainingSession) {
+function watchChapterRebind(
+	currentChapter: SyncDeps["currentChapter"],
+	session: TrainingSessionState
+) {
 	watch(currentChapter, (chapter, previous) => {
 		if (!chapter || !previous || chapter.id !== previous.id) return;
 		if (chapter.moves === previous.moves || !session.currentPosition.value) return;

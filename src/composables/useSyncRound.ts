@@ -4,20 +4,13 @@ import { pushServerSync, SyncApiError } from "../lib/sync-api";
 import { runSyncEngine } from "../lib/sync-engine";
 import { mergeDownloadedStudy } from "../lib/sync-round-apply";
 import type { SyncRoundOptions } from "../lib/sync-round-apply";
-import type { RemoteStudy } from "../lib/sync-types";
+import type { RemoteStudy, SyncRoundResult } from "../lib/sync-types";
 import {
 	activeUserId,
 	commitSyncState,
 	loadOutboxForUser,
 	loadStateForUser,
 } from "../lib/user-storage";
-
-export type SyncRoundResult = {
-	ok: boolean;
-	hasMore: boolean;
-	error?: string;
-	retryAfterMs?: number;
-};
 
 export async function runProgressSyncRound(options: SyncRoundOptions): Promise<SyncRoundResult> {
 	const userId = options.userId.value;
@@ -50,14 +43,7 @@ export async function runProgressSyncRound(options: SyncRoundOptions): Promise<S
 			}),
 			applyRound: (next) => {
 				commitSyncState(userId, next);
-				const missingActive = !next.state.studies.some(
-					(s) => s.id === options.activeStudyId.value
-				);
-				if (activeUserId() === userId && missingActive) {
-					const first = next.state.studies[0];
-					options.activeStudyId.value = first?.id ?? "";
-					options.selectedChapterId.value = first?.chapters[0]?.id ?? "";
-				}
+				if (activeUserId() === userId) options.reconcileSelection();
 			},
 			push: pushServerSync,
 		});

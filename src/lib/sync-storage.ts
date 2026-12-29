@@ -63,6 +63,7 @@ export function parseStoredSync(value: unknown): StoredSync | null {
 		syncedProgress,
 		syncedStudies: { ...raw.syncedStudies },
 		...(raw.syncedStats ? { syncedStats: { ...raw.syncedStats } } : {}),
+		...(typeof raw.epoch === "string" && raw.epoch ? { epoch: raw.epoch } : {}),
 	};
 }
 
@@ -99,5 +100,6 @@ export function storedToMirror(stored: StoredSync | null): SyncMirror {
 		syncedProgress: { ...stored.syncedProgress },
 		syncedStudies: { ...stored.syncedStudies },
 		...(stored.syncedStats ? { syncedStats: { ...stored.syncedStats } } : {}),
+		...(stored.epoch ? { epoch: stored.epoch } : {}),
 	};
 }

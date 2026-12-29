@@ -1,13 +1,14 @@
 import { createBatchContext, drainBatchRounds } from "./sync-batch-context";
 import type { PullFn, PushFn } from "./sync-batch-round";
-import { reconcileInitialPull } from "./sync-bootstrap";
-import type { Baseline } from "./sync-bootstrap";
+import { resolveSyncBaseline } from "./sync-bootstrap";
+import { checkServerEpoch } from "./sync-epoch";
 import { collectDirtyProgress } from "./sync-merge";
 import { collectDirtyStudies, missingStudyIds } from "./sync-studies";
 import type { RemoteStudy, SyncMirror } from "./sync-types";
 import type { CardProgress, Study, UserStats } from "./types";
 
 export type SyncBatchResult = {
+	epochReset?: boolean;
 	progress: Record<string, CardProgress>;
 	progressTombstones: Record<string, number>;
 	studyUpdates: RemoteStudy[];
@@ -29,29 +30,15 @@ export type RunSyncBatchOptions = {
 	pull?: PullFn;
 };
 
-function resolveBaseline(options: RunSyncBatchOptions): Promise<Baseline> {
-	if (options.mirror.cursor === 0 && options.pull) {
-		return reconcileInitialPull({
-			sessionToken: options.sessionToken,
-			progress: options.progress,
-			studies: options.studies,
-			stats: options.stats,
-			pull: options.pull,
-		});
-	}
-	return Promise.resolve({
-		progress: options.progress,
-		studies: options.studies,
-		...(options.stats ? { stats: options.stats } : {}),
-		mirror: options.mirror,
-		removeIds: [],
-		fetchIds: [],
-		studyUpdates: [],
-	});
-}
-
 export async function runSyncBatch(options: RunSyncBatchOptions): Promise<SyncBatchResult> {
-	const boot = await resolveBaseline(options);
+	const epoch = await checkServerEpoch(options);
+	if (epoch.kind === "reset") return epoch.reset;
+
+	const boot = await resolveSyncBaseline({
+		...options,
+		...(epoch.initialPull ? { initialPull: epoch.initialPull } : {}),
+	});
+	if (epoch.epoch) boot.mirror = { ...boot.mirror, epoch: epoch.epoch };
 	const cards = collectDirtyProgress({
 		progress: boot.progress,
 		syncedProgress: boot.mirror.syncedProgress,

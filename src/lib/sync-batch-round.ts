@@ -55,6 +55,9 @@ export function applyRoundResponse(context: BatchContext, response: SyncResponse
 		syncedProgress: mergedProgress.syncedProgress,
 		syncedStudies: mergedStudies.syncedStudies,
 		...(mergedStats.syncedStats ? { syncedStats: mergedStats.syncedStats } : {}),
+		...(response.epoch || context.mirror.epoch
+			? { epoch: response.epoch ?? context.mirror.epoch }
+			: {}),
 	};
 }
 

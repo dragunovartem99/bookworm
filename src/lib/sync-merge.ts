@@ -28,7 +28,7 @@ export function cardToRemote(cardKey: string, card: CardProgress): RemoteCard {
 	};
 }
 
-function remoteToCard(remote: RemoteCard): CardProgress {
+export function remoteToCard(remote: RemoteCard): CardProgress {
 	return {
 		due: new Date(remote.dueAt).toISOString(),
 		interval: remote.interval,

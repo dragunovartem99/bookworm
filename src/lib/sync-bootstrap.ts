@@ -26,8 +26,10 @@ export async function reconcileInitialPull(options: {
 	studies: Study[];
 	stats?: UserStats;
 	pull: PullFn;
+	initial?: SyncResponse;
 }): Promise<Baseline> {
-	const initial = await options.pull({ sessionToken: options.sessionToken, since: 0 });
+	const initial =
+		options.initial ?? (await options.pull({ sessionToken: options.sessionToken, since: 0 }));
 	const studyMerge = applySyncStudies({
 		serverStudies: initial.studies,
 		localStudies: options.studies,
@@ -59,4 +61,36 @@ export async function reconcileInitialPull(options: {
 		fetchIds: studyMerge.fetchIds,
 		studyUpdates: studyMerge.studyUpdates,
 	};
+}
+
+export type SyncBaselineOptions = {
+	sessionToken: string;
+	progress: Record<string, CardProgress>;
+	studies: Study[];
+	stats?: UserStats;
+	mirror: SyncMirror;
+	pull?: PullFn;
+	initialPull?: SyncResponse;
+};
+
+export function resolveSyncBaseline(options: SyncBaselineOptions): Promise<Baseline> {
+	if (options.mirror.cursor === 0 && options.pull) {
+		return reconcileInitialPull({
+			sessionToken: options.sessionToken,
+			progress: options.progress,
+			studies: options.studies,
+			stats: options.stats,
+			pull: options.pull,
+			...(options.initialPull ? { initial: options.initialPull } : {}),
+		});
+	}
+	return Promise.resolve({
+		progress: options.progress,
+		studies: options.studies,
+		...(options.stats ? { stats: options.stats } : {}),
+		mirror: options.mirror,
+		removeIds: [],
+		fetchIds: [],
+		studyUpdates: [],
+	});
 }

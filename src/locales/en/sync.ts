@@ -8,7 +8,7 @@ export default {
 		signIn: "Sign in with Lichess",
 		signInShort: "Sign in",
 		signOut: "Sign out",
-		signOutNote: "Stays in this browser",
+		signOutNote: "Progress and studies stay in this browser",
 		myStudies: "My Lichess studies",
 		syncNow: "Sync now",
 		syncing: "Syncing…",

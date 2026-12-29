@@ -362,6 +362,7 @@ watch(open, (isOpen, _old, onCleanup) => {
 
 .logout-copy {
 	display: flex;
+	min-width: 0;
 	flex-direction: column;
 	gap: 1px;
 }

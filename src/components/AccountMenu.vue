@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { SyncStatus } from "../composables/useProgressSync";
@@ -26,12 +26,28 @@ const { t } = useI18n();
 const open = ref<boolean>(false);
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
+const manualPulse = ref(false);
+let manualPulseTimer: ReturnType<typeof setTimeout> | undefined;
 
+const isSyncing = computed(() => props.status === "syncing" || manualPulse.value);
+const dotStatus = computed(() => (isSyncing.value ? "syncing" : props.status));
 const statusText = computed(() => {
-	if (props.status === "syncing") return t("sync.statusSyncing");
+	if (isSyncing.value) return t("sync.statusSyncing");
 	if (props.status === "offline") return t("sync.statusOffline");
 	return t("sync.statusSynced");
 });
+
+onScopeDispose(() => {
+	if (manualPulseTimer) clearTimeout(manualPulseTimer);
+});
+
+function syncNow() {
+	close(true);
+	manualPulse.value = true;
+	if (manualPulseTimer) clearTimeout(manualPulseTimer);
+	manualPulseTimer = setTimeout(() => (manualPulse.value = false), 1000);
+	emit("sync");
+}
 
 function close(restoreFocus = false) {
 	open.value = false;
@@ -87,6 +103,7 @@ watch(open, (isOpen, _old, onCleanup) => {
 				ref="trigger"
 				type="button"
 				class="account-chip"
+				:class="{ syncing: isSyncing }"
 				:aria-label="t('sync.menuLabel')"
 				:title="t('sync.menuLabel')"
 				aria-haspopup="menu"
@@ -95,7 +112,7 @@ watch(open, (isOpen, _old, onCleanup) => {
 			>
 				<span
 					class="status-dot"
-					:class="status"
+					:class="dotStatus"
 				/>
 				<span class="account-name">{{ user?.username }}</span>
 				<Icon
@@ -119,11 +136,11 @@ watch(open, (isOpen, _old, onCleanup) => {
 				</div>
 				<div
 					class="sync-state"
-					:class="status"
+					:class="dotStatus"
 				>
 					<span
 						class="status-dot"
-						:class="status"
+						:class="dotStatus"
 					/>
 					<span>{{ statusText }}</span>
 				</div>
@@ -152,14 +169,14 @@ watch(open, (isOpen, _old, onCleanup) => {
 					type="button"
 					class="menu-item"
 					role="menuitem"
-					:disabled="status === 'syncing'"
-					@click="run(() => emit('sync'))"
+					:disabled="isSyncing"
+					@click="syncNow"
 				>
 					<Icon
 						name="refresh"
-						:class="{ spin: status === 'syncing' }"
+						:class="{ spin: isSyncing }"
 					/>
-					<span>{{ status === "syncing" ? t("sync.syncing") : t("sync.syncNow") }}</span>
+					<span>{{ isSyncing ? t("sync.syncing") : t("sync.syncNow") }}</span>
 				</button>
 
 				<div
@@ -221,6 +238,11 @@ watch(open, (isOpen, _old, onCleanup) => {
 	background: var(--surface-raised);
 }
 
+.account-chip.syncing {
+	border-color: rgb(255 255 255 / 55%);
+	animation: chip-pulse 1.2s ease-in-out infinite;
+}
+
 .account-name {
 	max-width: 150px;
 	overflow: hidden;
@@ -229,6 +251,7 @@ watch(open, (isOpen, _old, onCleanup) => {
 }
 
 .status-dot {
+	position: relative;
 	width: 7px;
 	height: 7px;
 	flex: none;
@@ -237,8 +260,16 @@ watch(open, (isOpen, _old, onCleanup) => {
 }
 
 .status-dot.syncing {
-	background: var(--accent);
-	animation: pulse-dot 1.2s ease-in-out infinite;
+	background: #fff;
+}
+
+.status-dot.syncing::after {
+	position: absolute;
+	inset: -4px;
+	border: 1.5px solid rgb(255 255 255 / 90%);
+	border-radius: 50%;
+	animation: sync-ring 1.2s ease-out infinite;
+	content: "";
 }
 
 .status-dot.offline {
@@ -387,9 +418,20 @@ watch(open, (isOpen, _old, onCleanup) => {
 	}
 }
 
-@keyframes pulse-dot {
+@keyframes sync-ring {
+	from {
+		opacity: 0.95;
+		transform: scale(0.7);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.8);
+	}
+}
+
+@keyframes chip-pulse {
 	50% {
-		opacity: 0.35;
+		box-shadow: 0 0 0 4px rgb(255 255 255 / 12%);
 	}
 }
 

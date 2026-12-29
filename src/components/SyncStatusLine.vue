@@ -104,15 +104,25 @@ const label = computed(() => {
 }
 
 .status-dot {
+	position: relative;
 	width: 7px;
 	height: 7px;
+	flex: none;
 	border-radius: 50%;
 	background: #78c6a3;
 }
 
 .status-dot.syncing {
-	background: var(--accent);
-	animation: pulse 1.2s ease-in-out infinite;
+	background: #fff;
+}
+
+.status-dot.syncing::after {
+	position: absolute;
+	inset: -4px;
+	border: 1.5px solid rgb(255 255 255 / 90%);
+	border-radius: 50%;
+	animation: pulse-ring 1.2s ease-out infinite;
+	content: "";
 }
 
 .status-dot.offline {
@@ -146,9 +156,14 @@ const label = computed(() => {
 	color: var(--accent);
 }
 
-@keyframes pulse {
-	50% {
-		opacity: 0.35;
+@keyframes pulse-ring {
+	from {
+		opacity: 0.95;
+		transform: scale(0.7);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.8);
 	}
 }
 </style>

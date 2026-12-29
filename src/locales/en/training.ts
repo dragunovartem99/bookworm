@@ -65,6 +65,7 @@ export default {
 		analyze: "Analyze position on Lichess",
 		eloShort: "Elo",
 		eloLabel: "Opponent rating (Lichess blitz)",
+		eloLockedNote: "Rating is locked for the current game — press Restart to change it",
 
 		eloRangeNote:
 			"Lichess blitz scale (not FIDE): skips crude tail blunders, plays above the label",

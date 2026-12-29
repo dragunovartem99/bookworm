@@ -5,6 +5,7 @@ import { useAccountLibrary } from "./useAccountLibrary";
 import { useContinuation } from "./useContinuation";
 import { useStudy } from "./useStudy";
 import { useStudyPicker } from "./useStudyPicker";
+import { useTrainerHotkeys } from "./useTrainerHotkeys";
 import { useTrainingController } from "./useTrainingController";
 import { useTrainingSummaryPanel } from "./useTrainingSummaryPanel";
 
@@ -72,6 +73,14 @@ export function useTrainerWorkspace() {
 		upcomingReviewText: training.queue.upcomingReviewText,
 		nextCard: training.actions.nextCard,
 		practiceAnyway: training.actions.practiceAnyway,
+	});
+
+	useTrainerHotkeys({
+		freePlay,
+		freePlayActive,
+		training,
+		summary: summaryPanel,
+		startFreePlay,
 	});
 
 	return {

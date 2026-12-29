@@ -286,6 +286,7 @@ const sidebarLineLabel = computed(() => {
 								<button
 									class="primary-button"
 									type="button"
+									:title="`${summaryPrimaryLabel} (Enter)`"
 									@click="summaryPrimaryAction"
 								>
 									{{ summaryPrimaryLabel }}
@@ -293,6 +294,7 @@ const sidebarLineLabel = computed(() => {
 								<button
 									class="secondary-button"
 									type="button"
+									:title="`${t('freePlay.button')} (F)`"
 									@click="startFreePlay"
 								>
 									{{ t("freePlay.button") }}
@@ -305,6 +307,11 @@ const sidebarLineLabel = computed(() => {
 								<button
 									class="secondary-button"
 									type="button"
+									:title="
+										isFork
+											? `${branchesVisible ? t('training.hideBranches') : t('training.showBranches')} (B)`
+											: `${t('training.revealMove')} (H)`
+									"
 									@click="isFork ? toggleBranches() : revealMove()"
 								>
 									{{

@@ -769,6 +769,15 @@ cg-board square.oc.move-dest {
 	cursor: pointer;
 }
 
+.elo-slider:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.elo-field.locked .elo-value {
+	color: var(--muted);
+}
+
 .free-play-panel .status-actions {
 	flex-direction: row;
 	align-items: center;

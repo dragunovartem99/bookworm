@@ -79,7 +79,8 @@ async function copyMoves() {
 
 		<div
 			class="elo-field"
-			:title="eloNote"
+			:class="{ locked: !isSetup }"
+			:title="isSetup ? eloNote : t('freePlay.eloLockedNote')"
 		>
 			<div class="elo-inline-row">
 				<label for="maia-elo-slider">{{ t("freePlay.eloShort") }}</label>
@@ -91,6 +92,7 @@ async function copyMoves() {
 					:min="MAIA_ELO_MIN"
 					:max="MAIA_ELO_MAX"
 					step="50"
+					:disabled="!isSetup"
 				/>
 				<span class="elo-value">{{ elo }}</span>
 			</div>
@@ -101,6 +103,7 @@ async function copyMoves() {
 				v-if="isSetup"
 				class="primary-button"
 				type="button"
+				:title="`${t('freePlay.start')} (Enter)`"
 				@click="begin"
 			>
 				{{ t("freePlay.start") }}
@@ -109,6 +112,7 @@ async function copyMoves() {
 				v-else
 				class="secondary-button"
 				type="button"
+				:title="`${t('freePlay.restart')} (R)`"
 				@click="restart"
 			>
 				{{ t("freePlay.restart") }}
@@ -116,7 +120,7 @@ async function copyMoves() {
 			<button
 				class="text-button free-play-back"
 				type="button"
-				:title="t('freePlay.back')"
+				:title="`${t('freePlay.back')} (Esc)`"
 				@click="stop"
 			>
 				{{ t("freePlay.back") }}

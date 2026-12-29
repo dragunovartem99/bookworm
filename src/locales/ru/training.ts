@@ -65,6 +65,7 @@ export default {
 		analyze: "Открыть позицию на Lichess",
 		eloShort: "Elo",
 		eloLabel: "Рейтинг соперника (Lichess блиц)",
+		eloLockedNote: "Рейтинг фиксируется на время партии — нажмите «Заново», чтобы изменить",
 
 		eloRangeNote:
 			"Шкала Lichess блиц (не FIDE): без грубых зевков хвоста, играет сильнее подписи",

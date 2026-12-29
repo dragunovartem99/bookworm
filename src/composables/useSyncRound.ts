@@ -34,6 +34,7 @@ async function applyBatchResult(
 			studyUpdates: result.studyUpdates,
 			removeIds: result.removeIds,
 			stats: result.stats,
+			epochReset: Boolean(result.epochReset),
 		});
 		options.state.value = merged.next;
 		// Both updates enter the same debounced IndexedDB transaction, so the

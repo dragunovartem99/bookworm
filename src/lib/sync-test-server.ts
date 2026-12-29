@@ -8,6 +8,8 @@ const strip = <T>({ seq: _seq, ...rest }: WithSeq<T>): T => rest as T;
 // Mirrors Go store.Sync semantics (seq cursor, LWW, tombstones, winner echo).
 export function createSyncTestServer() {
 	let seq = 0;
+	let generation = 1;
+	let epoch = "epoch-1";
 	let stats: UserStats | undefined;
 	const studies = new Map<string, WithSeq<RemoteStudy>>();
 	const cards = new Map<string, WithSeq<RemoteCard>>();
@@ -17,6 +19,16 @@ export function createSyncTestServer() {
 		calls,
 		get seq() {
 			return seq;
+		},
+		get epoch() {
+			return epoch;
+		},
+		resetDatabase() {
+			seq = 0;
+			stats = undefined;
+			studies.clear();
+			cards.clear();
+			epoch = `epoch-${++generation}`;
 		},
 		push: async ({ body }: { sessionToken: string; body: SyncPush }): Promise<SyncResponse> => {
 			calls.push++;
@@ -61,6 +73,7 @@ export function createSyncTestServer() {
 			}
 			return {
 				seq,
+				epoch,
 				studies: [...studyMap.values()],
 				progress: [...cardMap.values()],
 				...(stats ? { stats: { ...stats } } : {}),
@@ -70,6 +83,7 @@ export function createSyncTestServer() {
 			calls.pull++;
 			return {
 				seq,
+				epoch,
 				studies: [...studies.values()].filter((s) => s.seq > since).map(strip),
 				progress: [...cards.values()].filter((c) => c.seq > since).map(strip),
 				...(stats ? { stats: { ...stats } } : {}),

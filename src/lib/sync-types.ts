@@ -25,6 +25,7 @@ export type RemoteCard = {
 
 export type SyncResponse = {
 	seq: number;
+	epoch?: string;
 	studies: RemoteStudy[];
 	progress: RemoteCard[];
 	stats?: UserStats;
@@ -46,6 +47,7 @@ export type SyncedStudy = {
 
 export type SyncMirror = {
 	cursor: number;
+	epoch?: string;
 	// Always mirrors rows confirmed by the server (including deleted tombstones),
 	// never unacknowledged local values.
 	syncedProgress: Record<string, RemoteCard>;

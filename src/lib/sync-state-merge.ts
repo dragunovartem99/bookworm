@@ -19,6 +19,29 @@ function applyProgressTombstones(
 	return next;
 }
 
+function mergeEpochResetState({
+	state,
+	progress,
+	studies,
+	stats,
+}: {
+	state: PersistedState;
+	progress: Record<string, CardProgress>;
+	studies: PersistedState["studies"];
+	stats?: UserStats;
+}): { next: PersistedState; activeStudyRemoved: boolean } {
+	const { stats: _droppedStats, ...rest } = state;
+	return {
+		next: {
+			...rest,
+			progress,
+			studies,
+			...(stats ? { stats } : {}),
+		},
+		activeStudyRemoved: false,
+	};
+}
+
 export function mergeSyncState({
 	state,
 	progress,
@@ -26,6 +49,7 @@ export function mergeSyncState({
 	studyUpdates = [],
 	removeIds,
 	stats,
+	epochReset = false,
 }: {
 	state: PersistedState;
 	progress: Record<string, CardProgress>;
@@ -33,15 +57,19 @@ export function mergeSyncState({
 	studyUpdates?: RemoteStudy[];
 	removeIds: string[];
 	stats?: UserStats;
+	epochReset?: boolean;
 }): { next: PersistedState; activeStudyRemoved: boolean } {
 	const withRemovals = applyStudyRemovals({
 		studies: state.studies,
 		progress: state.progress,
 		removeIds,
 	});
+	const nextStudies = applyRemoteStudyUpdates(withRemovals.studies, studyUpdates);
+
+	if (epochReset) return mergeEpochResetState({ state, progress, studies: nextStudies, stats });
+
 	const withoutDeleted = applyProgressTombstones(withRemovals.progress, progressTombstones);
 	const nextProgress = mergeIncomingProgress({ current: withoutDeleted, incoming: progress });
-	const nextStudies = applyRemoteStudyUpdates(withRemovals.studies, studyUpdates);
 	const nextStats = stats === undefined || sameStats(state.stats, stats) ? state.stats : stats;
 	const changed =
 		nextStudies !== state.studies ||

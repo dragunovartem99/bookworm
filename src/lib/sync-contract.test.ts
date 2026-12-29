@@ -12,6 +12,7 @@ describe("sync HTTP client contract", () => {
 	it("sends the exact documented SyncPush shape and accepts stats and tombstones", async () => {
 		const serverReply: SyncResponse = {
 			seq: 5,
+			epoch: "epoch-123",
 			studies: contract.request.studies.map((s) => ({ ...s })),
 			progress: contract.request.progress.map((p) => ({ ...p })),
 			stats: { ...contract.request.stats },
@@ -37,6 +38,7 @@ describe("sync HTTP client contract", () => {
 		expect(calls[0]?.method).toBe("POST");
 		expect(calls[0]?.body).toEqual(contract.request);
 		expect(calls[0]?.auth).toBe("Bearer session-token");
+		expect(pushed.epoch).toBe("epoch-123");
 		expect(pushed.stats?.totalPoints).toBe(10);
 		expect(pushed.progress.some((c) => c.deleted)).toBe(true);
 

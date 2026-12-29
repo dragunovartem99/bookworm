@@ -14,6 +14,7 @@ function toStored(user: SyncUser, mirror: SyncMirror, token: string, ttl: number
 		syncedProgress: mirror.syncedProgress,
 		syncedStudies: mirror.syncedStudies,
 		...(mirror.syncedStats ? { syncedStats: mirror.syncedStats } : {}),
+		...(mirror.epoch ? { epoch: mirror.epoch } : {}),
 	};
 }
 

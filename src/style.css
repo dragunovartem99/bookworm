@@ -845,12 +845,13 @@ cg-board square.oc.move-dest {
 .section-heading > span {
 	color: var(--accent);
 	font-size: 12px;
+	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
 .memory-track {
 	height: 3px;
-	margin: 18px 0 16px;
+	margin: 16px 0 14px;
 	background: #303c48;
 }
 
@@ -864,13 +865,15 @@ cg-board square.oc.move-dest {
 .queue-stats {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 10px 20px;
+	justify-content: space-between;
+	gap: 6px 12px;
 }
 
 .queue-stats > div {
 	display: flex;
 	align-items: baseline;
 	gap: 5px;
+	white-space: nowrap;
 }
 
 .queue-stats strong {
@@ -884,7 +887,7 @@ cg-board square.oc.move-dest {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 8px;
-	margin-top: 16px;
+	margin-top: 14px;
 }
 
 .gam-tile {
@@ -892,7 +895,7 @@ cg-board square.oc.move-dest {
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	min-height: 38px;
+	min-height: 36px;
 	padding: 6px 10px;
 	border: 1px solid var(--line);
 	border-radius: 8px;
@@ -902,30 +905,36 @@ cg-board square.oc.move-dest {
 	white-space: nowrap;
 }
 
-.gam-tile strong {
+.gam-tile .app-icon {
+	position: relative;
+	top: -0.5px;
+}
+
+.gam-text {
+	line-height: 1;
+}
+
+.gam-text strong {
 	color: var(--text);
 	font-size: 14px;
-	font-weight: 700;
+	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 }
 
-.gam-tile.streak.none .app-icon {
-	color: var(--muted);
+.gam-text span {
+	margin-left: 4px;
+}
+
+.gam-tile.streak .app-icon {
+	color: #7d8894;
 }
 
 .gam-tile.streak.pending .app-icon {
-	color: #e68f00;
-	opacity: 0.75;
+	color: #b38348;
 }
 
-.gam-tile.streak.active {
-	border-color: #e68f003d;
-	background: #e68f0014;
-}
-
-.gam-tile.streak.active .app-icon,
-.gam-tile.streak.active strong {
-	color: #e6a94a;
+.gam-tile.streak.active .app-icon {
+	color: #d89444;
 }
 
 .gam-tile.points .app-icon {
@@ -933,9 +942,9 @@ cg-board square.oc.move-dest {
 }
 
 .session-count {
-	margin: 6px 0 0;
+	margin: 10px 0 0;
 	color: var(--muted);
-	font-size: 12px;
+	font-size: 11px;
 	text-align: left;
 }
 

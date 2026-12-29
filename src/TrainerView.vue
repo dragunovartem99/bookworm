@@ -50,6 +50,8 @@ const {
 	startFreePlay,
 	queueStats,
 	reviewScheduleText,
+	cardIsReview,
+	reviewDueNow,
 	sessionReviews,
 	status,
 	statusText,
@@ -371,10 +373,22 @@ const sidebarLineLabel = computed(() => {
 									status === "complete" ? t("training.done") : t("training.label")
 								}}</span>
 							</div>
-							<p class="status-text"><MoveText :text="statusText" /></p>
+							<p class="status-text">
+								<MoveText
+									:text="
+										status === 'caughtUp' && reviewDueNow
+											? t('training.reviewDueNow')
+											: statusText
+									"
+								/>
+							</p>
 
 							<p
-								v-if="status === 'caughtUp' && reviewScheduleText"
+								v-if="
+									reviewScheduleText &&
+									((status === 'complete' && cardIsReview) ||
+										(status === 'caughtUp' && !reviewDueNow))
+								"
 								class="status-hint"
 							>
 								{{ reviewScheduleText }}
@@ -385,11 +399,15 @@ const sidebarLineLabel = computed(() => {
 								class="status-actions"
 							>
 								<button
-									class="secondary-button"
+									class="primary-button"
 									type="button"
-									@click="practiceAnyway"
+									@click="reviewDueNow ? nextCard() : practiceAnyway()"
 								>
-									{{ t("training.reviewPosition") }}
+									{{
+										reviewDueNow
+											? t("training.reviewNow")
+											: t("training.reviewPosition")
+									}}
 								</button>
 							</div>
 							<div

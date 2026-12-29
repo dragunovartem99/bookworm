@@ -50,6 +50,7 @@ export function useTrainerSession({
 		queueStats,
 		upcomingReviewText,
 		reviewDueNow,
+		cardIsReview: training.cardIsReview,
 		sessionReviews: training.sessionReviews,
 		status: training.status,
 		statusMessage: training.statusMessage,

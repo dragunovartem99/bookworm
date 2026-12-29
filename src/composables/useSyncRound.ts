@@ -48,6 +48,7 @@ export async function runProgressSyncRound(
 				ids,
 				accessToken: options.accessToken.value,
 				onDownloaded: (study) => {
+					if (options.sessionToken.value !== roundToken) return;
 					const value = options.state.value;
 					options.state.value = {
 						...value,

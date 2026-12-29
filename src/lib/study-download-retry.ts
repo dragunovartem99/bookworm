@@ -29,9 +29,10 @@ export async function retryMissingStudyDownloads({
 	onDownloaded: (study: Study) => void;
 }): Promise<{ retryDelayMs?: number }> {
 	const now = Date.now();
-	const toDownload = ids
-		.filter((id) => (retryByKey.get(keyFor(userId, id))?.retryAt ?? 0) <= now)
-		.slice(0, MAX_DOWNLOADS_PER_ROUND);
+	const eligibleIds = ids.filter(
+		(id) => (retryByKey.get(keyFor(userId, id))?.retryAt ?? 0) <= now
+	);
+	const toDownload = eligibleIds.slice(0, MAX_DOWNLOADS_PER_ROUND);
 
 	const { failedIds } = await downloadMissingStudies({
 		ids: toDownload,
@@ -51,6 +52,10 @@ export async function retryMissingStudyDownloads({
 		const delayMs = Math.min(15 * 60_000, 30_000 * 2 ** Math.min(failures - 1, 5));
 		retryByKey.set(key, { failures, retryAt: failedAt + delayMs });
 	}
+
+	// A capped round with unattempted IDs must schedule the next batch even when
+	// every attempted download succeeded.
+	if (toDownload.length < eligibleIds.length) return { retryDelayMs: 0 };
 
 	const retryDelays = ids
 		.map((id) => retryByKey.get(keyFor(userId, id))?.retryAt)

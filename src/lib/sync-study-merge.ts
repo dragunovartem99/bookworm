@@ -34,9 +34,11 @@ export function applyServerStudies({
 
 		const localIndex = nextStudies.findIndex((s) => s.id === remote.studyId);
 		if (remote.deleted) {
+			// Also clear a not-yet-downloaded study from pendingStudies. Otherwise
+			// the next download would recreate a study deleted on another device.
+			removeIds.push(remote.studyId);
+			fetchIds.delete(remote.studyId);
 			if (localIndex !== -1) {
-				removeIds.push(remote.studyId);
-				fetchIds.delete(remote.studyId);
 				nextStudies = nextStudies.filter((s) => s.id !== remote.studyId);
 			}
 			const prefix = `${remote.studyId}:`;

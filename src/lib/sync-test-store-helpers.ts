@@ -14,18 +14,3 @@ export function coveringReset(resets: RemoteReset[], cardKey: string): number | 
 	}
 	return found;
 }
-
-export function appendWinningRows<T>(
-	target: T[],
-	ids: string[],
-	source: Map<string, WithSeq<T>>,
-	keyOf: (row: T) => string
-) {
-	const seen = new Set(target.map((row) => keyOf(row)));
-	for (const id of ids) {
-		const row = source.get(id);
-		if (!row || seen.has(keyOf(row))) continue;
-		seen.add(keyOf(row));
-		target.push(stripSeq(row));
-	}
-}

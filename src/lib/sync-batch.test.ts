@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { runSyncBatch } from "./sync-batch";
 import { emptyMirror } from "./sync-storage";
 import type { RemoteCard, SyncPush, SyncResponse } from "./sync-types";
-import type { CardProgress } from "./types";
 
 describe("runSyncBatch", () => {
 	it("merges two devices through a simulated seq-cursor server without losing progress", async () => {

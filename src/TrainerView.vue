@@ -60,6 +60,7 @@ const {
 
 const {
 	status,
+	currentPosition,
 	queue: { stats: queueStats, sessionReviews },
 	board: {
 		canMove,
@@ -290,15 +291,16 @@ const sidebarLineLabel = computed(() => {
 									@click="summaryPrimaryAction"
 								>
 									{{ summaryPrimaryLabel }}
-									<kbd class="hotkey-kbd">Space</kbd>
+									<kbd class="hotkey-kbd">F</kbd>
 								</button>
 								<button
+									v-if="currentPosition"
 									class="secondary-button"
 									type="button"
 									@click="startFreePlay"
 								>
 									{{ t("freePlay.button") }}
-									<kbd class="hotkey-kbd">F</kbd>
+									<kbd class="hotkey-kbd">R</kbd>
 								</button>
 							</div>
 							<div

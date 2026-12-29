@@ -116,7 +116,7 @@ async function copyMoves() {
 				@click="begin"
 			>
 				{{ t("freePlay.start") }}
-				<kbd class="hotkey-kbd">Space</kbd>
+				<kbd class="hotkey-kbd">R</kbd>
 			</button>
 			<button
 				v-else

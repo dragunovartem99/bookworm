@@ -37,23 +37,34 @@ export async function advanceOpponent({
 	return "interrupted";
 }
 
+export function pathStepDelay(index: number, total: number): number {
+	const remaining = total - index;
+	if (remaining === 1) return 140;
+	if (remaining === 2) return 80;
+
+	const trunkCount = Math.max(1, total - 2);
+	return Math.max(10, Math.min(40, Math.floor(320 / trunkCount)));
+}
+
 export async function walkPath({
 	position,
 	moves,
 	active,
 	onPosition,
+	delayFor = pathStepDelay,
 }: {
 	position: TrainingPosition;
 	moves: RepertoireMove[];
 	active: () => boolean;
 	onPosition: (position: TrainingPosition) => void;
+	delayFor?: (index: number, total: number) => number;
 }): Promise<boolean> {
 	let current = position;
-	for (const move of moves) {
-		await wait(100);
+	for (let index = 0; index < moves.length; index++) {
+		await wait(delayFor(index, moves.length));
 		if (!active()) return false;
 
-		current = positionAfterMove({ position: current, move });
+		current = positionAfterMove({ position: current, move: moves[index]! });
 		onPosition(current);
 	}
 

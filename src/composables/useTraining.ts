@@ -15,6 +15,7 @@ import { useCardSelection } from "./useCardSelection";
 import { useOpponent } from "./useOpponent";
 import { useTrainingMoves } from "./useTrainingMoves";
 import { useTrainingPersistence } from "./useTrainingPersistence";
+import { useTrainingPremove } from "./useTrainingPremove";
 
 type TrainingOptions = {
 	study: ComputedRef<Study | null>;
@@ -81,6 +82,13 @@ export function useTraining({
 		restartTraining,
 		playMove,
 		revealMove,
+		...useTrainingPremove({
+			session,
+			isMoveNew,
+			eligibleMoves: (position) => position.moves,
+			playMove,
+			getToken,
+		}),
 		nextCard: () => {
 			invalidate();
 			chooseNextCard(false);

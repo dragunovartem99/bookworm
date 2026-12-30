@@ -52,6 +52,10 @@ describe("continuation board routing", () => {
 			boardFen: computed(() => "training-fen"),
 			boardDests: computed(() => new Map()),
 			canMove: computed(() => true),
+			canPremove: computed(() => true),
+			premove: ref<BoardMoveInput | null>(null),
+			setPremove: vi.fn<(move: BoardMoveInput) => void>(),
+			clearPremove: vi.fn<() => void>(),
 			lastMove: computed(() => null),
 			hintArrows: computed(() => []),
 		};

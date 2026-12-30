@@ -1,20 +1,30 @@
 import type { ComputedRef } from "vue";
 
 import { movePrompt } from "../lib/move-prompt";
-import type { RepertoireMove, TrainingCard } from "../lib/types";
+import { walkPath } from "../lib/opponent";
+import { positionAtPath } from "../lib/repertoire";
+import type { Chapter, RepertoireMove, TrainingCard } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
+
+type SelectionOptions = {
+	session: TrainingSessionState;
+	cards: ComputedRef<TrainingCard[]>;
+	currentChapter: ComputedRef<Chapter | undefined>;
+	nextCard: (force: boolean) => TrainingCard | undefined;
+	isMoveNew: (move: RepertoireMove) => boolean;
+	getToken: () => number;
+	invalidate: () => void;
+};
 
 export function useCardSelection({
 	session,
 	cards,
+	currentChapter,
 	nextCard,
 	isMoveNew,
-}: {
-	session: TrainingSessionState;
-	cards: ComputedRef<TrainingCard[]>;
-	nextCard: (force: boolean) => TrainingCard | undefined;
-	isMoveNew: (move: RepertoireMove) => boolean;
-}) {
+	getToken,
+	invalidate,
+}: SelectionOptions) {
 	function setCard(card: TrainingCard) {
 		const { position, move } = card;
 		const isNew = isMoveNew(move);
@@ -30,11 +40,43 @@ export function useCardSelection({
 		});
 	}
 
+	// Show how the target position is reached along its exact line instead of teleporting.
+	async function walkToCard(card: TrainingCard, start: TrainingCard["position"]) {
+		const token = getToken();
+		session.targetMoveId.value = undefined;
+		session.hadMistake.value = false;
+		session.currentPosition.value = start;
+		session.status.value = "opponent";
+		session.statusMessage.value = { key: "training.prompt.walkingPath" };
+
+		const finished = await walkPath({
+			position: start,
+			moves: card.position.path,
+			active: () => token === getToken(),
+			onPosition: (next) => {
+				session.currentPosition.value = next;
+			},
+		});
+		// Invalidate so premoves queued during the walk are dropped before setCard.
+		if (finished && token === getToken()) {
+			invalidate();
+			setCard(card);
+		}
+	}
+
+	function openCard(card: TrainingCard) {
+		const start = currentChapter.value
+			? positionAtPath({ chapter: currentChapter.value, path: [] })
+			: undefined;
+		if (start && card.position.path.length > 0) void walkToCard(card, start);
+		else setCard(card);
+	}
+
 	function chooseNextCard(force = false) {
 		const next = nextCard(force);
 
 		if (next) {
-			setCard(next);
+			openCard(next);
 			return;
 		}
 

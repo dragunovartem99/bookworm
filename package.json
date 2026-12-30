@@ -16,6 +16,7 @@
 	"scripts": {
 		"build": "vue-tsc --noEmit && vite build",
 		"dev": "vite",
+		"flow": "flow",
 		"format": "oxfmt --write",
 		"format:check": "oxfmt --check",
 		"lint": "oxlint --fix",
@@ -37,6 +38,7 @@
 		"vue-router": "^5.7.6"
 	},
 	"devDependencies": {
+		"@dragunovartem99/flow": "^1.0.0",
 		"@dragunovartem99/oxfmt-config": "^2.2.0",
 		"@dragunovartem99/oxlint-config": "^3.1.0",
 		"@tabler/icons": "^3.61.0",

@@ -868,18 +868,13 @@ cg-board square.oc.move-dest {
 		left 300ms ease;
 }
 
-.memory-track-recalled {
+.memory-track-fresh {
 	left: 0;
-	background: #3a6285;
+	background: var(--accent);
 }
 
 .memory-track-due {
-	background: var(--accent);
-	box-shadow: 0 0 8px rgb(138 203 255 / 35%);
-}
-
-.queue-stats .due-review-active strong {
-	color: var(--accent);
+	background: #3a6285;
 }
 
 .queue-stats {

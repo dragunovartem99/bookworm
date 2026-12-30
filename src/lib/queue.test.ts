@@ -86,16 +86,19 @@ describe("getQueueStats", () => {
 				now: date,
 			});
 
-		expect(read(now)).toEqual({
+		const today = read(now);
+		expect(today).toMatchObject({
 			new: 1,
 			learning: 1,
 			dueReview: 0,
 			recalledPercent: 33,
 			dueReviewPercent: 0,
 		});
+		expect(today.freshPercent).toBeCloseTo(100 / 3);
 
 		const tomorrow = read(new Date(now.getTime() + 24 * 60 * 60_000));
 		expect(tomorrow.dueReview).toBe(1);
+		expect(tomorrow.freshPercent).toBe(0);
 		expect(tomorrow.dueReviewPercent).toBeCloseTo(100 / 3);
 	});
 });

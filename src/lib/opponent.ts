@@ -1,5 +1,5 @@
 import { positionAfterMove, turnFromFen } from "./repertoire";
-import type { BoardColor, TrainingPosition } from "./types";
+import type { BoardColor, RepertoireMove, TrainingPosition } from "./types";
 
 const wait = (duration: number) =>
 	new Promise((resolve) => {
@@ -35,4 +35,27 @@ export async function advanceOpponent({
 	}
 
 	return "interrupted";
+}
+
+export async function walkPath({
+	position,
+	moves,
+	active,
+	onPosition,
+}: {
+	position: TrainingPosition;
+	moves: RepertoireMove[];
+	active: () => boolean;
+	onPosition: (position: TrainingPosition) => void;
+}): Promise<boolean> {
+	let current = position;
+	for (const move of moves) {
+		await wait(100);
+		if (!active()) return false;
+
+		current = positionAfterMove({ position: current, move });
+		onPosition(current);
+	}
+
+	return active();
 }

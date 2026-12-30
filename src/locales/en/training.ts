@@ -21,6 +21,7 @@ export default {
 			lineComplete: "Line complete",
 			tryInstead: "Try {move} instead",
 			opponentTurn: "Opponent to move…",
+			walkingPath: "Moving to position…",
 			endOfLine: "You’ve reached the end of this line",
 			noMovesForColor:
 				"No moves to practice for this color. Try switching sides or choosing another chapter",

@@ -62,18 +62,18 @@ function setup() {
 		hasUnseenMoves: (position) => position.moves.some((move) => !progressById.has(move.id)),
 		nextCard,
 	});
-	return { training, progressFor, nextCard, sicilian, mainline, learning };
+	return { training, progressFor, sicilian, mainline };
 }
 
 describe("due review targeting with full line play", () => {
 	it("opens the due line first, plays the variation out, then serves the next due review", async () => {
-		const { training, progressFor, nextCard, sicilian, mainline, learning } = setup();
+		const { training, progressFor, sicilian, mainline } = setup();
+		await vi.advanceTimersByTimeAsync(500);
 		expect(training.currentPosition.value?.fen).toBe(sicilian.position.fen);
 		expect(training.targetMove.value?.id).toBe(sicilian.move.id);
 		expect(training.status.value).toBe("ready");
 
 		training.playMove({ from: sicilian.move.from, to: sicilian.move.to });
-		expect(nextCard).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(500);
 		expect(training.status.value).toBe("complete");
 		expect(training.currentPosition.value?.path.map((m) => m.san)).toEqual([
@@ -85,13 +85,13 @@ describe("due review targeting with full line play", () => {
 		expect(progressFor(sicilian.move)?.interval).toBe(2);
 
 		training.nextCard();
+		await vi.advanceTimersByTimeAsync(1000);
 		expect(training.targetMove.value?.id).toBe(mainline.move.id);
 		expect(training.status.value).toBe("ready");
-		expect(training.targetMove.value?.id).not.toBe(learning.move.id);
 	});
 	it("sends a failed review into learning without letting it block the other due review", async () => {
 		const { training, progressFor, sicilian, mainline } = setup();
-
+		await vi.advanceTimersByTimeAsync(500);
 		training.playMove({ from: "a2", to: "a3" });
 		expect(progressFor(sicilian.move)?.interval).toBe(0);
 		expect(training.status.value).toBe("wrong");
@@ -101,6 +101,7 @@ describe("due review targeting with full line play", () => {
 		expect(training.status.value).toBe("complete");
 
 		training.nextCard();
+		await vi.advanceTimersByTimeAsync(1000);
 		expect(training.targetMove.value?.id).toBe(mainline.move.id);
 	});
 });

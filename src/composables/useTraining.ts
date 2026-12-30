@@ -48,8 +48,11 @@ export function useTraining({
 	const { chooseNextCard } = useCardSelection({
 		session,
 		cards,
+		currentChapter,
 		nextCard: (force) => nextCard({ force }),
 		isMoveNew,
+		getToken,
+		invalidate,
 	});
 	const { runOpponent } = useOpponent({
 		session,
@@ -77,6 +80,11 @@ export function useTraining({
 		getToken,
 	});
 
+	const pickNext = (force: boolean) => {
+		invalidate();
+		chooseNextCard(force);
+	};
+
 	return {
 		...session,
 		targetMove,
@@ -90,13 +98,7 @@ export function useTraining({
 			playMove,
 			getToken,
 		}),
-		nextCard: () => {
-			invalidate();
-			chooseNextCard(false);
-		},
-		practiceAnyway: () => {
-			invalidate();
-			chooseNextCard(true);
-		},
+		nextCard: () => pickNext(false),
+		practiceAnyway: () => pickNext(true),
 	};
 }

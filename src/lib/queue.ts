@@ -12,6 +12,7 @@ export type QueueStats = {
 	learning: number;
 	dueReview: number;
 	recalledPercent: number;
+	freshPercent: number;
 	dueReviewPercent: number;
 };
 
@@ -43,6 +44,7 @@ export function getQueueStats({ cards, progressFor, now }: QueueOptions): QueueS
 		learning,
 		dueReview,
 		recalledPercent: cards.length > 0 ? Math.round((recalled / cards.length) * 100) : 0,
+		freshPercent: cards.length > 0 ? ((recalled - dueReview) / cards.length) * 100 : 0,
 		dueReviewPercent: cards.length > 0 ? (dueReview / cards.length) * 100 : 0,
 	};
 }

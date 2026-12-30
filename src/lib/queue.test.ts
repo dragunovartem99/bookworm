@@ -91,7 +91,11 @@ describe("getQueueStats", () => {
 			learning: 1,
 			dueReview: 0,
 			recalledPercent: 33,
+			dueReviewPercent: 0,
 		});
-		expect(read(new Date(now.getTime() + 24 * 60 * 60_000)).dueReview).toBe(1);
+
+		const tomorrow = read(new Date(now.getTime() + 24 * 60 * 60_000));
+		expect(tomorrow.dueReview).toBe(1);
+		expect(tomorrow.dueReviewPercent).toBeCloseTo(100 / 3);
 	});
 });

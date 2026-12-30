@@ -7,7 +7,12 @@ import { useTraining } from "./useTraining";
 
 beforeEach(() => {
 	vi.useFakeTimers();
+	const store = new Map<string, string>();
 	vi.stubGlobal("window", { setTimeout, clearTimeout });
+	vi.stubGlobal("sessionStorage", {
+		getItem: (key: string) => store.get(key) ?? null,
+		setItem: (key: string, value: string) => store.set(key, value),
+	});
 });
 
 afterEach(() => {

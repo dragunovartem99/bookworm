@@ -9,9 +9,13 @@ import { useTraining } from "./useTraining";
 
 beforeEach(() => {
 	vi.useFakeTimers();
+	const s = new Map<string, string>();
 	vi.stubGlobal("window", { setTimeout, clearTimeout });
+	vi.stubGlobal("sessionStorage", {
+		getItem: (k: string) => s.get(k) ?? null,
+		setItem: (k: string, v: string) => void s.set(k, v),
+	});
 });
-
 afterEach(() => {
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
@@ -19,41 +23,32 @@ afterEach(() => {
 
 const DAY = 24 * 60 * 60_000;
 const PGN = "1. e4 e5 (1... c5 2. Nf3 (2. c3) d6) 2. Nf3 Nc6 3. Bb5 *";
-
 function setup() {
 	const study = parseStudy({ id: "study", url: "", pgn: PGN, now: new Date(0) });
 	const chapter = study.chapters[0]!;
 	const cards = chapterCards({ chapter, color: "white" });
 	const now = new Date();
-	const base = { interval: 1, reviews: 1, lapses: 0 };
-	const due = (days: number): CardProgress => ({
-		...base,
-		due: new Date(now.getTime() + days * DAY).toISOString(),
-	});
-	const sicilian = cards.find(
-		(card) => card.move.san === "Nf3" && card.position.path.some((m) => m.san === "c5")
-	)!;
+	const due = (daysAgo: number) =>
+		reviewCard({ result: "recalled", now: new Date(now.getTime() - daysAgo * DAY) });
+	const nf3 = (inSicilian: boolean) =>
+		cards.find(
+			(c) =>
+				c.move.san === "Nf3" && c.position.path.some((m) => m.san === "c5") === inSicilian
+		)!;
+	const sicilian = nf3(true);
+	const learning = nf3(false);
 	const mainline = cards.find((card) => card.move.san === "Bb5")!;
-	const learning = cards.find(
-		(card) => card.move.san === "Nf3" && !card.position.path.some((m) => m.san === "c5")
-	)!;
 
 	const progressById = new Map<string, CardProgress>([
-		[sicilian.move.id, due(-2)],
-		[mainline.move.id, due(-1)],
+		[sicilian.move.id, due(4)],
+		[mainline.move.id, due(3)],
 		[learning.move.id, reviewCard({ result: "guided", now })],
 	]);
 	const progressFor = (move: RepertoireMove) => progressById.get(move.id);
 	const nextCard = vi.fn<({ force }: { force: boolean }) => TrainingCard | undefined>(
 		({ force }) =>
-			pickNextCard({
-				cards,
-				progressFor: (card) => progressFor(card.move),
-				force,
-				now: new Date(),
-			})
+			pickNextCard({ cards, progressFor: (c) => progressFor(c.move), force, now: new Date() })
 	);
-
 	const training = useTraining({
 		study: computed(() => study),
 		currentChapter: computed(() => chapter),
@@ -73,7 +68,6 @@ function setup() {
 describe("due review targeting with full line play", () => {
 	it("opens the due line first, plays the variation out, then serves the next due review", async () => {
 		const { training, progressFor, nextCard, sicilian, mainline, learning } = setup();
-
 		expect(training.currentPosition.value?.fen).toBe(sicilian.position.fen);
 		expect(training.targetMove.value?.id).toBe(sicilian.move.id);
 		expect(training.status.value).toBe("ready");
@@ -81,7 +75,6 @@ describe("due review targeting with full line play", () => {
 		training.playMove({ from: sicilian.move.from, to: sicilian.move.to });
 		expect(nextCard).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(500);
-
 		expect(training.status.value).toBe("complete");
 		expect(training.currentPosition.value?.path.map((m) => m.san)).toEqual([
 			"e4",
@@ -96,14 +89,12 @@ describe("due review targeting with full line play", () => {
 		expect(training.status.value).toBe("ready");
 		expect(training.targetMove.value?.id).not.toBe(learning.move.id);
 	});
-
 	it("sends a failed review into learning without letting it block the other due review", async () => {
 		const { training, progressFor, sicilian, mainline } = setup();
 
 		training.playMove({ from: "a2", to: "a3" });
 		expect(progressFor(sicilian.move)?.interval).toBe(0);
 		expect(training.status.value).toBe("wrong");
-
 		training.playMove({ from: sicilian.move.from, to: sicilian.move.to });
 		expect(progressFor(sicilian.move)?.interval).toBe(0);
 		await vi.advanceTimersByTimeAsync(500);

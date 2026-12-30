@@ -47,13 +47,13 @@ function playFromMemory(
 	position: TrainingPosition,
 	now: Date
 ) {
+	const targetMove = position.moves[0]!;
 	const result = resolveTrainingMove({
-		position,
-		from: position.moves[0]!.from,
-		to: position.moves[0]!.to,
+		targetMove,
+		from: targetMove.from,
+		to: targetMove.to,
 		hadMistake: false,
 		isMoveNew: (m) => !session.progressFor(m),
-		eligibleMoves: (pos) => pos.moves,
 	});
 	assert.ok(result.kind === "continue");
 	session.play(result.move, result.review, now);

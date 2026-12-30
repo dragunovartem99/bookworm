@@ -15,7 +15,6 @@ describe("mistake hint target", () => {
 			status: ref("wrong"),
 			isMoveNew: () => true,
 			needsReview: () => true,
-			eligibleMoves: (candidate) => candidate.moves,
 			targetMove: computed(() => target),
 		});
 

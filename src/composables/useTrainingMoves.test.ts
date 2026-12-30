@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { computed } from "vue";
 
 import type { RepertoireMove, ReviewResult, TrainingPosition } from "../lib/types";
@@ -16,90 +16,74 @@ function fixture() {
 		fen: "after-e4",
 		children: [],
 	};
+	const sibling: RepertoireMove = { ...move, id: "e5", san: "d4", from: "d2", to: "d4" };
 	const position: TrainingPosition = {
 		id: "start",
 		fen: "start",
-		moves: [move],
+		moves: [move, sibling],
 		path: [],
 		branchLevel: 0,
 	};
 	const session = createTrainingSessionState();
 	session.currentPosition.value = position;
+	session.targetMoveId.value = move.id;
 	session.status.value = "ready";
 	const reviews: Review[] = [];
+	const chooseNextCard = vi.fn<() => void>();
 	const moves = useTrainingMoves({
 		session,
+		targetMove: computed(() =>
+			position.moves.find((candidate) => candidate.id === session.targetMoveId.value)
+		),
 		reviewMove: (review) => reviews.push(review),
 		isMoveNew: () => false,
-		eligibleMoves: () => [move],
-		runOpponent: () => Promise.resolve(),
-		getToken: () => 0,
+		chooseNextCard,
 	});
 
-	return { ...moves, session, reviews };
+	return { ...moves, session, reviews, chooseNextCard, move, sibling };
 }
 
 describe("useTrainingMoves", () => {
-	it("records a mistake immediately and continues the line after correction as guided", () => {
-		const { playMove, session, reviews } = fixture();
+	it("records a mistake once, then advances to the next card after a guided correction", () => {
+		const { playMove, session, reviews, chooseNextCard, move } = fixture();
 
-		playMove({ from: "d2", to: "d4" });
+		playMove({ from: "c2", to: "c4" });
+		playMove({ from: "g2", to: "g4" });
 
-		expect(reviews).toEqual([expect.objectContaining({ result: "failed" })]);
+		expect(reviews).toEqual([{ move, result: "failed" }]);
 		expect(session.sessionReviews.value).toBe(1);
 		expect(session.status.value).toBe("wrong");
+		expect(chooseNextCard).not.toHaveBeenCalled();
 
-		playMove({ from: "e2", to: "e4" });
+		playMove({ from: move.from, to: move.to });
 
 		expect(reviews).toEqual([
-			{ move: expect.objectContaining({ id: "e4" }), result: "failed" },
-			{ move: expect.objectContaining({ id: "e4" }), result: "guided" },
+			{ move, result: "failed" },
+			{ move, result: "guided" },
 		]);
-		expect(session.sessionReviews.value).toBe(2);
-		expect(session.status.value).toBe("correct");
+		expect(chooseNextCard).toHaveBeenCalledTimes(1);
 	});
 
-	it("keeps mistake attribution and reveal on the selected card's target move", () => {
-		const { session, reviews } = fixture();
-		const target: RepertoireMove = {
-			id: "d4",
-			san: "d4",
-			from: "d2",
-			to: "d4",
-			fen: "after-d4",
-			children: [],
-		};
-		const first = session.currentPosition.value!.moves[0]!;
-		session.currentPosition.value!.moves = [first, target];
-		session.targetMoveId.value = target.id;
-		const moves = useTrainingMoves({
-			session,
-			targetMove: computed(() => target),
-			reviewMove: (review) => reviews.push(review),
-			isMoveNew: () => false,
-			eligibleMoves: (candidate) => candidate.moves,
-			runOpponent: () => Promise.resolve(),
-			getToken: () => 0,
-		});
+	it("does not credit a different repertoire reply at the same fork to the target card", () => {
+		const { playMove, reviews, chooseNextCard, move, sibling } = fixture();
 
-		moves.playMove({ from: "c2", to: "c4" });
-		expect(reviews[0]).toEqual({ move: target, result: "failed" });
+		playMove({ from: sibling.from, to: sibling.to });
 
-		moves.revealMove();
-		expect(reviews).toHaveLength(1);
+		expect(reviews).toEqual([{ move, result: "failed" }]);
+		expect(chooseNextCard).not.toHaveBeenCalled();
+	});
+
+	it("records revealing a move once and prompts for the target move", () => {
+		const { revealMove, reviews, session, move, chooseNextCard } = fixture();
+
+		revealMove();
+		revealMove();
+
+		expect(reviews).toEqual([{ move, result: "failed" }]);
 		expect(session.statusMessage.value).toEqual({
 			key: "training.prompt.playMove",
-			params: { move: "d4" },
+			params: { move: "e4" },
 		});
-	});
-
-	it("records revealing a move as one mistake", () => {
-		const { revealMove, reviews } = fixture();
-
-		revealMove();
-		revealMove();
-
-		expect(reviews).toHaveLength(1);
-		expect(reviews[0]?.result).toBe("failed");
+		expect(chooseNextCard).not.toHaveBeenCalled();
 	});
 });

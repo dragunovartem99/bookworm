@@ -37,6 +37,7 @@ describe("training card lifecycle", () => {
 
 		expect(select(now)?.position.id).toBe("first");
 		progressById.set("first", reviewCard({ result: "guided", now }));
+		// Just-guided card is already active in learning and due immediately.
 		expect(select(now)?.position.id).toBe("first");
 
 		progressById.set(
@@ -55,14 +56,14 @@ describe("training card lifecycle", () => {
 		expect(select(later, true)).toBeDefined();
 	});
 
-	it("uses the same learning-before-review order in forced and normal modes", () => {
+	it("serves due reviews ahead of learning cards in both normal and forced modes", () => {
 		const progressById = new Map<string, CardProgress>([
 			["first", reviewCard({ result: "guided", now })],
 			["review", { due: now.toISOString(), interval: 2, reviews: 1, lapses: 0 }],
 		]);
 		const select = lifecycleQueue([card("review", 0), card("first", 1)], progressById);
 
-		expect(select(now, false)?.position.id).toBe("first");
-		expect(select(now, true)?.position.id).toBe("first");
+		expect(select(now, false)?.position.id).toBe("review");
+		expect(select(now, true)?.position.id).toBe("review");
 	});
 });

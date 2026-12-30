@@ -49,11 +49,12 @@ export function getQueueStats({ cards, progressFor, now }: QueueOptions): QueueS
 	};
 }
 
-// Failed moves still in learning come first, then guided learning (FIFO), then due reviews, then new cards.
-function priorityOf(progress?: CardProgress) {
-	if (!progress) return 3;
-	if (progress.interval === 0) return progress.lapses > 0 ? 0 : 1;
-	return 2;
+// Same order as the queue stat tiles: due reviews, learning cards, then new cards.
+// Extra practice (force) falls back to already-introduced cards, least recently reviewed first.
+function priorityOf(progress: CardProgress | undefined, now: Date): number {
+	if (progress && progress.interval === 0) return 1;
+	if (!progress) return 2;
+	return isDue({ progress, now }) ? 0 : 3;
 }
 
 export function pickNextCard({
@@ -63,15 +64,23 @@ export function pickNextCard({
 	now,
 }: QueueOptions & { force: boolean }): TrainingCard | undefined {
 	const candidates = cards.map((card) => ({ card, progress: progressFor(card) }));
+	const hasProgress = candidates.some(({ progress }) => progress);
 	const pool = candidates.filter(({ progress }) => {
-		return force || !progress || progress.interval === 0 || isDue({ progress, now });
+		if (!force) return !progress || progress.interval === 0 || isDue({ progress, now });
+		return hasProgress ? Boolean(progress) : true;
 	});
 
 	return pool.toSorted((a, b) => {
-		const rankDiff = priorityOf(a.progress) - priorityOf(b.progress);
+		const aRank = priorityOf(a.progress, now);
+		const rankDiff = aRank - priorityOf(b.progress, now);
 		if (rankDiff !== 0) return rankDiff;
-
 		if (!a.progress || !b.progress) return a.card.order - b.card.order;
+
+		if (aRank === 3) {
+			const lastA = a.progress.lastReviewed ?? a.progress.due;
+			const lastB = b.progress.lastReviewed ?? b.progress.due;
+			return lastA.localeCompare(lastB) || a.card.order - b.card.order;
+		}
 
 		return a.progress.due.localeCompare(b.progress.due) || a.card.order - b.card.order;
 	})[0]?.card;

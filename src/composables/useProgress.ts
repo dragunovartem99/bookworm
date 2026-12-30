@@ -2,7 +2,7 @@ import type { ComputedRef, Ref } from "vue";
 
 import { moveProgressKey } from "../lib/card-path";
 import { reviewLocalCard } from "../lib/local-edits";
-import { eligibleReplies, needsReplyReview } from "../lib/replies";
+import { needsReplyReview } from "../lib/replies";
 import type {
 	BoardColor,
 	Chapter,
@@ -10,7 +10,6 @@ import type {
 	RepertoireMove,
 	Study,
 	TrainingCard,
-	TrainingPosition,
 	ReviewResult,
 } from "../lib/types";
 import { commitLocalEdit } from "../lib/user-storage";
@@ -47,10 +46,6 @@ export function useProgress({
 		return !state.value.progress[keyFor(move)];
 	}
 
-	function hasUnseenMoves(position: TrainingPosition) {
-		return position.moves.some(isMoveNew);
-	}
-
 	function reviewMove({ move, result }: { move: RepertoireMove; result: ReviewResult }) {
 		const key = keyFor(move);
 		commitLocalEdit({
@@ -59,13 +54,9 @@ export function useProgress({
 		});
 	}
 
-	function eligibleMoves(position: TrainingPosition) {
-		return eligibleReplies({ position, isMoveNew, progressForMove });
-	}
-
 	function needsReview(move: RepertoireMove) {
 		return needsReplyReview({ move, progressForMove });
 	}
 
-	return { progressFor, isMoveNew, needsReview, hasUnseenMoves, eligibleMoves, reviewMove };
+	return { progressFor, isMoveNew, needsReview, reviewMove };
 }

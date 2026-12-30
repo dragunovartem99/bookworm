@@ -5,9 +5,8 @@ export type TrainingSummary = {
 	schedule: "dueNow" | "nextReview";
 };
 
-// Single source of truth for the end-of-line / caught-up summary card. Derived
-// only from session status and scheduled queue availability so a page reload
-// renders the exact same text, hint and primary button.
+// Derived from caughtUp status and scheduled queue availability so reloads
+// render the exact same text and primary button.
 export function trainingSummary({
 	status,
 	hasScheduledCard,
@@ -15,7 +14,7 @@ export function trainingSummary({
 	status: SessionStatus;
 	hasScheduledCard: boolean;
 }): TrainingSummary | undefined {
-	if (status !== "complete" && status !== "caughtUp") return undefined;
+	if (status !== "caughtUp") return undefined;
 
 	return hasScheduledCard
 		? { primary: "continue", schedule: "dueNow" }

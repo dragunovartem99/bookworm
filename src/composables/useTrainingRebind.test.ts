@@ -30,6 +30,8 @@ describe("useTrainingPersistence study re-sync", () => {
 				session,
 				chooseNextCard,
 				invalidate: () => {},
+				runOpponent: () => Promise.resolve(),
+				getToken: () => 0,
 			});
 		});
 		chooseNextCard.mockClear();

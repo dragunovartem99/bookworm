@@ -74,6 +74,8 @@ export function useTraining({
 		session,
 		chooseNextCard,
 		invalidate,
+		runOpponent,
+		getToken,
 	});
 
 	return {

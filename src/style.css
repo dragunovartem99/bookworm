@@ -850,16 +850,36 @@ cg-board square.oc.move-dest {
 }
 
 .memory-track {
-	height: 3px;
+	position: relative;
+	height: 6px;
 	margin: 16px 0 14px;
+	overflow: hidden;
+	border-radius: 999px;
 	background: #303c48;
 }
 
 .memory-track span {
+	position: absolute;
+	top: 0;
 	display: block;
 	height: 100%;
+	transition:
+		width 300ms ease,
+		left 300ms ease;
+}
+
+.memory-track-recalled {
+	left: 0;
 	background: var(--accent);
-	transition: width 300ms ease;
+}
+
+.memory-track-due {
+	background: #e68f00;
+	box-shadow: -1px 0 0 var(--surface);
+}
+
+.queue-stats .due-review-active strong {
+	color: #f0a030;
 }
 
 .queue-stats {

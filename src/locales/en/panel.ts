@@ -2,6 +2,8 @@ export default {
 	panel: {
 		reviewProgress: "Review progress",
 		recalled: "{percent}% recalled",
+		memoryTrackHint:
+			"Blue — recalled moves not due yet, gold — recalled moves that are due for review",
 		streakUnit: "days",
 		pointsUnit: "pts",
 		gamificationHint:

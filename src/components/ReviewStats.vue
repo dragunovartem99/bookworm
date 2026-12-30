@@ -25,13 +25,29 @@ const { userStats, streakState, formattedPoints, gamificationTitle } = useGamifi
 			<h2>{{ t("panel.reviewProgress") }}</h2>
 			<span>{{ t("panel.recalled", { percent: stats.recalledPercent }) }}</span>
 		</div>
-		<div class="memory-track">
-			<span :style="{ width: `${stats.recalledPercent}%` }" />
+		<div
+			class="memory-track"
+			:title="t('panel.memoryTrackHint')"
+		>
+			<span
+				class="memory-track-recalled"
+				:style="{ width: `${stats.recalledPercent}%` }"
+			/>
+			<span
+				v-if="stats.dueReview > 0"
+				class="memory-track-due"
+				:style="{
+					width: `${stats.dueReviewPercent}%`,
+					left: `${Math.max(0, stats.recalledPercent - stats.dueReviewPercent)}%`,
+				}"
+			/>
 		</div>
 		<div class="queue-stats">
 			<div><strong>{{ stats.new }}</strong><span>{{ t("panel.new") }}</span></div>
 			<div><strong>{{ stats.learning }}</strong><span>{{ t("panel.learning") }}</span></div>
-			<div><strong>{{ stats.dueReview }}</strong><span>{{ t("panel.dueReview") }}</span></div>
+			<div :class="{ 'due-review-active': stats.dueReview > 0 }">
+				<strong>{{ stats.dueReview }}</strong><span>{{ t("panel.dueReview") }}</span>
+			</div>
 		</div>
 		<div
 			class="gam-row"

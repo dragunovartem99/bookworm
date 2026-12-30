@@ -55,6 +55,7 @@ export function useTrainingPersistence(options: PersistenceOptions) {
 		session.sessionReviews.value = 0;
 		session.currentPosition.value = null;
 		session.visitedFens.clear();
+		session.targetMoveId.value = undefined;
 		session.hadMistake.value = false;
 
 		if (!restore || !restoreTraining()) options.chooseNextCard();

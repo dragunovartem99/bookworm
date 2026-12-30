@@ -6,6 +6,7 @@ import type { SessionStatus, StatusMessage, TrainingPosition } from "../lib/type
 export type TrainingSessionState = {
 	visitedFens: Set<string>;
 	currentPosition: Ref<TrainingPosition | null>;
+	targetMoveId: Ref<string | undefined>;
 	status: Ref<SessionStatus>;
 	statusMessage: Ref<StatusMessage>;
 	hadMistake: Ref<boolean>;
@@ -17,6 +18,7 @@ export function createTrainingSessionState(): TrainingSessionState {
 	return {
 		visitedFens: new Set<string>(),
 		currentPosition: ref<TrainingPosition | null>(null),
+		targetMoveId: ref<string>(),
 		status: ref("ready"),
 		statusMessage: ref<StatusMessage>({ key: "training.prompt.findMove" }),
 		hadMistake: ref(false),

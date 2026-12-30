@@ -1,3 +1,5 @@
+import type { ComputedRef } from "vue";
+
 import { positionAfterMove } from "../lib/repertoire";
 import { resolveTrainingMove } from "../lib/training-move";
 import type { RepertoireMove, ReviewResult, TrainingPosition } from "../lib/types";
@@ -5,6 +7,7 @@ import type { TrainingSessionState } from "./createTrainingSessionState";
 
 type MoveTools = {
 	session: TrainingSessionState;
+	targetMove?: ComputedRef<RepertoireMove | undefined>;
 	reviewMove: (review: { move: RepertoireMove; result: ReviewResult }) => void;
 	isMoveNew: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
@@ -26,6 +29,7 @@ function advancePosition({
 	session,
 }: MoveTools & { position: TrainingPosition; move: RepertoireMove }) {
 	session.visitedFens.add(position.fen);
+	session.targetMoveId.value = undefined;
 	session.currentPosition.value = positionAfterMove({ position, move });
 }
 
@@ -47,6 +51,7 @@ function playTrainingMove({
 		to,
 		promotion,
 		hadMistake: session.hadMistake.value,
+		targetMove: tools.targetMove?.value,
 	});
 
 	if (result.kind === "mistake") {
@@ -60,19 +65,9 @@ function playTrainingMove({
 		return;
 	}
 
-	if (result.kind === "continue") {
-		tools.reviewMove({ move: result.move, result: result.review });
-		session.sessionReviews.value += 1;
-	}
-
+	tools.reviewMove({ move: result.move, result: result.review });
+	session.sessionReviews.value += 1;
 	advancePosition({ ...tools, position, move: result.move });
-
-	if (result.kind === "retry") {
-		session.status.value = "complete";
-		session.statusMessage.value = { key: "training.prompt.reviewMissedNext" };
-		return;
-	}
-
 	session.status.value = "correct";
 	void tools.runOpponent(tools.getToken());
 }
@@ -82,7 +77,7 @@ function revealTrainingMove(tools: MoveTools) {
 	const position = session.currentPosition.value;
 	if (!position) return;
 
-	const target = tools.eligibleMoves(position)[0];
+	const target = tools.targetMove?.value ?? tools.eligibleMoves(position)[0];
 	registerMistake({ ...tools, move: target });
 	session.status.value = "wrong";
 	session.statusMessage.value = {

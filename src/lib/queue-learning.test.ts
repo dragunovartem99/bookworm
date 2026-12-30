@@ -54,15 +54,22 @@ describe("pickNextCard learning priority", () => {
 		expect(read(now)?.position.id).toBe("mainline");
 	});
 
-	it("prioritizes due 10-minute learning cards over reviews, but not while they wait", () => {
-		const cards = [card("review", 0), card("learning", 1)];
+	it("puts the just-failed card first even in forced extra practice", () => {
+		const cards = [card("fresh", 0), card("review", 1), card("failed", 2)];
+		const review: CardProgress = { due: "2026-01-05", interval: 5, reviews: 4, lapses: 0 };
 		const progressById = new Map<string, CardProgress>([
-			["review", { due: "2025-12-01T00:00:00.000Z", interval: 3, reviews: 2, lapses: 0 }],
-			["learning", reviewCard({ result: "guided", now })],
+			["review", review],
+			["failed", reviewCard({ result: "failed", now })],
 		]);
-		const read = reader(cards, progressById);
+		const select = (force: boolean) =>
+			pickNextCard({
+				cards,
+				progressFor: (candidate) => progressById.get(candidate.position.id),
+				force,
+				now,
+			})?.position.id;
 
-		expect(read(now)?.position.id).toBe("review");
-		expect(read(new Date(now.getTime() + 10 * 60_000))?.position.id).toBe("learning");
+		expect(select(false)).toBe("failed");
+		expect(select(true)).toBe("failed");
 	});
 });

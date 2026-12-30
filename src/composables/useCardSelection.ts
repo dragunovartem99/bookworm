@@ -30,6 +30,7 @@ export function useCardSelection({
 		snapshot: TrainingSessionSnapshot;
 	}) {
 		showPosition(position);
+		session.targetMoveId.value = undefined;
 		session.visitedFens.clear();
 		snapshot.visitedFens.forEach((fen) => session.visitedFens.add(fen));
 		session.hadMistake.value = snapshot.hadMistake;
@@ -41,6 +42,7 @@ export function useCardSelection({
 	function setPosition(card: TrainingCard) {
 		const position = card.position;
 		const isNew = hasUnseenMoves(position);
+		session.targetMoveId.value = card.move.id;
 		const newMoves = position.moves.filter((move) => isMoveNew(move));
 		const message = positionPrompt({ position, newMoves });
 

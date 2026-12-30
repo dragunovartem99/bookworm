@@ -45,6 +45,13 @@ export function getQueueStats({ cards, progressFor, now }: QueueOptions): QueueS
 	};
 }
 
+// Failed moves still in learning come first, then guided learning (FIFO), then due reviews, then new cards.
+function priorityOf(progress?: CardProgress) {
+	if (!progress) return 3;
+	if (progress.interval === 0) return progress.lapses > 0 ? 0 : 1;
+	return 2;
+}
+
 export function pickNextCard({
 	cards,
 	progressFor,
@@ -53,29 +60,15 @@ export function pickNextCard({
 }: QueueOptions & { force: boolean }): TrainingCard | undefined {
 	const candidates = cards.map((card) => ({ card, progress: progressFor(card) }));
 	const pool = candidates.filter(({ progress }) => {
-		return force || !progress || isDue({ progress, now });
+		return force || !progress || progress.interval === 0 || isDue({ progress, now });
 	});
 
 	return pool.toSorted((a, b) => {
-		// Learning and relearning cards that are due right now (including positions
-		// just failed and corrected) come before regular reviews, Anki-style.
-		const aLearningDue = Boolean(
-			a.progress && a.progress.interval === 0 && isDue({ progress: a.progress, now })
-		);
-		const bLearningDue = Boolean(
-			b.progress && b.progress.interval === 0 && isDue({ progress: b.progress, now })
-		);
-		if (aLearningDue !== bLearningDue) return aLearningDue ? -1 : 1;
+		const rankDiff = priorityOf(a.progress) - priorityOf(b.progress);
+		if (rankDiff !== 0) return rankDiff;
 
-		if (!a.progress && !b.progress) {
-			return a.card.order - b.card.order;
-		}
+		if (!a.progress || !b.progress) return a.card.order - b.card.order;
 
-		if (!a.progress) return 1;
-		if (!b.progress) return -1;
-
-		const aDate = force ? (a.progress.lastReviewed ?? "") : a.progress.due;
-		const bDate = force ? (b.progress.lastReviewed ?? "") : b.progress.due;
-		return aDate.localeCompare(bDate) || a.card.order - b.card.order;
+		return a.progress.due.localeCompare(b.progress.due) || a.card.order - b.card.order;
 	})[0]?.card;
 }

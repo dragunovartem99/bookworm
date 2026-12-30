@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
 import type {
@@ -41,6 +41,9 @@ export function useTraining({
 	nextCard,
 }: TrainingOptions) {
 	const session = createTrainingSessionState();
+	const targetMove = computed(() =>
+		session.currentPosition.value?.moves.find((move) => move.id === session.targetMoveId.value)
+	);
 	const advanceToken = ref(0);
 	const getToken = () => advanceToken.value;
 	const invalidate = () => (advanceToken.value += 1);
@@ -62,6 +65,7 @@ export function useTraining({
 	});
 	const { playMove, revealMove } = useTrainingMoves({
 		session,
+		targetMove,
 		reviewMove,
 		isMoveNew,
 		eligibleMoves,
@@ -79,6 +83,7 @@ export function useTraining({
 	});
 	return {
 		...session,
+		targetMove,
 		restartTraining,
 		playMove,
 		revealMove,

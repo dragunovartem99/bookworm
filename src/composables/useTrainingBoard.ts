@@ -13,6 +13,7 @@ export function useTrainingBoard({
 	isMoveNew,
 	needsReview,
 	eligibleMoves,
+	targetMove,
 }: {
 	currentChapter: ComputedRef<Chapter | undefined>;
 	currentPosition: Ref<TrainingPosition | null>;
@@ -20,6 +21,7 @@ export function useTrainingBoard({
 	isMoveNew: (move: RepertoireMove) => boolean;
 	needsReview: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
+	targetMove?: ComputedRef<RepertoireMove | undefined>;
 }) {
 	const branchesVisible = ref(false);
 	const canMove = computed(
@@ -70,7 +72,7 @@ export function useTrainingBoard({
 			return position.moves.filter((move) => isMoveNew(move)).map((move) => arrowFor(move));
 		}
 		if (status.value === "wrong") {
-			const target = eligibleMoves(position)[0];
+			const target = targetMove?.value ?? eligibleMoves(position)[0];
 			return target ? [arrowFor(target)] : [];
 		}
 

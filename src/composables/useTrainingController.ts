@@ -44,6 +44,7 @@ export function useTrainingController({
 		isMoveNew,
 		needsReview,
 		eligibleMoves,
+		targetMove: training.targetMove,
 	});
 
 	return {

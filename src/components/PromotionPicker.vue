@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 
-import type { PromotionLetter,BoardColor } from "../lib/types";
+import type { PromotionLetter, BoardColor } from "../lib/types";
 
 const ROLES: {
 	role: string;

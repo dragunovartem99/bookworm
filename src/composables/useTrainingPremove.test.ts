@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, nextTick, ref } from "vue";
 
 import { parseStudy, positionAtPath } from "../lib/repertoire";
-import type { BoardMoveInput,TrainingCard } from "../lib/types";
+import type { BoardMoveInput, TrainingCard } from "../lib/types";
 import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useTraining } from "./useTraining";
 import { useTrainingPremove } from "./useTrainingPremove";

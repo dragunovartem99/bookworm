@@ -3,7 +3,7 @@ import type { Square } from "chess.js";
 
 import type { MaiaClient } from "../composables/useMaiaClient";
 import { maiaSettingsFor } from "./maia/settings";
-import type { BoardMoveInput,BoardColor } from "./types";
+import type { BoardMoveInput, BoardColor } from "./types";
 
 export type PlayOutcome = {
 	key: string;

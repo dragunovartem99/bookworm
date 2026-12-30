@@ -1,3 +1,5 @@
+import type { MaiaPromotion } from "@dragunovartem99/maia";
+
 export type BoardColor = "white" | "black";
 
 export type SessionStatus =
@@ -91,4 +93,12 @@ export type PersistedState = {
 	progress: Record<string, CardProgress>;
 	preferences: Preferences;
 	stats?: UserStats;
+};
+
+export type PromotionLetter = MaiaPromotion;
+
+export type BoardMoveInput = {
+	from: string;
+	to: string;
+	promotion?: PromotionLetter;
 };

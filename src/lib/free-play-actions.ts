@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 
 import { tryPlayerMove } from "./free-play";
 import type { createFreePlayStore } from "./free-play-store";
-import type { BoardMoveInput } from "./maia/position";
+import type { BoardMoveInput } from "./types";
 
 export function createFreePlayGameActions(deps: {
 	store: ReturnType<typeof createFreePlayStore>;

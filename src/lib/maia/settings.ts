@@ -1,6 +1,6 @@
-export const MAIA_ELO_MIN = 600;
-export const MAIA_ELO_MAX = 2600;
-export const MAIA_ELO_DEFAULT = 1500;
+import { MAIA_SAMPLING, clampMaiaElo } from "@dragunovartem99/maia";
+
+export { MAIA_ELO_DEFAULT, MAIA_ELO_MAX, MAIA_ELO_MIN, MAIA_SAMPLING } from "@dragunovartem99/maia";
 
 export type MaiaSettings = {
 	elo: number;
@@ -8,16 +8,10 @@ export type MaiaSettings = {
 	topP: number;
 };
 
-// Training sparring uses Maia3's concentrated preset (`sample_from_logits`): cuts the blunder
-// tail and plays near argmax (~40 Elo below it in the 3,000-game arena vs ~300 Elo for full softmax).
-// t-chess keeps full softmax on purpose for its human-like persona.
-export const MAIA_SAMPLING = { temperature: 0.5, topP: 0.9 } as const;
-
-// Paper (Chessformer): Elo interpolates weak/strong embeddings and was trained on 22 Lichess
-// blitz bins (600–2600 in 100-point steps plus the two tails). Any integer in this range is valid.
+// Training sparring uses Maia3's concentrated preset: cuts the blunder tail while keeping
+// typical human moves at the chosen Lichess blitz Elo.
 export function clampElo(elo: number): number {
-	if (!Number.isFinite(elo)) return MAIA_ELO_DEFAULT;
-	return Math.min(MAIA_ELO_MAX, Math.max(MAIA_ELO_MIN, Math.round(elo)));
+	return clampMaiaElo(elo);
 }
 
 export function maiaSettingsFor(elo: number): MaiaSettings {

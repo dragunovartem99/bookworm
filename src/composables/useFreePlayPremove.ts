@@ -3,8 +3,7 @@ import type { Ref } from "vue";
 
 import { isPlayersTurn, isPromotionTarget } from "../lib/free-play";
 import type { FreePlaySnapshot } from "../lib/free-play-store";
-import type { BoardMoveInput } from "../lib/maia/position";
-import type { BoardColor } from "../lib/types";
+import type { BoardMoveInput,BoardColor } from "../lib/types";
 
 export function useFreePlayPremove({
 	snapshot,

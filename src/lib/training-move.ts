@@ -1,4 +1,4 @@
-import type { RepertoireMove, ReviewResult, StatusMessage, TrainingPosition } from "./types";
+import type { RepertoireMove, ReviewResult, TrainingPosition } from "./types";
 
 export type TrainingMoveResult =
 	| { kind: "mistake"; target?: RepertoireMove }
@@ -40,19 +40,4 @@ export function resolveTrainingMove({
 		move,
 		review: hadMistake || isMoveNew(move) ? "guided" : "recalled",
 	};
-}
-
-export function trainingPrompt({
-	position,
-	targetMove,
-	isNew,
-}: {
-	position: TrainingPosition;
-	targetMove: RepertoireMove;
-	isNew: boolean;
-}): StatusMessage {
-	if (isNew) return { key: "training.prompt.playMove", params: { move: targetMove.san } };
-	if (position.moves.length > 1) return { key: "training.prompt.replyFromMemory" };
-
-	return { key: "training.prompt.playFromMemory" };
 }

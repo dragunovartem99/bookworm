@@ -1,4 +1,6 @@
-import type { BoardColor, SessionStatus, StatusMessage } from "./types";
+import type { TrainingSessionState } from "../composables/createTrainingSessionState";
+import { positionAtPath } from "./repertoire";
+import type { BoardColor, Chapter, SessionStatus, StatusMessage, TrainingPosition } from "./types";
 
 export type TrainingSessionContext = {
 	studyId: string;
@@ -59,6 +61,38 @@ export function loadSessionSnapshot(
 	} catch {
 		return undefined;
 	}
+}
+
+export function resolveSnapshotPosition(
+	snapshot: TrainingSessionSnapshot,
+	chapter: Chapter
+): { position: TrainingPosition; targetMoveId?: string } | undefined {
+	if (!snapshot.path) return undefined;
+	const position = positionAtPath({ chapter, path: snapshot.path });
+	if (!position) return undefined;
+
+	return {
+		position,
+		targetMoveId: position.moves.some((move) => move.id === snapshot.targetMoveId)
+			? snapshot.targetMoveId
+			: undefined,
+	};
+}
+
+export function sessionSnapshotOf(
+	context: TrainingSessionContext,
+	session: TrainingSessionState
+): TrainingSessionSnapshot {
+	return {
+		...context,
+		version: 1,
+		path: session.currentPosition.value?.path.map((move) => move.id) ?? null,
+		targetMoveId: session.targetMoveId.value,
+		status: session.status.value,
+		statusMessage: session.statusMessage.value,
+		hadMistake: session.hadMistake.value,
+		sessionReviews: session.sessionReviews.value,
+	};
 }
 
 function isStatusMessage(value: unknown): value is StatusMessage {

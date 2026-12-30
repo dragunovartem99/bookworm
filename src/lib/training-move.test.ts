@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveTrainingMove, trainingPrompt } from "./training-move";
+import { resolveTrainingMove } from "./training-move";
 import type { RepertoireMove, TrainingPosition } from "./types";
 
 const move: RepertoireMove = {
@@ -84,25 +84,6 @@ describe("resolveTrainingMove", () => {
 		expect(resolveTrainingMove({ ...promoOptions, promotion: "r" })).toEqual({
 			kind: "mistake",
 			target: queen,
-		});
-	});
-});
-
-describe("trainingPrompt", () => {
-	it("names a new target move on the selected card without naming sibling variations", () => {
-		const other = { ...move, id: "d4", san: "d4" };
-		expect(
-			trainingPrompt({
-				position: { ...position, moves: [move, other] },
-				targetMove: other,
-				isNew: true,
-			})
-		).toEqual({ key: "training.prompt.playMove", params: { move: "d4" } });
-	});
-
-	it("asks for recall without naming the move on a known card", () => {
-		expect(trainingPrompt({ position, targetMove: move, isNew: false })).toEqual({
-			key: "training.prompt.playFromMemory",
 		});
 	});
 });

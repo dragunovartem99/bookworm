@@ -1,55 +1,18 @@
 import { watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
-import { positionAtPath } from "../lib/repertoire";
+import { rebindSessionPosition, resetSessionPosition } from "../lib/session-position";
+import {
+	loadSessionSnapshot,
+	resolveSnapshotPosition,
+	saveSessionSnapshot,
+	sessionSnapshotOf,
+} from "../lib/training-session-store";
+import type { TrainingSessionContext } from "../lib/training-session-store";
 import type { BoardColor, Chapter, Study } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
-import { useTrainingSnapshot } from "./useTrainingSnapshot";
 
-function resetSessionPosition(session: TrainingSessionState) {
-	session.hadMistake.value = false;
-	session.currentPosition.value = null;
-	session.targetMoveId.value = undefined;
-}
-
-// Re-syncing a study replaces chapter/move objects in place; rebind to the fresh tree.
-function watchChapterRebind(
-	currentChapter: ComputedRef<Chapter | undefined>,
-	session: TrainingSessionState,
-	chooseNextCard: (force: boolean) => void
-) {
-	watch(currentChapter, (chapter, previous) => {
-		if (
-			!chapter ||
-			!previous ||
-			chapter.id !== previous.id ||
-			chapter.moves === previous.moves
-		) {
-			return;
-		}
-		const current = session.currentPosition.value;
-		const rebound = current
-			? positionAtPath({ chapter, path: current.path.map((move) => move.id) })
-			: undefined;
-		if (!rebound) return chooseNextCard(false);
-
-		session.currentPosition.value = rebound;
-		const hasTarget = rebound.moves.some((move) => move.id === session.targetMoveId.value);
-		const summary = ["complete", "caughtUp", "empty"].includes(session.status.value);
-		if (!summary && !hasTarget) chooseNextCard(false);
-	});
-}
-
-export function useTrainingPersistence({
-	study,
-	currentChapter,
-	selectedColor,
-	session,
-	chooseNextCard,
-	invalidate,
-	runOpponent,
-	getToken,
-}: {
+type PersistenceOptions = {
 	study: ComputedRef<Study | null>;
 	currentChapter: ComputedRef<Chapter | undefined>;
 	selectedColor: Ref<BoardColor>;
@@ -58,20 +21,59 @@ export function useTrainingPersistence({
 	invalidate: () => void;
 	runOpponent: (token: number) => Promise<void>;
 	getToken: () => number;
-}) {
-	const { restoreSnapshot } = useTrainingSnapshot({
-		study,
-		currentChapter,
-		selectedColor,
-		session,
-		runOpponent,
-		getToken,
-	});
+};
+
+export function useTrainingPersistence(options: PersistenceOptions) {
+	const { study, currentChapter, selectedColor, session } = options;
+	const contextOf = (): TrainingSessionContext | undefined =>
+		study.value && currentChapter.value
+			? {
+					studyId: study.value.id,
+					chapterId: currentChapter.value.id,
+					color: selectedColor.value,
+				}
+			: undefined;
+
+	watch(
+		[
+			session.currentPosition,
+			session.status,
+			session.statusMessage,
+			session.hadMistake,
+			session.sessionReviews,
+			session.targetMoveId,
+		],
+		() => {
+			const context = contextOf();
+			if (context) saveSessionSnapshot(sessionSnapshotOf(context, session));
+		},
+		{ flush: "sync" }
+	);
+
+	function restoreSnapshot(): boolean {
+		const context = contextOf();
+		const chapter = currentChapter.value;
+		if (!context || !chapter) return false;
+		const snapshot = loadSessionSnapshot(context);
+		if (!snapshot) return false;
+		const restored = resolveSnapshotPosition(snapshot, chapter);
+		if (!restored) return false;
+
+		session.currentPosition.value = restored.position;
+		session.targetMoveId.value = restored.targetMoveId;
+		session.hadMistake.value = snapshot.hadMistake;
+		session.status.value = snapshot.status;
+		session.statusMessage.value = snapshot.statusMessage;
+		session.sessionReviews.value = snapshot.sessionReviews;
+		if (snapshot.status === "opponent") void options.runOpponent(options.getToken());
+		return true;
+	}
+
 	const resetToQueue = () => {
-		invalidate();
+		options.invalidate();
 		session.sessionReviews.value = 0;
 		resetSessionPosition(session);
-		chooseNextCard(false);
+		options.chooseNextCard(false);
 	};
 
 	let initial = true;
@@ -86,7 +88,9 @@ export function useTrainingPersistence({
 		},
 		{ immediate: true }
 	);
-	watchChapterRebind(currentChapter, session, chooseNextCard);
+	watch(currentChapter, (chapter, previous) =>
+		rebindSessionPosition(chapter, previous, session, options.chooseNextCard)
+	);
 
 	return { restartTraining: resetToQueue };
 }

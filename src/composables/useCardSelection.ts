@@ -1,6 +1,6 @@
 import type { ComputedRef } from "vue";
 
-import { trainingPrompt } from "../lib/training-move";
+import { movePrompt } from "../lib/move-prompt";
 import type { RepertoireMove, TrainingCard } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
 
@@ -23,7 +23,11 @@ export function useCardSelection({
 		session.currentPosition.value = position;
 		session.hadMistake.value = false;
 		session.status.value = isNew ? "learn" : "ready";
-		session.statusMessage.value = trainingPrompt({ position, targetMove: move, isNew });
+		session.statusMessage.value = movePrompt({
+			position,
+			targetMove: move,
+			newMoves: position.moves.filter(isMoveNew),
+		});
 	}
 
 	function chooseNextCard(force = false) {

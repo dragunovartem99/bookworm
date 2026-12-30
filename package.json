@@ -29,7 +29,7 @@
 	},
 	"dependencies": {
 		"@dragunovartem99/maia": "^0.1.1",
-		"@dragunovartem99/vue-chessground": "^0.1.0",
+		"@dragunovartem99/vue-chessground": "^0.2.0",
 		"@lichess-org/chessground": "^10.5.0",
 		"chess.js": "^1.4.0",
 		"chessops": "^0.15.2",

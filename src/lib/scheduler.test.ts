@@ -25,14 +25,13 @@ describe("reviewCard", () => {
 		expect(Date.parse(second.due)).toBe(nextDay.getTime() + 2 * 24 * 60 * 60_000);
 	});
 
-	it("schedules a guided card for unaided recall in ten minutes", () => {
+	it("keeps a guided card in immediate learning until recalled without hints", () => {
 		const card = reviewCard({ result: "guided", now });
 
-		expect(card.due).toBe("2026-01-01T12:10:00.000Z");
+		expect(card.due).toBe(now.toISOString());
 		expect(card.interval).toBe(0);
 		expect(card.reviews).toBe(0);
-		const dueAt = new Date(now.getTime() + 11 * 60_000);
-		expect(reviewCard({ progress: card, result: "recalled", now: dueAt }).interval).toBe(1);
+		expect(reviewCard({ progress: card, result: "recalled", now }).interval).toBe(1);
 	});
 
 	it("makes a mistake immediately available for another attempt", () => {

@@ -53,7 +53,7 @@ export function reviewCard({
 
 	if (result === "guided") {
 		return {
-			due: new Date(now.getTime() + 10 * MINUTE).toISOString(),
+			due: now.toISOString(),
 			interval: 0,
 			reviews: progress?.reviews ?? 0,
 			lapses: progress?.lapses ?? 0,
@@ -61,9 +61,7 @@ export function reviewCard({
 		};
 	}
 
-	// Only graduated review cards (interval > 0) keep their deadline and interval
-	// on early extra practice. Learning cards graduate immediately on unaided
-	// recall, otherwise they earn recall points while stuck in learning.
+	// Graduated review cards keep their deadline on extra practice before it.
 	if (progress && progress.interval > 0 && !isDue({ progress, now })) {
 		return { ...progress, lastReviewed: now.toISOString() };
 	}

@@ -20,7 +20,6 @@ export default {
 			playFromMemory: "Сыграйте ход по памяти",
 			lineComplete: "Линия завершена",
 			tryInstead: "Вместо этого попробуйте {move}",
-			reviewMissedNext: "Дальше повторим пропущенную позицию",
 			opponentTurn: "Ход соперника…",
 			endOfLine: "Вы дошли до конца этой линии",
 			noMovesForColor:

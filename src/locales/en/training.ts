@@ -20,7 +20,6 @@ export default {
 			playFromMemory: "Play from memory",
 			lineComplete: "Line complete",
 			tryInstead: "Try {move} instead",
-			reviewMissedNext: "Review the missed position next",
 			opponentTurn: "Opponent to move…",
 			endOfLine: "You’ve reached the end of this line",
 			noMovesForColor:

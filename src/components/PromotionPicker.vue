@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 
-import type { PromotionLetter } from "../lib/maia/position";
-import type { BoardColor } from "../lib/types";
+import type { PromotionLetter, BoardColor } from "../lib/types";
 
 const ROLES: {
 	role: string;

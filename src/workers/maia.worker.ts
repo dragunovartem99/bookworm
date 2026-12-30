@@ -1,8 +1,7 @@
-import { downloadModel } from "../lib/maia/download";
-import { maiaMove } from "../lib/maia/maia";
-import type { BoardMoveInput } from "../lib/maia/position";
-import { createMaiaSession } from "../lib/maia/session";
+import { createWebMaia } from "@dragunovartem99/maia/web";
+
 import type { MaiaSettings } from "../lib/maia/settings";
+import type { BoardMoveInput } from "../lib/types";
 
 export type MaiaWorkerRequest =
 	| { type: "ready" }
@@ -18,30 +17,35 @@ const MODEL_URL = new URL(
 	self.location.origin
 ).href;
 
-const session = createMaiaSession({ load: () => downloadModel({ url: MODEL_URL }) });
+const maia = createWebMaia({ model: MODEL_URL, cacheName: "maia" });
 const post = self.postMessage.bind(self);
 let queue = Promise.resolve();
 
 async function answer(request: MaiaWorkerRequest): Promise<void> {
 	if (request.type === "ready") {
-		await session.ready();
+		await maia.ready();
 		post({ type: "ready" } satisfies MaiaWorkerResponse);
 		return;
 	}
 
-	const move = await maiaMove({
-		session,
+	const move = await maia.move({
 		fen: request.fen,
 		elo: request.settings.elo,
 		temperature: request.settings.temperature,
 		topP: request.settings.topP,
 	});
-	post({ type: "move", id: request.id, move } satisfies MaiaWorkerResponse);
+	const boardMove: BoardMoveInput | undefined = move
+		? {
+				from: move.from,
+				to: move.to,
+				...(move.promotion ? { promotion: move.promotion } : {}),
+			}
+		: undefined;
+	post({ type: "move", id: request.id, move: boardMove } satisfies MaiaWorkerResponse);
 }
 
 self.addEventListener("message", (event: MessageEvent<MaiaWorkerRequest>) => {
 	const request = event.data;
-	// Serialized so a move can never overtake a model download or a position before it.
 	queue = queue
 		.then(() => answer(request))
 		.catch((error: unknown) =>

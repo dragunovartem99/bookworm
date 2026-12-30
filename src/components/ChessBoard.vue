@@ -5,8 +5,7 @@ import { onMounted, ref, watch } from "vue";
 
 import { arrowShapes, boardConfig } from "../lib/board-config";
 import { isPromotionTarget } from "../lib/free-play";
-import type { PromotionLetter } from "../lib/maia/position";
-import type { BoardColor, HintArrow } from "../lib/types";
+import type { PromotionLetter, BoardColor, HintArrow } from "../lib/types";
 import PromotionPicker from "./PromotionPicker.vue";
 
 const props = defineProps<{

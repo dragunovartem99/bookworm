@@ -2,7 +2,6 @@ import type { RepertoireMove, ReviewResult, TrainingPosition } from "./types";
 
 export type TrainingMoveResult =
 	| { kind: "mistake"; target?: RepertoireMove }
-	| { kind: "retry"; move: RepertoireMove }
 	| { kind: "continue"; move: RepertoireMove; review: Exclude<ReviewResult, "failed"> };
 
 export function resolveTrainingMove({
@@ -11,6 +10,7 @@ export function resolveTrainingMove({
 	to,
 	hadMistake,
 	promotion,
+	targetMove,
 	isMoveNew,
 	eligibleMoves,
 }: {
@@ -19,6 +19,7 @@ export function resolveTrainingMove({
 	to: string;
 	promotion?: string;
 	hadMistake: boolean;
+	targetMove?: RepertoireMove;
 	isMoveNew: (move: RepertoireMove) => boolean;
 	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
 }): TrainingMoveResult {
@@ -27,13 +28,16 @@ export function resolveTrainingMove({
 	const move = promotion
 		? candidates.find((candidate) => candidate.promotion === promotion)
 		: (candidates.find((candidate) => !candidate.promotion) ?? candidates[0]);
+	const fallback =
+		targetMove && position.moves.some((candidate) => candidate.id === targetMove.id)
+			? targetMove
+			: eligible[0];
 
-	if (!move) return { kind: "mistake", target: eligible[0] };
-	if (hadMistake) return { kind: "retry", move };
+	if (!move) return { kind: "mistake", target: fallback };
 
 	return {
 		kind: "continue",
 		move,
-		review: isMoveNew(move) ? "guided" : "recalled",
+		review: hadMistake || isMoveNew(move) ? "guided" : "recalled",
 	};
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computed } from "vue";
 
 import type { RepertoireMove, ReviewResult, TrainingPosition } from "../lib/types";
 import { createTrainingSessionState } from "./createTrainingSessionState";
@@ -39,7 +40,7 @@ function fixture() {
 }
 
 describe("useTrainingMoves", () => {
-	it("records a mistake immediately and stops the line after correction", () => {
+	it("records a mistake immediately and continues the line after correction as guided", () => {
 		const { playMove, session, reviews } = fixture();
 
 		playMove({ from: "d2", to: "d4" });
@@ -50,9 +51,46 @@ describe("useTrainingMoves", () => {
 
 		playMove({ from: "e2", to: "e4" });
 
+		expect(reviews).toEqual([
+			{ move: expect.objectContaining({ id: "e4" }), result: "failed" },
+			{ move: expect.objectContaining({ id: "e4" }), result: "guided" },
+		]);
+		expect(session.sessionReviews.value).toBe(2);
+		expect(session.status.value).toBe("correct");
+	});
+
+	it("keeps mistake attribution and reveal on the selected card's target move", () => {
+		const { session, reviews } = fixture();
+		const target: RepertoireMove = {
+			id: "d4",
+			san: "d4",
+			from: "d2",
+			to: "d4",
+			fen: "after-d4",
+			children: [],
+		};
+		const first = session.currentPosition.value!.moves[0]!;
+		session.currentPosition.value!.moves = [first, target];
+		session.targetMoveId.value = target.id;
+		const moves = useTrainingMoves({
+			session,
+			targetMove: computed(() => target),
+			reviewMove: (review) => reviews.push(review),
+			isMoveNew: () => false,
+			eligibleMoves: (candidate) => candidate.moves,
+			runOpponent: () => Promise.resolve(),
+			getToken: () => 0,
+		});
+
+		moves.playMove({ from: "c2", to: "c4" });
+		expect(reviews[0]).toEqual({ move: target, result: "failed" });
+
+		moves.revealMove();
 		expect(reviews).toHaveLength(1);
-		expect(session.sessionReviews.value).toBe(1);
-		expect(session.status.value).toBe("complete");
+		expect(session.statusMessage.value).toEqual({
+			key: "training.prompt.playMove",
+			params: { move: "d4" },
+		});
 	});
 
 	it("records revealing a move as one mistake", () => {

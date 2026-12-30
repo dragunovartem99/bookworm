@@ -18,7 +18,7 @@ function card(id: string, order: number): TrainingCard {
 }
 
 const now = new Date("2026-01-01T00:00:00.000Z");
-const tenMinutesLater = new Date(now.getTime() + 10 * 60_000);
+const later = new Date(now.getTime() + 5_000);
 
 function lifecycleQueue(cards: TrainingCard[], progressById: Map<string, CardProgress>) {
 	return (date: Date, force = false) =>
@@ -31,37 +31,38 @@ function lifecycleQueue(cards: TrainingCard[], progressById: Map<string, CardPro
 }
 
 describe("training card lifecycle", () => {
-	it("waits for the 10-minute deadline once no new cards remain", () => {
+	it("keeps learning cards active without timers until recalled without hints", () => {
 		const progressById = new Map<string, CardProgress>();
 		const select = lifecycleQueue([card("first", 0), card("second", 1)], progressById);
 
 		expect(select(now)?.position.id).toBe("first");
 		progressById.set("first", reviewCard({ result: "guided", now }));
-		expect(select(now)?.position.id).toBe("second");
+		expect(select(now)?.position.id).toBe("first");
 
-		progressById.set("second", reviewCard({ result: "guided", now }));
-		expect(select(now)).toBeUndefined();
-		expect(select(tenMinutesLater)?.position.id).toBe("first");
+		progressById.set(
+			"first",
+			reviewCard({ progress: progressById.get("first"), result: "recalled", now })
+		);
+		expect(select(now)?.position.id).toBe("second");
+		progressById.set("second", reviewCard({ result: "guided", now: later }));
+		expect(select(later)?.position.id).toBe("second");
+
+		progressById.set(
+			"second",
+			reviewCard({ progress: progressById.get("second"), result: "recalled", now: later })
+		);
+		expect(select(later)).toBeUndefined();
+		expect(select(later, true)).toBeDefined();
 	});
 
-	it("graduates learning cards on early recall and keeps graduated reviews waiting", () => {
-		const progressById = new Map<string, CardProgress>();
-		const select = lifecycleQueue([card("first", 0), card("second", 1)], progressById);
-		progressById.set("first", reviewCard({ result: "guided", now }));
-		progressById.set(
-			"second",
-			reviewCard({ result: "guided", now: new Date(now.getTime() - 60_000) })
-		);
+	it("uses the same learning-before-review order in forced and normal modes", () => {
+		const progressById = new Map<string, CardProgress>([
+			["first", reviewCard({ result: "guided", now })],
+			["review", { due: now.toISOString(), interval: 2, reviews: 1, lapses: 0 }],
+		]);
+		const select = lifecycleQueue([card("review", 0), card("first", 1)], progressById);
 
-		const earlyAt = new Date(now.getTime() + 60_000);
-		expect(select(earlyAt, true)?.position.id).toBe("second");
-
-		progressById.set(
-			"second",
-			reviewCard({ progress: progressById.get("second"), result: "recalled", now: earlyAt })
-		);
-		expect(progressById.get("second")?.interval).toBe(1);
-		expect(select(earlyAt)).toBeUndefined();
-		expect(select(earlyAt, true)?.position.id).toBe("first");
+		expect(select(now, false)?.position.id).toBe("first");
+		expect(select(now, true)?.position.id).toBe("first");
 	});
 });

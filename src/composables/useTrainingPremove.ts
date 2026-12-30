@@ -1,8 +1,7 @@
 import { computed, ref, watch } from "vue";
 
-import type { BoardMoveInput } from "../lib/maia/position";
 import { resolveTrainingMove } from "../lib/training-move";
-import type { RepertoireMove, TrainingPosition } from "../lib/types";
+import type { BoardMoveInput, RepertoireMove, TrainingPosition } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
 
 function isApplicablePremove({

@@ -35,6 +35,21 @@ describe("resolveTrainingMove", () => {
 		});
 	});
 
+	it("attributes a mistake to the selected card's target move rather than the first reply", () => {
+		const other: RepertoireMove = { ...move, id: "d4", san: "d4", from: "d2", to: "d4" };
+		const fork: TrainingPosition = { ...position, moves: [move, other] };
+
+		expect(
+			resolveTrainingMove({
+				...options,
+				position: fork,
+				targetMove: other,
+				from: "c2",
+				to: "c4",
+			})
+		).toEqual({ kind: "mistake", target: other });
+	});
+
 	it("distinguishes guided learning from recall", () => {
 		expect(resolveTrainingMove(options)).toMatchObject({
 			kind: "continue",
@@ -46,10 +61,11 @@ describe("resolveTrainingMove", () => {
 		});
 	});
 
-	it("ends a corrected attempt without recording a successful review", () => {
+	it("treats a corrected attempt as guided and continues the line", () => {
 		expect(resolveTrainingMove({ ...options, hadMistake: true })).toEqual({
-			kind: "retry",
+			kind: "continue",
 			move,
+			review: "guided",
 		});
 	});
 

@@ -60,7 +60,7 @@ function playFromMemory(
 }
 
 describe("unaided learning recall progress", () => {
-	it("advances points and recalledPercent together on unaided moves before 10 minutes", () => {
+	it("advances points and recalledPercent together on unaided moves after guided learning", () => {
 		const session = createSession();
 		const color = "white" as const;
 		const cards = chapterCards({ chapter: session.chapter, color });
@@ -74,7 +74,7 @@ describe("unaided learning recall progress", () => {
 		expect(statsAt(now)).toMatchObject({ new: 0, learning: 3, recalledPercent: 0 });
 		expect(session.points()).toBe(0);
 
-		// One minute later both lines are replayed from memory without arrows.
+		// Both lines are replayed from memory without arrows.
 		for (const position of positions) playFromMemory(session, position, earlyAt);
 		expect(session.points()).toBe(30);
 		expect(statsAt(earlyAt)).toMatchObject({ learning: 0, recalledPercent: 100 });

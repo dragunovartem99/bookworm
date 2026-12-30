@@ -1,5 +1,5 @@
-import type { BoardMoveInput } from "../lib/maia/position";
 import type { MaiaSettings } from "../lib/maia/settings";
+import type { BoardMoveInput } from "../lib/types";
 import type { MaiaWorkerRequest, MaiaWorkerResponse } from "../workers/maia.worker";
 
 export type MaiaClient = {

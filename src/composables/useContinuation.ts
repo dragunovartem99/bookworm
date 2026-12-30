@@ -1,8 +1,13 @@
 import { computed, watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
-import type { BoardMoveInput } from "../lib/maia/position";
-import type { BoardColor, HintArrow, RepertoireMove, TrainingPosition } from "../lib/types";
+import type {
+	BoardMoveInput,
+	BoardColor,
+	HintArrow,
+	RepertoireMove,
+	TrainingPosition,
+} from "../lib/types";
 import { useFreePlay } from "./useFreePlay";
 
 const NO_ARROWS: HintArrow[] = [];

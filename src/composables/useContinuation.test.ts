@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, effectScope, nextTick, ref } from "vue";
 
-import type { BoardMoveInput } from "../lib/maia/position";
+import type { BoardMoveInput } from "../lib/types";
 import { useContinuation } from "./useContinuation";
 import { useFreePlay } from "./useFreePlay";
 

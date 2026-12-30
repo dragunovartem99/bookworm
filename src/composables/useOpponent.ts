@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 
+import { movePrompt } from "../lib/move-prompt";
 import { advanceOpponent } from "../lib/opponent";
-import { positionPrompt } from "../lib/position-prompt";
 import type { BoardColor, RepertoireMove, TrainingPosition } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
 
@@ -41,7 +41,7 @@ export function useOpponent({
 		session.status.value = learn ? "learn" : result;
 		session.statusMessage.value =
 			current && result === "ready"
-				? positionPrompt({
+				? movePrompt({
 						position: current,
 						newMoves: current.moves.filter((move) => isMoveNew(move)),
 					})

@@ -45,11 +45,10 @@ export function useTraining({
 	const advanceToken = ref(0);
 	const getToken = () => advanceToken.value;
 	const invalidate = () => (advanceToken.value += 1);
-	const choose = (force: boolean) => nextCard({ force });
 	const { chooseNextCard } = useCardSelection({
 		session,
 		cards,
-		nextCard: choose,
+		nextCard: (force) => nextCard({ force }),
 		isMoveNew,
 	});
 	const { runOpponent } = useOpponent({

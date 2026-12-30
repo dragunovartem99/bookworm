@@ -2,7 +2,14 @@ import type { MaiaPromotion } from "@dragunovartem99/maia";
 
 export type BoardColor = "white" | "black";
 
-export type SessionStatus = "learn" | "ready" | "wrong" | "caughtUp" | "empty";
+export type SessionStatus =
+	| "learn"
+	| "ready"
+	| "wrong"
+	| "opponent"
+	| "complete"
+	| "caughtUp"
+	| "empty";
 
 export type RepertoireMove = {
 	id: string;

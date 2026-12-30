@@ -1,35 +1,44 @@
 import type { RepertoireMove, ReviewResult, StatusMessage, TrainingPosition } from "./types";
 
 export type TrainingMoveResult =
-	| { kind: "mistake"; target: RepertoireMove }
+	| { kind: "mistake"; target?: RepertoireMove }
 	| { kind: "continue"; move: RepertoireMove; review: Exclude<ReviewResult, "failed"> };
 
 export function resolveTrainingMove({
-	targetMove,
+	position,
 	from,
 	to,
-	promotion,
 	hadMistake,
+	promotion,
+	targetMove,
 	isMoveNew,
+	eligibleMoves,
 }: {
-	targetMove: RepertoireMove;
+	position: TrainingPosition;
 	from: string;
 	to: string;
 	promotion?: string;
 	hadMistake: boolean;
+	targetMove?: RepertoireMove;
 	isMoveNew: (move: RepertoireMove) => boolean;
+	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
 }): TrainingMoveResult {
-	const matches =
-		targetMove.from === from &&
-		targetMove.to === to &&
-		(targetMove.promotion ?? "") === (promotion ?? "");
+	const eligible = eligibleMoves(position);
+	const candidates = eligible.filter((move) => move.from === from && move.to === to);
+	const move = promotion
+		? candidates.find((candidate) => candidate.promotion === promotion)
+		: (candidates.find((candidate) => !candidate.promotion) ?? candidates[0]);
+	const fallback =
+		targetMove && position.moves.some((candidate) => candidate.id === targetMove.id)
+			? targetMove
+			: eligible[0];
 
-	if (!matches) return { kind: "mistake", target: targetMove };
+	if (!move) return { kind: "mistake", target: fallback };
 
 	return {
 		kind: "continue",
-		move: targetMove,
-		review: hadMistake || isMoveNew(targetMove) ? "guided" : "recalled",
+		move,
+		review: hadMistake || isMoveNew(move) ? "guided" : "recalled",
 	};
 }
 

@@ -267,7 +267,9 @@ const sidebarLineLabel = computed(() => {
 							aria-live="polite"
 						>
 							<div class="task-label-row">
-								<span class="task-label">{{ t("training.label") }}</span>
+								<span class="task-label">{{
+									status === "complete" ? t("training.done") : t("training.label")
+								}}</span>
 							</div>
 							<p class="status-text">
 								<MoveText :text="statusText" />

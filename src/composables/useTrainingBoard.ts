@@ -66,8 +66,12 @@ export function useTrainingBoard({
 		if (isFork.value && branchesVisible.value) {
 			return position.moves.map((move) => arrowFor(move));
 		}
-		if (status.value === "learn" || status.value === "wrong") {
-			const target = targetMove?.value;
+		if (status.value === "learn") {
+			if (targetMove?.value) return [arrowFor(targetMove.value)];
+			return position.moves.filter(isMoveNew).map((move) => arrowFor(move));
+		}
+		if (status.value === "wrong") {
+			const target = targetMove?.value ?? position.moves[0];
 			return target ? [arrowFor(target)] : [];
 		}
 

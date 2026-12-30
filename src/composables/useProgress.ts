@@ -10,6 +10,7 @@ import type {
 	RepertoireMove,
 	Study,
 	TrainingCard,
+	TrainingPosition,
 	ReviewResult,
 } from "../lib/types";
 import { commitLocalEdit } from "../lib/user-storage";
@@ -46,6 +47,10 @@ export function useProgress({
 		return !state.value.progress[keyFor(move)];
 	}
 
+	function hasUnseenMoves(position: TrainingPosition) {
+		return position.moves.some(isMoveNew);
+	}
+
 	function reviewMove({ move, result }: { move: RepertoireMove; result: ReviewResult }) {
 		const key = keyFor(move);
 		commitLocalEdit({
@@ -58,5 +63,5 @@ export function useProgress({
 		return needsReplyReview({ move, progressForMove });
 	}
 
-	return { progressFor, isMoveNew, needsReview, reviewMove };
+	return { progressFor, isMoveNew, needsReview, hasUnseenMoves, reviewMove };
 }

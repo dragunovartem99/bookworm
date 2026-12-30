@@ -14,7 +14,7 @@ export function trainingSummary({
 	status: SessionStatus;
 	hasScheduledCard: boolean;
 }): TrainingSummary | undefined {
-	if (status !== "caughtUp") return undefined;
+	if (status !== "complete" && status !== "caughtUp") return undefined;
 
 	return hasScheduledCard
 		? { primary: "continue", schedule: "dueNow" }

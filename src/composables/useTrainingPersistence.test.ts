@@ -24,6 +24,7 @@ function setup() {
 		selectedColor: ref("white"),
 		session,
 		chooseNextCard,
+		invalidate: () => {},
 	});
 
 	return { ...persistence, session, chooseNextCard };

@@ -14,107 +14,76 @@ const chapter = study.chapters[0]!;
 
 function boardAt({
 	path,
-	isMoveNew = () => true,
+	targetId,
+	statusValue = "ready",
+	isMoveNew = () => false,
 	needsReview = () => false,
 }: {
 	path: string[];
+	targetId?: string;
+	statusValue?: string;
 	isMoveNew?: (move: RepertoireMove) => boolean;
 	needsReview?: (move: RepertoireMove) => boolean;
 }) {
 	const position = positionAtPath({ chapter, path })!;
 	const currentPosition = ref<TrainingPosition | null>(position);
-	const status = ref("learn");
+	const status = ref(statusValue);
+	const targetMove = computed(() => position.moves.find((move) => move.id === targetId));
 	const board = useTrainingBoard({
 		currentChapter: computed(() => chapter),
 		currentPosition,
 		status,
 		isMoveNew,
 		needsReview,
-		eligibleMoves: (candidate) => candidate.moves,
+		targetMove,
 	});
 
-	return { board, currentPosition, status };
+	return { board, currentPosition, status, targetMove };
 }
 
 describe("useTrainingBoard", () => {
-	it("shows every new reply at a fork", () => {
-		const { board } = boardAt({ path: ["0"] });
-
-		expect(board.boardFen.value).toBe(currentFen(["0"]));
-		expect(board.lastMove.value?.san).toBe("e4");
-		expect(board.hintArrows.value).toEqual([
-			expect.objectContaining({ status: "new" }),
-			expect.objectContaining({ status: "new" }),
-		]);
-	});
-
-	it("automatically hints only the new reply", () => {
-		const { board } = boardAt({ path: ["0"], isMoveNew: (move) => move.san === "e5" });
-
-		expect(board.hintArrows.value.map((arrow) => arrow.move.san)).toEqual(["e5"]);
-	});
-
-	it("keeps review arrows hidden until branches are requested", () => {
-		const { board, status } = boardAt({
-			path: ["0"],
-			isMoveNew: () => false,
-			needsReview: (move) => move.san === "e5",
-		});
-		status.value = "ready";
-
-		expect(board.hintArrows.value).toEqual([]);
-
-		board.toggleBranches();
-
-		expect(board.hintArrows.value).toEqual([
-			expect.objectContaining({ status: "review" }),
-			expect.objectContaining({ status: "learned" }),
-		]);
-	});
-
-	it("marks every reply that needs review", () => {
+	it("hints only the selected new target move at a fork, not every new reply", () => {
+		const target = positionAtPath({ chapter, path: ["0"] })!.moves[1]!;
 		const { board } = boardAt({
 			path: ["0"],
-			isMoveNew: () => false,
-			needsReview: () => true,
+			targetId: target.id,
+			statusValue: "learn",
+			isMoveNew: () => true,
 		});
 
-		board.toggleBranches();
-
-		expect(board.hintArrows.value.map((arrow) => arrow.status)).toEqual(["review", "review"]);
+		expect(board.hintArrows.value.map((arrow) => arrow.move.id)).toEqual([target.id]);
 	});
 
-	it("does not automatically hint a due move in a linear review", () => {
-		const { board, status } = boardAt({
-			path: ["0", "0.0"],
-			isMoveNew: () => false,
-			needsReview: () => true,
+	it("keeps review hints hidden until branches are requested, then colors all branches", () => {
+		const { board } = boardAt({
+			path: ["0"],
+			needsReview: (move) => move.san === "e5",
 		});
-		status.value = "ready";
 
-		expect(board.isFork.value).toBe(false);
 		expect(board.hintArrows.value).toEqual([]);
+		board.toggleBranches();
+		expect(board.hintArrows.value.map((arrow) => arrow.status)).toEqual(["review", "learned"]);
 	});
 
-	it("resets branch visibility after advancing the position", async () => {
+	it("hints the failed target move on a fork after a mistake", () => {
+		const target = positionAtPath({ chapter, path: ["0"] })!.moves[1]!;
+		const { board } = boardAt({ path: ["0"], targetId: target.id, statusValue: "wrong" });
+
+		expect(board.hintArrows.value.map((arrow) => arrow.move.id)).toEqual([target.id]);
+	});
+
+	it("resets branch visibility after switching positions", async () => {
 		const { board, currentPosition } = boardAt({ path: ["0"] });
 		board.toggleBranches();
 		currentPosition.value = positionAtPath({ chapter, path: ["0", "0.0"] })!;
 		await nextTick();
-
 		expect(board.branchesVisible.value).toBe(false);
 	});
 
-	it("removes hints as soon as the opponent owns the position", () => {
-		const { board, status } = boardAt({ path: ["0"] });
-
-		status.value = "opponent";
-
+	it("removes hints when summary is shown", () => {
+		const { board, status } = boardAt({ path: ["0"], statusValue: "ready" });
+		status.value = "caughtUp";
 		expect(board.hintArrows.value).toEqual([]);
-		expect(board.boardFen.value).toBe(currentFen(["0"]));
+		expect(board.canMove.value).toBe(false);
 	});
 });
-
-function currentFen(path: string[]): string {
-	return positionAtPath({ chapter, path })!.fen;
-}

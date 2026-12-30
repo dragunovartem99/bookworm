@@ -12,7 +12,6 @@ export function useTrainingBoard({
 	status,
 	isMoveNew,
 	needsReview,
-	eligibleMoves,
 	targetMove,
 }: {
 	currentChapter: ComputedRef<Chapter | undefined>;
@@ -20,7 +19,6 @@ export function useTrainingBoard({
 	status: Ref<string>;
 	isMoveNew: (move: RepertoireMove) => boolean;
 	needsReview: (move: RepertoireMove) => boolean;
-	eligibleMoves: (position: TrainingPosition) => RepertoireMove[];
 	targetMove?: ComputedRef<RepertoireMove | undefined>;
 }) {
 	const branchesVisible = ref(false);
@@ -68,21 +66,15 @@ export function useTrainingBoard({
 		if (isFork.value && branchesVisible.value) {
 			return position.moves.map((move) => arrowFor(move));
 		}
-		if (status.value === "learn") {
-			return position.moves.filter((move) => isMoveNew(move)).map((move) => arrowFor(move));
-		}
-		if (status.value === "wrong") {
-			const target = targetMove?.value ?? eligibleMoves(position)[0];
+		if (status.value === "learn" || status.value === "wrong") {
+			const target = targetMove?.value;
 			return target ? [arrowFor(target)] : [];
 		}
 
 		return [];
 	});
 
-	watch(
-		() => currentPosition.value?.id,
-		() => (branchesVisible.value = false)
-	);
+	watch([currentPosition, () => targetMove?.value?.id], () => (branchesVisible.value = false));
 	watch([() => currentPosition.value?.id, status], async () => {
 		await nextTick();
 		if (traceElement.value) traceElement.value.scrollTop = traceElement.value.scrollHeight;

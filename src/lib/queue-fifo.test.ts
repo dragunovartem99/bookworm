@@ -17,13 +17,12 @@ function guided(at: number): CardProgress {
 }
 
 describe("learning queue FIFO", () => {
-	it("serves learning cards without timers in due order before reviews", () => {
-		const cards = [card("review", 0), card("later", 1), card("earlier", 2), card("legacy", 3)];
+	it("serves learning cards in FIFO due order once due reviews are cleared", () => {
+		const cards = [card("review", 0), card("later", 1), card("earlier", 2)];
 		const progressById = new Map<string, CardProgress>([
 			["review", { due: "2025-12-01", interval: 3, reviews: 2, lapses: 0 }],
 			["later", guided(60_000)],
 			["earlier", guided(120_000)],
-			["legacy", { due: "2026-01-01T12:10:00.000Z", interval: 0, reviews: 0, lapses: 0 }],
 		]);
 		const read = () =>
 			pickNextCard({
@@ -38,41 +37,37 @@ describe("learning queue FIFO", () => {
 				reviewCard({ progress: progressById.get(id), result: "recalled", now })
 			);
 
+		expect(read()?.position.id).toBe("review");
+		recall("review");
 		expect(read()?.position.id).toBe("earlier");
 		recall("earlier");
 		expect(read()?.position.id).toBe("later");
 		recall("later");
-		expect(read()?.position.id).toBe("legacy");
-		recall("legacy");
-		expect(read()?.position.id).toBe("review");
+		expect(read()).toBeUndefined();
 	});
 
-	it("brings a fresh mistake ahead of older guided learning cards", () => {
-		const cards = [card("guided-old", 0), card("mistake", 1), card("guided-new", 2)];
+	it("sends a just-corrected mistake to the back of the learning FIFO instead of looping on it", () => {
+		const cards = [card("guided-old", 0), card("mistake", 1)];
 		const progressById = new Map<string, CardProgress>([["guided-old", guided(600_000)]]);
 		const read = () =>
 			pickNextCard({
 				cards,
 				progressFor: (candidate) => progressById.get(candidate.position.id),
 				force: false,
-				now: new Date(),
+				now,
 			})?.position.id;
 
-		progressById.set(
-			"mistake",
-			reviewCard({ progress: guided(300_000), result: "failed", now: new Date() })
-		);
-		progressById.set("guided-new", reviewCard({ result: "guided", now }));
-
-		expect(read()).toBe("mistake");
+		const failedAt = new Date(now.getTime() - 60_000);
+		progressById.set("mistake", reviewCard({ result: "failed", now: failedAt }));
 		progressById.set(
 			"mistake",
 			reviewCard({
 				progress: progressById.get("mistake"),
-				result: "recalled",
-				now: new Date(),
+				result: "guided",
+				now: failedAt,
 			})
 		);
+		expect(progressById.get("guided-old")!.due < progressById.get("mistake")!.due).toBe(true);
 		expect(read()).toBe("guided-old");
 	});
 });

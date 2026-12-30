@@ -4,7 +4,6 @@ import type { Ref } from "vue";
 import type { SessionStatus, StatusMessage, TrainingPosition } from "../lib/types";
 
 export type TrainingSessionState = {
-	visitedFens: Set<string>;
 	currentPosition: Ref<TrainingPosition | null>;
 	targetMoveId: Ref<string | undefined>;
 	status: Ref<SessionStatus>;
@@ -16,11 +15,10 @@ export type TrainingSessionState = {
 
 export function createTrainingSessionState(): TrainingSessionState {
 	return {
-		visitedFens: new Set<string>(),
 		currentPosition: ref<TrainingPosition | null>(null),
 		targetMoveId: ref<string>(),
 		status: ref("ready"),
-		statusMessage: ref<StatusMessage>({ key: "training.prompt.findMove" }),
+		statusMessage: ref<StatusMessage>({ key: "training.prompt.playFromMemory" }),
 		hadMistake: ref(false),
 		sessionReviews: ref(0),
 		resetKey: ref(0),

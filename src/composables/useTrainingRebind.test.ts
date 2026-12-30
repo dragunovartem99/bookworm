@@ -9,11 +9,7 @@ import { useTrainingPersistence } from "./useTrainingPersistence";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("useTrainingPersistence study re-sync", () => {
-	it("keeps session state when chapter objects are replaced by a study re-sync", async () => {
-		vi.stubGlobal("sessionStorage", {
-			getItem: () => null,
-			setItem: () => {},
-		});
+	it("rebinds the current target position to a replaced chapter tree without resetting session", async () => {
 		const initial = parseStudy({
 			id: "study",
 			url: "",
@@ -23,7 +19,7 @@ describe("useTrainingPersistence study re-sync", () => {
 		const chapterRef = ref(initial.chapters[0]);
 		const studyRef = ref<Study>(initial);
 		const session = createTrainingSessionState();
-		const chooseNextCard = vi.fn<() => void>();
+		const chooseNextCard = vi.fn<(force: boolean) => void>();
 		const scope = effectScope();
 
 		scope.run(() => {
@@ -32,18 +28,16 @@ describe("useTrainingPersistence study re-sync", () => {
 				currentChapter: computed(() => chapterRef.value),
 				selectedColor: ref("white"),
 				session,
-				restorePosition: () => {},
-				runOpponent: () => Promise.resolve(),
-				getToken: () => 0,
-				invalidate: vi.fn<() => void>(),
 				chooseNextCard,
 			});
 		});
 		chooseNextCard.mockClear();
-		const path = ["0"];
-		const position = positionAtPath({ chapter: initial.chapters[0]!, path })!;
+
+		const position = positionAtPath({ chapter: initial.chapters[0]!, path: ["0"] })!;
 		session.currentPosition.value = position;
+		session.targetMoveId.value = position.moves[0]!.id;
 		session.sessionReviews.value = 5;
+		session.status.value = "ready";
 
 		const updated = parseStudy({
 			id: "study",
@@ -55,8 +49,9 @@ describe("useTrainingPersistence study re-sync", () => {
 		chapterRef.value = updated.chapters[0]!;
 		await nextTick();
 
-		expect(session.currentPosition.value?.path.map((move) => move.id)).toEqual(path);
-		expect(session.currentPosition.value?.fen).toBe(position.fen);
+		expect(session.currentPosition.value).not.toBe(position);
+		expect(session.currentPosition.value?.path.map((move) => move.id)).toEqual(["0"]);
+		expect(session.targetMoveId.value).toBe(position.moves[0]!.id);
 		expect(session.sessionReviews.value).toBe(5);
 		expect(chooseNextCard).not.toHaveBeenCalled();
 		scope.stop();

@@ -16,10 +16,6 @@ type TrainingBoard = {
 	boardFen: ComputedRef<string>;
 	boardDests: ComputedRef<Map<string, string[]>>;
 	canMove: ComputedRef<boolean>;
-	canPremove: ComputedRef<boolean>;
-	premove: Ref<BoardMoveInput | null>;
-	setPremove: (move: BoardMoveInput) => void;
-	clearPremove: () => void;
 	lastMove: ComputedRef<RepertoireMove | null>;
 	hintArrows: ComputedRef<HintArrow[]>;
 };
@@ -61,8 +57,8 @@ export function useContinuation({
 					fen: trainingBoard.boardFen.value,
 					dests: trainingBoard.boardDests.value,
 					interactive: trainingBoard.canMove.value,
-					premoveEnabled: trainingBoard.canPremove.value,
-					premove: trainingBoard.premove.value,
+					premoveEnabled: false,
+					premove: null,
 					lastMove: trainingBoard.lastMove.value,
 					hintArrows: trainingBoard.hintArrows.value,
 					resetKey: resetKey.value,
@@ -83,12 +79,10 @@ export function useContinuation({
 
 	function onBoardPremove(move: BoardMoveInput) {
 		if (freePlay.active.value) freePlay.setPremove(move);
-		else trainingBoard.setPremove(move);
 	}
 
 	function onBoardPremoveCancel() {
 		if (freePlay.active.value) freePlay.clearPremove();
-		else trainingBoard.clearPremove();
 	}
 
 	return {

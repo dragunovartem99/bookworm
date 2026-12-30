@@ -17,8 +17,12 @@ export function useTrainingController({
 	currentChapter: ComputedRef<Chapter | undefined>;
 	selectedColor: Ref<BoardColor>;
 }) {
-	const { progressFor, isMoveNew, needsReview, hasUnseenMoves, eligibleMoves, reviewMove } =
-		useProgress({ state, study, currentChapter, selectedColor });
+	const { progressFor, isMoveNew, needsReview, reviewMove } = useProgress({
+		state,
+		study,
+		currentChapter,
+		selectedColor,
+	});
 	const {
 		cards,
 		stats: queueStats,
@@ -33,8 +37,6 @@ export function useTrainingController({
 		cards,
 		reviewMove,
 		isMoveNew,
-		hasUnseenMoves,
-		eligibleMoves,
 		nextCard: nextTrainingCard,
 	});
 	const board = useTrainingBoard({
@@ -43,7 +45,6 @@ export function useTrainingController({
 		status: training.status,
 		isMoveNew,
 		needsReview,
-		eligibleMoves,
 		targetMove: training.targetMove,
 	});
 
@@ -71,10 +72,6 @@ export function useTrainingController({
 				boardFen: board.boardFen,
 				boardDests: board.boardDests,
 				canMove: board.canMove,
-				canPremove: training.canPremove,
-				premove: training.premove,
-				setPremove: training.setPremove,
-				clearPremove: training.clearPremove,
 				lastMove: board.lastMove,
 				hintArrows: board.hintArrows,
 			},

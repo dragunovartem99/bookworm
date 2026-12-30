@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveTrainingMove } from "./training-move";
+import { resolveTrainingMove, trainingPrompt } from "./training-move";
 import type { RepertoireMove, TrainingPosition } from "./types";
 
 const move: RepertoireMove = {
@@ -11,20 +11,18 @@ const move: RepertoireMove = {
 	fen: "after-e4",
 	children: [],
 };
-const position: TrainingPosition = {
-	id: "start",
-	fen: "start",
-	moves: [move],
-	path: [],
-	branchLevel: 0,
-};
+const other: RepertoireMove = { ...move, id: "d4", san: "d4", from: "d2", to: "d4" };
+
+function position(moves: RepertoireMove[]): TrainingPosition {
+	return { id: "start", fen: "start", moves, path: [], branchLevel: 0 };
+}
+
 const options = {
-	position,
+	targetMove: move,
 	from: "e2",
 	to: "e4",
 	hadMistake: false,
 	isMoveNew: () => false,
-	eligibleMoves: () => [move],
 };
 
 describe("resolveTrainingMove", () => {
@@ -35,19 +33,11 @@ describe("resolveTrainingMove", () => {
 		});
 	});
 
-	it("attributes a mistake to the selected card's target move rather than the first reply", () => {
-		const other: RepertoireMove = { ...move, id: "d4", san: "d4", from: "d2", to: "d4" };
-		const fork: TrainingPosition = { ...position, moves: [move, other] };
-
-		expect(
-			resolveTrainingMove({
-				...options,
-				position: fork,
-				targetMove: other,
-				from: "c2",
-				to: "c4",
-			})
-		).toEqual({ kind: "mistake", target: other });
+	it("requires the selected target move even when a sibling repertoire reply is played", () => {
+		expect(resolveTrainingMove({ ...options, from: other.from, to: other.to })).toEqual({
+			kind: "mistake",
+			target: move,
+		});
 	});
 
 	it("distinguishes guided learning from recall", () => {
@@ -61,7 +51,7 @@ describe("resolveTrainingMove", () => {
 		});
 	});
 
-	it("treats a corrected attempt as guided and continues the line", () => {
+	it("treats a corrected attempt as guided", () => {
 		expect(resolveTrainingMove({ ...options, hadMistake: true })).toEqual({
 			kind: "continue",
 			move,
@@ -71,19 +61,41 @@ describe("resolveTrainingMove", () => {
 
 	it("matches the exact promotion piece chosen in the picker", () => {
 		const queen = { ...move, promotion: "q", san: "e8=Q" };
-		const knight = { ...move, promotion: "n", san: "e8=N" };
-		const promoOptions = {
-			...options,
-			eligibleMoves: () => [queen, knight],
-		};
+		const target = queen;
+		const promoOptions = { ...options, targetMove: target };
 
-		expect(resolveTrainingMove({ ...promoOptions, promotion: "n" })).toMatchObject({
-			kind: "continue",
-			move: knight,
-		});
-		expect(resolveTrainingMove({ ...promoOptions, promotion: "r" })).toEqual({
-			kind: "mistake",
-			target: queen,
-		});
+		expect(
+			resolveTrainingMove({
+				...promoOptions,
+				from: queen.from,
+				to: queen.to,
+				promotion: "q",
+			})
+		).toEqual({ kind: "continue", move: queen, review: "recalled" });
+		expect(
+			resolveTrainingMove({
+				...promoOptions,
+				from: queen.from,
+				to: queen.to,
+				promotion: "r",
+			})
+		).toEqual({ kind: "mistake", target: queen });
+	});
+});
+
+describe("trainingPrompt", () => {
+	it("names and hints a new target move without pushing sibling variations", () => {
+		expect(
+			trainingPrompt({ position: position([move, other]), targetMove: other, isNew: true })
+		).toEqual({ key: "training.prompt.playMove", params: { move: "d4" } });
+	});
+
+	it("asks for recall without naming the move during review", () => {
+		expect(
+			trainingPrompt({ position: position([move, other]), targetMove: move, isNew: false })
+		).toEqual({ key: "training.prompt.replyFromMemory" });
+		expect(
+			trainingPrompt({ position: position([move]), targetMove: move, isNew: false })
+		).toEqual({ key: "training.prompt.playFromMemory" });
 	});
 });

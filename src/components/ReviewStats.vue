@@ -43,9 +43,9 @@ const { userStats, streakState, formattedPoints, gamificationTitle } = useGamifi
 			/>
 		</div>
 		<div class="queue-stats">
-			<div><strong>{{ stats.new }}</strong><span>{{ t("panel.new") }}</span></div>
-			<div><strong>{{ stats.learning }}</strong><span>{{ t("panel.learning") }}</span></div>
 			<div><strong>{{ stats.dueReview }}</strong><span>{{ t("panel.dueReview") }}</span></div>
+			<div><strong>{{ stats.learning }}</strong><span>{{ t("panel.learning") }}</span></div>
+			<div><strong>{{ stats.new }}</strong><span>{{ t("panel.new") }}</span></div>
 		</div>
 		<div
 			class="gam-row"

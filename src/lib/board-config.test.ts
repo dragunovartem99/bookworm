@@ -1,46 +1,40 @@
-import { describe, expect, it, vi } from "vitest";
+import { HINT_BRUSHES } from "@dragunovartem99/vue-chessground";
+import { describe, expect, it } from "vitest";
 
-import { boardConfig } from "./board-config";
+import { hintShapes, toBoardEvent, toSquareMove } from "./board-config";
 import type { RepertoireMove } from "./types";
 
-const move: RepertoireMove = {
+const move = {
 	id: "e4",
 	san: "e4",
 	from: "e2",
 	to: "e4",
 	fen: "fen",
 	children: [],
-};
+} as RepertoireMove;
 
-describe("board config", () => {
-	it("maps interaction, hints and callbacks into Chessground config", () => {
-		const onAfter = vi.fn<(from: string, to: string) => void>();
-		const onPremove = vi.fn<(move: { from: string; to: string }) => void>();
-		const onPremoveCancel = vi.fn<() => void>();
-		const config = boardConfig({
-			fen: "fen w - - 0 1",
-			orientation: "white",
-			dests: new Map([["e2", ["e4"]]]),
-			interactive: true,
-			premoveEnabled: true,
-			lastMove: move,
-			hintArrows: [{ move, status: "new" }],
-			onAfter,
-			onPremove,
-			onPremoveCancel,
-		});
+describe("board bridge helpers", () => {
+	it("maps hint arrows to shapes with a palette that defines their brushes", () => {
+		const shapes = hintShapes([
+			{ move, status: "new" },
+			{ move, status: "review" },
+		]);
 
-		expect(config).toMatchObject({
-			turnColor: "white",
-			lastMove: ["e2", "e4"],
-			movable: { color: "white" },
+		expect(shapes).toEqual([
+			{ orig: "e2", dest: "e4", brush: "new" },
+			{ orig: "e2", dest: "e4", brush: "review" },
+		]);
+		for (const brush of ["new", "review", "learned"]) expect(HINT_BRUSHES[brush]).toBeDefined();
+	});
+
+	it("converts package moves and premoves into bookworm inputs", () => {
+		expect(toBoardEvent({ from: "e7", to: "e8", promotion: "queen" })).toEqual({
+			from: "e7",
+			to: "e8",
+			promotion: "q",
 		});
-		expect(config.drawable?.autoShapes).toEqual([{ orig: "e2", dest: "e4", brush: "new" }]);
-		config.movable?.events?.after?.("e2", "e4", { premove: false });
-		config.premovable?.events?.set?.("g1", "f3");
-		config.premovable?.events?.unset?.();
-		expect(onAfter).toHaveBeenCalledWith("e2", "e4");
-		expect(onPremove).toHaveBeenCalledWith({ from: "g1", to: "f3" });
-		expect(onPremoveCancel).toHaveBeenCalledOnce();
+		expect(toBoardEvent({ from: "g1", to: "f3" })).toEqual({ from: "g1", to: "f3" });
+		expect(toSquareMove({ from: "a2", to: "a3" })).toEqual({ from: "a2", to: "a3" });
+		expect(toSquareMove(null)).toBeNull();
 	});
 });

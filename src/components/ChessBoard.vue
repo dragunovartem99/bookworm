@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { Chessground } from "chessground";
-import type { Api } from "chessground/api";
-import { onMounted, ref, watch } from "vue";
+import { ChessBoard as PackageBoard, HINT_BRUSHES } from "@dragunovartem99/vue-chessground";
+import type { BoardMove } from "@dragunovartem99/vue-chessground";
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
-import { arrowShapes, boardConfig } from "../lib/board-config";
-import { isPromotionTarget } from "../lib/free-play";
-import type { PromotionLetter, BoardColor, HintArrow } from "../lib/types";
-import PromotionPicker from "./PromotionPicker.vue";
+import { hintShapes, toBoardEvent, toSquareMove } from "../lib/board-config";
+import type { BoardColor, HintArrow, PromotionLetter } from "../lib/types";
 
-const props = defineProps<{
+const {
+	fen,
+	orientation,
+	dests,
+	interactive,
+	premoveEnabled,
+	premove,
+	lastMove,
+	hintArrows,
+	resetKey,
+} = defineProps<{
 	fen: string;
 	orientation: BoardColor;
 	dests: Map<string, string[]>;
@@ -26,86 +35,45 @@ const emit = defineEmits<{
 	premoveCancel: [];
 }>();
 
-const element = ref<HTMLElement>();
-let board: Api | undefined;
-const pendingPromotion = ref<{ from: string; to: string }>();
+const { t } = useI18n();
 
-function config() {
-	return boardConfig({
-		fen: props.fen,
-		orientation: props.orientation,
-		dests: props.dests,
-		interactive: props.interactive,
-		premoveEnabled: props.premoveEnabled,
-		lastMove: props.lastMove,
-		hintArrows: props.hintArrows,
-		onAfter: handleAfter,
-		onPremove: (move) => emit("premove", move),
-		onPremoveCancel: () => emit("premoveCancel"),
-	});
+const shapes = computed(() => hintShapes(hintArrows));
+const canInteract = computed(() => interactive || premoveEnabled);
+const movableColor = computed(() => (canInteract.value ? orientation : undefined));
+const lastMoveInput = computed(() => toSquareMove(lastMove));
+const premoveInput = computed(() => toSquareMove(premove));
+const labels = computed(() => ({
+	queen: t("board.piece.queen"),
+	rook: t("board.piece.rook"),
+	bishop: t("board.piece.bishop"),
+	knight: t("board.piece.knight"),
+}));
+
+function onMove(move: BoardMove) {
+	emit("move", toBoardEvent(move));
 }
-
-function handleAfter(from: string, to: string) {
-	if (isPromotionTarget({ fen: props.fen, from, to })) {
-		pendingPromotion.value = { from, to };
-		board?.set(config());
-		return;
-	}
-
-	emit("move", { from, to });
-}
-
-function promote(promotion: PromotionLetter) {
-	const pending = pendingPromotion.value;
-	pendingPromotion.value = undefined;
-	if (pending) emit("move", { ...pending, promotion });
-}
-
-function syncBoard() {
-	board?.set(config());
-	board?.setAutoShapes(arrowShapes(props.hintArrows));
-	if (!props.premove) board?.cancelPremove();
-}
-
-watch(
-	() => [props.fen, props.resetKey],
-	() => {
-		pendingPromotion.value = undefined;
-	}
-);
-
-onMounted(() => {
-	if (element.value) board = Chessground(element.value, config());
-});
-
-watch(
-	() => [
-		props.fen,
-		props.orientation,
-		props.interactive,
-		props.premoveEnabled,
-		props.premove,
-		props.resetKey,
-		props.lastMove?.from,
-		props.lastMove?.to,
-		props.hintArrows,
-		props.dests,
-	],
-	syncBoard
-);
 </script>
 
 <template>
-	<div class="chess-board-wrap">
-		<div
-			ref="element"
-			class="chess-board"
-		/>
-		<PromotionPicker
-			v-if="pendingPromotion"
-			:color="fen.split(' ')[1] === 'w' ? 'white' : 'black'"
-			@pick="promote"
-			@cancel="pendingPromotion = undefined"
-		/>
-	</div>
+	<PackageBoard
+		class="chess-board-wrap"
+		:fen="fen"
+		:dests="dests"
+		:orientation="orientation"
+		:last-move="lastMoveInput"
+		:interactive="canInteract"
+		:movable-color="movableColor"
+		:premove="premoveEnabled"
+		:premove-move="premoveInput"
+		:shapes="shapes"
+		:brushes="HINT_BRUSHES"
+		:drawable="false"
+		:animation-duration="180"
+		:reset-key="resetKey"
+		:promotion-label="$t('board.promotion')"
+		:promotion-labels="labels"
+		@move="onMove"
+		@premove="emit('premove', $event)"
+		@premove-cancel="emit('premoveCancel')"
+	/>
 </template>

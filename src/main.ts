@@ -3,6 +3,7 @@ import { createApp } from "vue";
 import "@lichess-org/chessground/assets/chessground.base.css";
 import "@lichess-org/chessground/assets/chessground.brown.css";
 import "@lichess-org/chessground/assets/chessground.cburnett.css";
+import "@dragunovartem99/vue-chessground/style.css";
 import "./style.css";
 
 import App from "./App.vue";

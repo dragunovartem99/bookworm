@@ -24,12 +24,7 @@ const localeShell = (): Plugin => {
 
 export default defineConfig({
 	base: "/bookworm/",
-	// `<piece>` is chessground's own tag: the promotion picker draws its pieces with chessground's
-	// cburnett styles, and Vue must not look for a component of that name.
-	plugins: [
-		vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === "piece" } } }),
-		localeShell(),
-	],
+	plugins: [vue(), localeShell()],
 	// Maia's worker loads `onnxruntime-web` lazily; ES output lets that stay a separate chunk.
 	worker: { format: "es" },
 	// The runtime finds its .wasm beside its own script, so it must not be pre-bundled into

@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
 import type {
@@ -8,9 +8,11 @@ import type {
 	ReviewResult,
 	Study,
 	TrainingCard,
+	TrainingPosition,
 } from "../lib/types";
 import { createTrainingSessionState } from "./createTrainingSessionState";
 import { useCardSelection } from "./useCardSelection";
+import { useOpponent } from "./useOpponent";
 import { useTrainingMoves } from "./useTrainingMoves";
 import { useTrainingPersistence } from "./useTrainingPersistence";
 
@@ -21,6 +23,7 @@ type TrainingOptions = {
 	cards: ComputedRef<TrainingCard[]>;
 	reviewMove: (review: { move: RepertoireMove; result: ReviewResult }) => void;
 	isMoveNew: (move: RepertoireMove) => boolean;
+	hasUnseenMoves: (position: TrainingPosition) => boolean;
 	nextCard: (options: { force: boolean }) => TrainingCard | undefined;
 };
 
@@ -31,12 +34,16 @@ export function useTraining({
 	cards,
 	reviewMove,
 	isMoveNew,
+	hasUnseenMoves,
 	nextCard,
 }: TrainingOptions) {
 	const session = createTrainingSessionState();
 	const targetMove = computed(() =>
 		session.currentPosition.value?.moves.find((move) => move.id === session.targetMoveId.value)
 	);
+	const advanceToken = ref(0);
+	const getToken = () => advanceToken.value;
+	const invalidate = () => (advanceToken.value += 1);
 	const choose = (force: boolean) => nextCard({ force });
 	const { chooseNextCard } = useCardSelection({
 		session,
@@ -44,12 +51,20 @@ export function useTraining({
 		nextCard: choose,
 		isMoveNew,
 	});
+	const { runOpponent } = useOpponent({
+		session,
+		selectedColor,
+		getToken,
+		hasUnseenMoves,
+		isMoveNew,
+	});
 	const { playMove, revealMove } = useTrainingMoves({
 		session,
 		targetMove,
 		reviewMove,
 		isMoveNew,
-		chooseNextCard: () => chooseNextCard(false),
+		runOpponent,
+		getToken,
 	});
 	const { restartTraining } = useTrainingPersistence({
 		study,
@@ -57,6 +72,7 @@ export function useTraining({
 		selectedColor,
 		session,
 		chooseNextCard,
+		invalidate,
 	});
 
 	return {
@@ -65,7 +81,13 @@ export function useTraining({
 		restartTraining,
 		playMove,
 		revealMove,
-		nextCard: () => chooseNextCard(false),
-		practiceAnyway: () => chooseNextCard(true),
+		nextCard: () => {
+			invalidate();
+			chooseNextCard(false);
+		},
+		practiceAnyway: () => {
+			invalidate();
+			chooseNextCard(true);
+		},
 	};
 }

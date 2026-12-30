@@ -29,6 +29,7 @@ describe("useTrainingPersistence study re-sync", () => {
 				selectedColor: ref("white"),
 				session,
 				chooseNextCard,
+				invalidate: () => {},
 			});
 		});
 		chooseNextCard.mockClear();

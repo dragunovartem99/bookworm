@@ -38,7 +38,10 @@ function watchChapterRebind(
 
 		session.currentPosition.value = rebound;
 		const hasTarget = rebound.moves.some((move) => move.id === session.targetMoveId.value);
-		const summary = session.status.value === "caughtUp" || session.status.value === "empty";
+		const summary =
+			session.status.value === "complete" ||
+			session.status.value === "caughtUp" ||
+			session.status.value === "empty";
 		if (!summary && !hasTarget) chooseNextCard(false);
 	});
 }
@@ -49,29 +52,26 @@ export function useTrainingPersistence({
 	selectedColor,
 	session,
 	chooseNextCard,
+	invalidate,
 }: {
 	study: ComputedRef<Study | null>;
 	currentChapter: ComputedRef<Chapter | undefined>;
 	selectedColor: Ref<BoardColor>;
 	session: TrainingSessionState;
 	chooseNextCard: (force: boolean) => void;
+	invalidate: () => void;
 }) {
-	watch(
-		[() => study.value?.id, () => currentChapter.value?.id, selectedColor],
-		() => {
-			session.sessionReviews.value = 0;
-			resetSessionPosition(session);
-			chooseNextCard(false);
-		},
-		{ immediate: true }
-	);
+	const resetToQueue = () => {
+		invalidate();
+		session.sessionReviews.value = 0;
+		resetSessionPosition(session);
+		chooseNextCard(false);
+	};
+
+	watch([() => study.value?.id, () => currentChapter.value?.id, selectedColor], resetToQueue, {
+		immediate: true,
+	});
 	watchChapterRebind(currentChapter, session, chooseNextCard);
 
-	return {
-		restartTraining: () => {
-			session.sessionReviews.value = 0;
-			resetSessionPosition(session);
-			chooseNextCard(false);
-		},
-	};
+	return { restartTraining: resetToQueue };
 }

@@ -17,7 +17,7 @@ export function useTrainingController({
 	currentChapter: ComputedRef<Chapter | undefined>;
 	selectedColor: Ref<BoardColor>;
 }) {
-	const { progressFor, isMoveNew, needsReview, reviewMove } = useProgress({
+	const { progressFor, isMoveNew, needsReview, hasUnseenMoves, reviewMove } = useProgress({
 		state,
 		study,
 		currentChapter,
@@ -37,6 +37,7 @@ export function useTrainingController({
 		cards,
 		reviewMove,
 		isMoveNew,
+		hasUnseenMoves,
 		nextCard: nextTrainingCard,
 	});
 	const board = useTrainingBoard({

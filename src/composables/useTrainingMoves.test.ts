@@ -16,11 +16,10 @@ function fixture() {
 		fen: "after-e4",
 		children: [],
 	};
-	const sibling: RepertoireMove = { ...move, id: "e5", san: "d4", from: "d2", to: "d4" };
 	const position: TrainingPosition = {
 		id: "start",
 		fen: "start",
-		moves: [move, sibling],
+		moves: [move],
 		path: [],
 		branchLevel: 0,
 	};
@@ -29,31 +28,32 @@ function fixture() {
 	session.targetMoveId.value = move.id;
 	session.status.value = "ready";
 	const reviews: Review[] = [];
-	const chooseNextCard = vi.fn<() => void>();
+	const runOpponent = vi.fn<() => Promise<void>>(() => Promise.resolve());
 	const moves = useTrainingMoves({
 		session,
 		targetMove: computed(() =>
-			position.moves.find((candidate) => candidate.id === session.targetMoveId.value)
+			session.currentPosition.value?.moves.find(
+				(candidate) => candidate.id === session.targetMoveId.value
+			)
 		),
 		reviewMove: (review) => reviews.push(review),
 		isMoveNew: () => false,
-		chooseNextCard,
+		runOpponent,
+		getToken: () => 0,
 	});
 
-	return { ...moves, session, reviews, chooseNextCard, move, sibling };
+	return { ...moves, session, reviews, runOpponent, move };
 }
 
 describe("useTrainingMoves", () => {
-	it("records a mistake once, then advances to the next card after a guided correction", () => {
-		const { playMove, session, reviews, chooseNextCard, move } = fixture();
+	it("records a mistake immediately and continues the line after correction as guided", () => {
+		const { playMove, session, reviews, runOpponent, move } = fixture();
 
-		playMove({ from: "c2", to: "c4" });
-		playMove({ from: "g2", to: "g4" });
+		playMove({ from: "d2", to: "d4" });
 
 		expect(reviews).toEqual([{ move, result: "failed" }]);
-		expect(session.sessionReviews.value).toBe(1);
 		expect(session.status.value).toBe("wrong");
-		expect(chooseNextCard).not.toHaveBeenCalled();
+		expect(runOpponent).not.toHaveBeenCalled();
 
 		playMove({ from: move.from, to: move.to });
 
@@ -61,29 +61,44 @@ describe("useTrainingMoves", () => {
 			{ move, result: "failed" },
 			{ move, result: "guided" },
 		]);
-		expect(chooseNextCard).toHaveBeenCalledTimes(1);
+		expect(session.currentPosition.value?.fen).toBe("after-e4");
+		expect(session.targetMoveId.value).toBeUndefined();
+		expect(runOpponent).toHaveBeenCalledTimes(1);
 	});
 
-	it("does not credit a different repertoire reply at the same fork to the target card", () => {
-		const { playMove, reviews, chooseNextCard, move, sibling } = fixture();
+	it("keeps mistake attribution and reveal on the selected card's target move", () => {
+		const { session, reviews } = fixture();
+		const target: RepertoireMove = {
+			...session.currentPosition.value!.moves[0]!,
+			id: "d4",
+			san: "d4",
+		};
+		session.currentPosition.value!.moves = [...session.currentPosition.value!.moves, target];
+		session.targetMoveId.value = target.id;
 
-		playMove({ from: sibling.from, to: sibling.to });
-
-		expect(reviews).toEqual([{ move, result: "failed" }]);
-		expect(chooseNextCard).not.toHaveBeenCalled();
-	});
-
-	it("records revealing a move once and prompts for the target move", () => {
-		const { revealMove, reviews, session, move, chooseNextCard } = fixture();
-
-		revealMove();
-		revealMove();
-
-		expect(reviews).toEqual([{ move, result: "failed" }]);
-		expect(session.statusMessage.value).toEqual({
-			key: "training.prompt.playMove",
-			params: { move: "e4" },
+		const moves = useTrainingMoves({
+			session,
+			targetMove: computed(() => target),
+			reviewMove: (review) => reviews.push(review),
+			isMoveNew: () => false,
+			runOpponent: () => Promise.resolve(),
+			getToken: () => 0,
 		});
-		expect(chooseNextCard).not.toHaveBeenCalled();
+
+		moves.playMove({ from: "c2", to: "c4" });
+		expect(reviews[0]).toEqual({ move: target, result: "failed" });
+
+		moves.revealMove();
+		expect(reviews).toHaveLength(1);
+	});
+
+	it("records revealing a move as one mistake", () => {
+		const { revealMove, reviews } = fixture();
+
+		revealMove();
+		revealMove();
+
+		expect(reviews).toHaveLength(1);
+		expect(reviews[0]?.result).toBe("failed");
 	});
 });

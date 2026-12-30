@@ -1,6 +1,6 @@
-import type { Config } from "chessground/config";
-import type { DrawBrushes, DrawShape } from "chessground/draw";
-import type { Key } from "chessground/types";
+import type { Config } from "@lichess-org/chessground/config";
+import type { DrawBrushes, DrawShape } from "@lichess-org/chessground/draw";
+import type { Key } from "@lichess-org/chessground/types";
 
 import type { BoardColor, HintArrow } from "./types";
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Chessground } from "chessground";
-import type { Api } from "chessground/api";
+import { Chessground } from "@lichess-org/chessground";
+import type { Api } from "@lichess-org/chessground/api";
 import { onMounted, ref, watch } from "vue";
 
 import { arrowShapes, boardConfig } from "../lib/board-config";

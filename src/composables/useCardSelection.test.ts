@@ -65,7 +65,7 @@ describe("useCardSelection path walk", () => {
 		const initialToken = first.getToken();
 		first.chooseNextCard(false);
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(first.getToken()).toBe(initialToken + 1);
+		expect(first.getToken()).toBeGreaterThan(initialToken);
 
 		const { chooseNextCard, session, invalidate } = setup();
 		chooseNextCard(false);

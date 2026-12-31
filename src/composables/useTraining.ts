@@ -45,7 +45,7 @@ export function useTraining({
 	const advanceToken = ref(0);
 	const getToken = () => advanceToken.value;
 	const invalidate = () => (advanceToken.value += 1);
-	const { chooseNextCard } = useCardSelection({
+	const { chooseNextCard, walkToPosition } = useCardSelection({
 		session,
 		cards,
 		currentChapter,
@@ -75,15 +75,11 @@ export function useTraining({
 		selectedColor,
 		session,
 		chooseNextCard,
+		walkToPosition,
 		invalidate,
 		runOpponent,
 		getToken,
 	});
-
-	const pickNext = (force: boolean) => {
-		invalidate();
-		chooseNextCard(force);
-	};
 
 	return {
 		...session,
@@ -98,7 +94,7 @@ export function useTraining({
 			playMove,
 			getToken,
 		}),
-		nextCard: () => pickNext(false),
-		practiceAnyway: () => pickNext(true),
+		nextCard: () => chooseNextCard(false),
+		practiceAnyway: () => chooseNextCard(true),
 	};
 }

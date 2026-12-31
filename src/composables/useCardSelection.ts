@@ -3,7 +3,7 @@ import type { ComputedRef } from "vue";
 import { movePrompt } from "../lib/move-prompt";
 import { previewPath, STANDARD_ANIMATION_MS } from "../lib/opponent";
 import { positionAtPath } from "../lib/repertoire";
-import type { Chapter, RepertoireMove, TrainingCard } from "../lib/types";
+import type { Chapter, RepertoireMove, TrainingCard, TrainingPosition } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
 
 type SelectionOptions = {
@@ -36,10 +36,18 @@ export function useCardSelection(options: SelectionOptions) {
 		});
 	}
 
-	async function walkToCard(card: TrainingCard, start: TrainingCard["position"]) {
+	async function walkToPosition(position: TrainingPosition, onArrive: () => void): Promise<void> {
 		const id = ++walkId;
 		const token = getToken();
 		const active = () => id === walkId && token === getToken();
+		const start = currentChapter.value
+			? positionAtPath({ chapter: currentChapter.value, path: [] })
+			: undefined;
+
+		if (!start || position.path.length === 0) {
+			onArrive();
+			return;
+		}
 
 		session.targetMoveId.value = undefined;
 		session.hadMistake.value = false;
@@ -48,7 +56,7 @@ export function useCardSelection(options: SelectionOptions) {
 
 		const finished = await previewPath({
 			position: start,
-			moves: card.position.path,
+			moves: position.path,
 			active,
 			onPosition: (next) => {
 				session.currentPosition.value = next;
@@ -59,27 +67,21 @@ export function useCardSelection(options: SelectionOptions) {
 		});
 		if (id !== walkId) return;
 		session.animationDuration.value = STANDARD_ANIMATION_MS;
-		if (finished && active()) {
-			invalidate();
-			setCard(card);
-		}
+		if (finished && active()) onArrive();
 	}
 
-	function openCard(card: TrainingCard) {
-		const start = currentChapter.value
-			? positionAtPath({ chapter: currentChapter.value, path: [] })
-			: undefined;
-		if (start && card.position.path.length > 0) void walkToCard(card, start);
-		else {
-			walkId += 1;
+	function walkToCard(card: TrainingCard) {
+		void walkToPosition(card.position, () => {
+			invalidate();
 			setCard(card);
-		}
+		});
 	}
 
 	function chooseNextCard(force = false) {
+		invalidate();
 		const next = nextCard(force);
 
-		if (next) return openCard(next);
+		if (next) return walkToCard(next);
 
 		// Keep the last position on caughtUp so the board and Maia stay anchored to it.
 		walkId += 1;
@@ -93,5 +95,5 @@ export function useCardSelection(options: SelectionOptions) {
 				: { key: "training.prompt.noReviewsDue" };
 	}
 
-	return { setCard, chooseNextCard };
+	return { setCard, chooseNextCard, walkToPosition };
 }

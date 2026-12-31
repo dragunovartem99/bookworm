@@ -65,8 +65,8 @@ describe("walkPath", () => {
 });
 
 describe("previewPath", () => {
-	it("plays context moves at 2x speed before final standard animation and restores duration", async () => {
-		const moves = positionAtPath({ chapter, path: ["0", "0.0"] })!.path;
+	it("plays context moves at 2x speed before last two standard animations and restores duration", async () => {
+		const moves = positionAtPath({ chapter, path: ["0", "0.0", "0.0.0", "0.0.0.0"] })!.path;
 		const durations: number[] = [];
 		const done = previewPath({
 			position: positionAtPath({ chapter, path: [] })!,
@@ -82,6 +82,8 @@ describe("previewPath", () => {
 		expect(durations).toEqual([
 			PATH_STEP_MS,
 			PATH_STEP_MS,
+			PATH_STEP_MS,
+			STANDARD_ANIMATION_MS,
 			STANDARD_ANIMATION_MS,
 			STANDARD_ANIMATION_MS,
 		]);

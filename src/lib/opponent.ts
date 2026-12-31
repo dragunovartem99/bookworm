@@ -3,7 +3,7 @@ import type { BoardColor, RepertoireMove, TrainingPosition } from "./types";
 
 export const STANDARD_ANIMATION_MS = 180;
 export const PATH_START_HOLD_MS = 50;
-const PATH_SNAP_MS = 40;
+const PATH_SNAP_MS = 55;
 
 const wait = (duration: number) =>
 	new Promise((resolve) => {
@@ -46,7 +46,7 @@ export function pathStepDelay(index: number, total: number): number {
 	if (remaining === 1) return STANDARD_ANIMATION_MS;
 
 	const intermediateCount = Math.max(1, total - 1);
-	return Math.max(50, Math.min(75, Math.floor(380 / intermediateCount)));
+	return Math.max(65, Math.min(90, Math.floor(450 / intermediateCount)));
 }
 
 export async function walkPath({
@@ -78,7 +78,7 @@ export async function walkPath({
 	return true;
 }
 
-// Fast transition-free context moves, then the final move with standard animation.
+// Quick non-overlapping context moves, then the final move with standard animation.
 export async function previewPath({
 	position,
 	moves,

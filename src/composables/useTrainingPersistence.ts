@@ -1,15 +1,18 @@
 import { watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
-import { rebindSessionPosition, resetSessionPosition } from "../lib/session-position";
 import {
-	loadSessionSnapshot,
-	resolveSnapshotPosition,
-	saveSessionSnapshot,
-	sessionSnapshotOf,
+	applySessionSnapshot,
+	rebindSessionPosition,
+	resetSessionPosition,
+	watchSessionSnapshotSave,
+} from "../lib/session-position";
+import { loadSessionSnapshot, resolveSnapshotPosition } from "../lib/training-session-store";
+import type {
+	TrainingSessionContext,
+	TrainingSessionSnapshot,
 } from "../lib/training-session-store";
-import type { TrainingSessionContext } from "../lib/training-session-store";
-import type { BoardColor, Chapter, Study } from "../lib/types";
+import type { BoardColor, Chapter, Study, TrainingPosition } from "../lib/types";
 import type { TrainingSessionState } from "./createTrainingSessionState";
 
 type PersistenceOptions = {
@@ -18,6 +21,7 @@ type PersistenceOptions = {
 	selectedColor: Ref<BoardColor>;
 	session: TrainingSessionState;
 	chooseNextCard: (force: boolean) => void;
+	walkToPosition: (position: TrainingPosition, onArrive: () => void) => void;
 	invalidate: () => void;
 	runOpponent: (token: number) => Promise<void>;
 	getToken: () => number;
@@ -25,30 +29,22 @@ type PersistenceOptions = {
 
 export function useTrainingPersistence(options: PersistenceOptions) {
 	const { study, currentChapter, selectedColor, session } = options;
-	const contextOf = (): TrainingSessionContext | undefined =>
-		study.value && currentChapter.value
-			? {
-					studyId: study.value.id,
-					chapterId: currentChapter.value.id,
-					color: selectedColor.value,
-				}
-			: undefined;
+	const contextOf = (): TrainingSessionContext | undefined => {
+		const s = study.value,
+			c = currentChapter.value;
+		return s && c ? { studyId: s.id, chapterId: c.id, color: selectedColor.value } : undefined;
+	};
 
-	watch(
-		[
-			session.currentPosition,
-			session.status,
-			session.statusMessage,
-			session.hadMistake,
-			session.sessionReviews,
-			session.targetMoveId,
-		],
-		() => {
-			const context = contextOf();
-			if (context) saveSessionSnapshot(sessionSnapshotOf(context, session));
-		},
-		{ flush: "sync" }
-	);
+	watchSessionSnapshotSave(session, contextOf);
+
+	function finishRestore(
+		snapshot: TrainingSessionSnapshot,
+		restored: { position: TrainingPosition; targetMoveId?: string }
+	) {
+		options.invalidate();
+		applySessionSnapshot(snapshot, restored, session);
+		if (snapshot.status === "opponent") void options.runOpponent(options.getToken());
+	}
 
 	function restoreSnapshot(): boolean {
 		const context = contextOf();
@@ -59,13 +55,15 @@ export function useTrainingPersistence(options: PersistenceOptions) {
 		const restored = resolveSnapshotPosition(snapshot, chapter);
 		if (!restored) return false;
 
-		session.currentPosition.value = restored.position;
-		session.targetMoveId.value = restored.targetMoveId;
-		session.hadMistake.value = snapshot.hadMistake;
-		session.status.value = snapshot.status;
-		session.statusMessage.value = snapshot.statusMessage;
+		const summary = ["complete", "caughtUp", "empty"].includes(snapshot.status);
+		if (summary || restored.position.path.length === 0) {
+			finishRestore(snapshot, restored);
+			return true;
+		}
+
+		// Always play the path preview on reload into a review position, then restore exact state.
 		session.sessionReviews.value = snapshot.sessionReviews;
-		if (snapshot.status === "opponent") void options.runOpponent(options.getToken());
+		options.walkToPosition(restored.position, () => finishRestore(snapshot, restored));
 		return true;
 	}
 

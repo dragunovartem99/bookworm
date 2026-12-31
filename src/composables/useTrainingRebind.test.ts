@@ -29,6 +29,7 @@ describe("useTrainingPersistence study re-sync", () => {
 				selectedColor: ref("white"),
 				session,
 				chooseNextCard,
+				walkToPosition: (_position, onArrive) => onArrive(),
 				invalidate: () => {},
 				runOpponent: () => Promise.resolve(),
 				getToken: () => 0,

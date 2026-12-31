@@ -42,7 +42,7 @@ describe("useCardSelection path walk", () => {
 
 		expect(session.status.value).toBe("opponent");
 		expect(session.statusMessage.value.key).toBe("training.prompt.walkingPath");
-		await vi.advanceTimersByTimeAsync(40);
+		await vi.advanceTimersByTimeAsync(70);
 		expect(session.currentPosition.value?.path.at(-1)?.san).toBe("e4");
 
 		await vi.advanceTimersByTimeAsync(300);

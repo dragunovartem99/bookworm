@@ -70,7 +70,10 @@ export async function walkPath({
 	return true;
 }
 
-// Context moves at 2x standard speed, then the final move with standard animation.
+const pathStepDuration = (index: number, total: number) =>
+	index >= total - 2 ? STANDARD_ANIMATION_MS : PATH_STEP_MS;
+
+// Context moves at 2x standard speed, then the last two moves with standard animation.
 export async function previewPath({
 	position,
 	moves,
@@ -94,8 +97,8 @@ export async function previewPath({
 		moves,
 		active,
 		onPosition,
-		onBeforeStep: (index, total) =>
-			onAnimation(index === total - 1 ? STANDARD_ANIMATION_MS : PATH_STEP_MS),
+		delayFor: pathStepDuration,
+		onBeforeStep: (index, total) => onAnimation(pathStepDuration(index, total)),
 	});
 	if (active()) onAnimation(STANDARD_ANIMATION_MS);
 	return finished && active();

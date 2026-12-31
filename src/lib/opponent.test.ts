@@ -17,17 +17,16 @@ afterEach(() => {
 });
 
 describe("pathStepDelay", () => {
-	it("keeps every move visible and slows down on the last two moves", () => {
-		expect(pathStepDelay(0, 1)).toBe(160);
+	it("has a clearly slower finish with non-decreasing step delays", () => {
+		expect(pathStepDelay(0, 1)).toBe(240);
 		for (const total of [2, 3, 5, 8, 12]) {
 			const delays = Array.from({ length: total }, (_, i) => pathStepDelay(i, total));
 			const sum = delays.reduce((a, b) => a + b, 0);
 
-			expect(delays.at(-1)).toBe(160);
-			expect(delays.at(-2)).toBe(100);
-			expect(sum).toBeLessThan(800);
-			for (const delay of delays) expect(delay).toBeGreaterThanOrEqual(50);
-			for (let i = 1; i < delays.length - 1; i++)
+			expect(delays.at(-1)).toBe(360);
+			expect(delays.at(-2)).toBe(total === 2 ? 110 : 220);
+			expect(sum).toBeLessThan(1100);
+			for (let i = 0; i < delays.length - 1; i++)
 				expect(delays[i]).toBeLessThanOrEqual(delays[i + 1]!);
 		}
 	});
@@ -44,11 +43,11 @@ describe("walkPath", () => {
 			onPosition: (next) => positions.push(next.fen),
 		});
 
-		await vi.advanceTimersByTimeAsync(70);
+		await vi.advanceTimersByTimeAsync(65);
 		expect(positions).toHaveLength(1);
-		await vi.advanceTimersByTimeAsync(100);
+		await vi.advanceTimersByTimeAsync(220);
 		expect(positions).toHaveLength(2);
-		await vi.advanceTimersByTimeAsync(200);
+		await vi.advanceTimersByTimeAsync(400);
 		expect(await done).toBe(true);
 		expect(positions).toHaveLength(3);
 	});

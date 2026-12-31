@@ -39,11 +39,11 @@ export async function advanceOpponent({
 
 export function pathStepDelay(index: number, total: number): number {
 	const remaining = total - index;
-	if (remaining === 1) return 160;
-	if (remaining === 2) return 100;
+	if (remaining === 1) return total === 1 ? 240 : 360;
+	if (remaining === 2) return total === 2 ? 110 : 220;
 
 	const trunkCount = Math.max(1, total - 2);
-	return Math.max(50, Math.min(70, Math.floor(400 / trunkCount)));
+	return Math.max(40, Math.min(65, Math.floor(360 / trunkCount)));
 }
 
 export async function walkPath({

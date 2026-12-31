@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed } from "vue";
 
+import { PATH_START_HOLD_MS } from "../lib/opponent";
 import { parseStudy, positionAtPath } from "../lib/repertoire";
 import type { TrainingCard } from "../lib/types";
 import { createTrainingSessionState } from "./createTrainingSessionState";
@@ -42,11 +43,19 @@ describe("useCardSelection path walk", () => {
 
 		expect(session.status.value).toBe("opponent");
 		expect(session.statusMessage.value.key).toBe("training.prompt.walkingPath");
-		await vi.advanceTimersByTimeAsync(65);
+		expect(session.animationDuration.value).toBeLessThan(70);
+		await vi.advanceTimersByTimeAsync(PATH_START_HOLD_MS);
 		expect(session.currentPosition.value?.path.at(-1)?.san).toBe("e4");
+		await vi.advanceTimersByTimeAsync(80);
+		expect(session.animationDuration.value).toBeLessThan(70);
 
-		await vi.advanceTimersByTimeAsync(650);
+		// Last step applies with standard 180ms animation and settles before ready.
+		await vi.advanceTimersByTimeAsync(80);
 		expect(session.currentPosition.value?.fen).toBe(card.position.fen);
+		expect(session.animationDuration.value).toBe(180);
+		expect(session.status.value).toBe("opponent");
+
+		await vi.advanceTimersByTimeAsync(300);
 		expect(session.targetMoveId.value).toBe(card.move.id);
 		expect(session.status.value).toBe("ready");
 	});
@@ -67,5 +76,6 @@ describe("useCardSelection path walk", () => {
 
 		expect(session.currentPosition.value).toBe(stoppedAt);
 		expect(session.targetMoveId.value).toBeUndefined();
+		expect(session.animationDuration.value).toBe(180);
 	});
 });

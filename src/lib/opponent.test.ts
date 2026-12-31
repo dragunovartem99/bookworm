@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pathStepDelay, walkPath } from "./opponent";
+import {
+	PATH_START_HOLD_MS,
+	pathStepDelay,
+	previewPath,
+	STANDARD_ANIMATION_MS,
+	walkPath,
+} from "./opponent";
 import { positionAtPath, parseStudy } from "./repertoire";
 
 const chapter = parseStudy({ id: "s", url: "", pgn: "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 *" })
@@ -17,39 +23,40 @@ afterEach(() => {
 });
 
 describe("pathStepDelay", () => {
-	it("has a clearly slower finish with non-decreasing step delays", () => {
-		expect(pathStepDelay(0, 1)).toBe(240);
-		for (const total of [2, 3, 5, 8, 12]) {
+	it("holds intermediate positions briefly and gives the last move time for standard animation", () => {
+		for (const total of [1, 2, 3, 5, 8, 12]) {
 			const delays = Array.from({ length: total }, (_, i) => pathStepDelay(i, total));
-			const sum = delays.reduce((a, b) => a + b, 0);
-
-			expect(delays.at(-1)).toBe(360);
-			expect(delays.at(-2)).toBe(total === 2 ? 110 : 220);
-			expect(sum).toBeLessThan(1100);
-			for (let i = 0; i < delays.length - 1; i++)
-				expect(delays[i]).toBeLessThanOrEqual(delays[i + 1]!);
+			expect(delays.at(-1)).toBe(260);
+			for (const delay of delays.slice(0, -1)) {
+				expect(delay).toBeGreaterThanOrEqual(50);
+				expect(delay).toBeLessThanOrEqual(75);
+			}
 		}
 	});
 });
 
 describe("walkPath", () => {
-	it("plays exact path moves with ease-out timing and returns true on completion", async () => {
+	it("runs steps in order with onBeforeStep and returns true on completion", async () => {
 		const moves = positionAtPath({ chapter, path: ["0", "0.0", "0.0.0"] })!.path;
 		const positions: string[] = [];
+		const steps: number[] = [];
 		const done = walkPath({
 			position: positionAtPath({ chapter, path: [] })!,
 			moves,
 			active: () => true,
+			onBeforeStep: (index) => steps.push(index),
 			onPosition: (next) => positions.push(next.fen),
 		});
 
-		await vi.advanceTimersByTimeAsync(65);
 		expect(positions).toHaveLength(1);
-		await vi.advanceTimersByTimeAsync(220);
+		await vi.advanceTimersByTimeAsync(75);
 		expect(positions).toHaveLength(2);
-		await vi.advanceTimersByTimeAsync(400);
-		expect(await done).toBe(true);
+		await vi.advanceTimersByTimeAsync(75);
 		expect(positions).toHaveLength(3);
+		expect(positions[2]).toBe(moves.at(-1)!.fen);
+		await vi.advanceTimersByTimeAsync(300);
+		expect(await done).toBe(true);
+		expect(steps).toEqual([0, 1, 2]);
 	});
 
 	it("returns false when deactivated mid-walk", async () => {
@@ -65,5 +72,23 @@ describe("walkPath", () => {
 		running = false;
 		await vi.advanceTimersByTimeAsync(100);
 		expect(await done).toBe(false);
+	});
+});
+
+describe("previewPath", () => {
+	it("uses snap frames before final standard animation and restores duration", async () => {
+		const moves = positionAtPath({ chapter, path: ["0", "0.0"] })!.path;
+		const durations: number[] = [];
+		const done = previewPath({
+			position: positionAtPath({ chapter, path: [] })!,
+			moves,
+			active: () => true,
+			onPosition: () => {},
+			onAnimation: (ms) => durations.push(ms),
+		});
+		expect(durations).toEqual([40]);
+		await vi.advanceTimersByTimeAsync(PATH_START_HOLD_MS + 2000);
+		expect(await done).toBe(true);
+		expect(durations).toEqual([40, 40, STANDARD_ANIMATION_MS, STANDARD_ANIMATION_MS]);
 	});
 });

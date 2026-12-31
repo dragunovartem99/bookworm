@@ -54,6 +54,7 @@ export function useTrainingController({
 		statusMessage: training.statusMessage,
 		currentPosition: training.currentPosition,
 		resetKey: training.resetKey,
+		animationDuration: training.animationDuration,
 		queue: {
 			stats: queueStats,
 			sessionReviews: training.sessionReviews,

@@ -41,7 +41,12 @@ describe("outbox sync engine: concurrency and resilience", () => {
 	it("preserves local card resets made while a sync request is in flight", async () => {
 		const server = createSyncTestServer();
 		const seed = makeSyncClient(server);
-		seed.current = reviewLocalCard({ ...seed.current, key: seedKey, result: "recalled" });
+		seed.current = reviewLocalCard({
+			...seed.current,
+			key: seedKey,
+			result: "recalled",
+			now: new Date("2026-12-31T09:00:00.000Z"),
+		});
 		await seed.sync();
 
 		let mutated = false;

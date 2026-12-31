@@ -17,6 +17,7 @@ const {
 	lastMove,
 	hintArrows,
 	resetKey,
+	animationDuration = 180,
 } = defineProps<{
 	fen: string;
 	orientation: BoardColor;
@@ -27,6 +28,7 @@ const {
 	lastMove: { from: string; to: string } | null;
 	hintArrows: HintArrow[];
 	resetKey: number;
+	animationDuration?: number;
 }>();
 
 const emit = defineEmits<{
@@ -68,7 +70,7 @@ function onMove(move: BoardMove) {
 		:shapes="shapes"
 		:brushes="HINT_BRUSHES"
 		:drawable="false"
-		:animation-duration="180"
+		:animation-duration="animationDuration"
 		:reset-key="resetKey"
 		:promotion-label="$t('board.promotion')"
 		:promotion-labels="labels"

@@ -61,6 +61,7 @@ const {
 const {
 	status,
 	currentPosition,
+	animationDuration,
 	queue: { stats: queueStats, sessionReviews },
 	board: {
 		canMove,
@@ -245,6 +246,7 @@ const sidebarLineLabel = computed(() => {
 						v-if="continuationBoard.fen"
 						v-bind="continuationBoard"
 						:orientation="selectedColor"
+						:animation-duration="freePlayActive ? 180 : animationDuration"
 						@move="onBoardMove"
 						@premove="onBoardPremove"
 						@premove-cancel="onBoardPremoveCancel"

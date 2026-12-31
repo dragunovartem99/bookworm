@@ -11,6 +11,7 @@ export type TrainingSessionState = {
 	hadMistake: Ref<boolean>;
 	sessionReviews: Ref<number>;
 	resetKey: Ref<number>;
+	animationDuration: Ref<number>;
 };
 
 export function createTrainingSessionState(): TrainingSessionState {
@@ -22,5 +23,6 @@ export function createTrainingSessionState(): TrainingSessionState {
 		hadMistake: ref(false),
 		sessionReviews: ref(0),
 		resetKey: ref(0),
+		animationDuration: ref(180),
 	};
 }

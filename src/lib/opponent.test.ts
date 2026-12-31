@@ -28,8 +28,8 @@ describe("pathStepDelay", () => {
 			const delays = Array.from({ length: total }, (_, i) => pathStepDelay(i, total));
 			expect(delays.at(-1)).toBe(STANDARD_ANIMATION_MS);
 			for (const delay of delays.slice(0, -1)) {
-				expect(delay).toBeGreaterThanOrEqual(50);
-				expect(delay).toBeLessThanOrEqual(75);
+				expect(delay).toBeGreaterThanOrEqual(65);
+				expect(delay).toBeLessThanOrEqual(90);
 			}
 		}
 	});
@@ -49,9 +49,9 @@ describe("walkPath", () => {
 		});
 
 		expect(positions).toHaveLength(1);
-		await vi.advanceTimersByTimeAsync(75);
+		await vi.advanceTimersByTimeAsync(95);
 		expect(positions).toHaveLength(2);
-		await vi.advanceTimersByTimeAsync(75);
+		await vi.advanceTimersByTimeAsync(95);
 		expect(positions).toHaveLength(3);
 		expect(positions[2]).toBe(moves.at(-1)!.fen);
 		await vi.advanceTimersByTimeAsync(STANDARD_ANIMATION_MS);
@@ -86,9 +86,9 @@ describe("previewPath", () => {
 			onPosition: () => {},
 			onAnimation: (ms) => durations.push(ms),
 		});
-		expect(durations).toEqual([40]);
+		expect(durations).toEqual([55]);
 		await vi.advanceTimersByTimeAsync(PATH_START_HOLD_MS + 2000);
 		expect(await done).toBe(true);
-		expect(durations).toEqual([40, 40, STANDARD_ANIMATION_MS, STANDARD_ANIMATION_MS]);
+		expect(durations).toEqual([55, 55, STANDARD_ANIMATION_MS, STANDARD_ANIMATION_MS]);
 	});
 });

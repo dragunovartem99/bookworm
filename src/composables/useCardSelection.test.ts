@@ -43,14 +43,14 @@ describe("useCardSelection path walk", () => {
 
 		expect(session.status.value).toBe("opponent");
 		expect(session.statusMessage.value.key).toBe("training.prompt.walkingPath");
-		expect(session.animationDuration.value).toBeLessThan(70);
+		expect(session.animationDuration.value).toBeLessThan(60);
 		await vi.advanceTimersByTimeAsync(PATH_START_HOLD_MS);
 		expect(session.currentPosition.value?.path.at(-1)?.san).toBe("e4");
-		await vi.advanceTimersByTimeAsync(80);
-		expect(session.animationDuration.value).toBeLessThan(70);
+		await vi.advanceTimersByTimeAsync(100);
+		expect(session.animationDuration.value).toBeLessThan(60);
 
 		// Last step applies with standard 180ms animation and settles before ready.
-		await vi.advanceTimersByTimeAsync(80);
+		await vi.advanceTimersByTimeAsync(90);
 		expect(session.currentPosition.value?.fen).toBe(card.position.fen);
 		expect(session.animationDuration.value).toBe(180);
 		expect(session.status.value).toBe("opponent");

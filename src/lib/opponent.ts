@@ -2,8 +2,8 @@ import { positionAfterMove, turnFromFen } from "./repertoire";
 import type { BoardColor, RepertoireMove, TrainingPosition } from "./types";
 
 export const STANDARD_ANIMATION_MS = 180;
+export const PATH_STEP_MS = STANDARD_ANIMATION_MS / 2;
 export const PATH_START_HOLD_MS = 50;
-const PATH_SNAP_MS = 55;
 
 const wait = (duration: number) =>
 	new Promise((resolve) => {
@@ -41,21 +41,13 @@ export async function advanceOpponent({
 	return "interrupted";
 }
 
-export function pathStepDelay(index: number, total: number): number {
-	const remaining = total - index;
-	if (remaining === 1) return STANDARD_ANIMATION_MS;
-
-	const intermediateCount = Math.max(1, total - 1);
-	return Math.max(65, Math.min(90, Math.floor(450 / intermediateCount)));
-}
-
 export async function walkPath({
 	position,
 	moves,
 	active,
 	onPosition,
 	onBeforeStep,
-	delayFor = pathStepDelay,
+	delayFor = (index, total) => (index === total - 1 ? STANDARD_ANIMATION_MS : PATH_STEP_MS),
 }: {
 	position: TrainingPosition;
 	moves: RepertoireMove[];
@@ -78,7 +70,7 @@ export async function walkPath({
 	return true;
 }
 
-// Quick non-overlapping context moves, then the final move with standard animation.
+// Context moves at 2x standard speed, then the final move with standard animation.
 export async function previewPath({
 	position,
 	moves,
@@ -92,7 +84,7 @@ export async function previewPath({
 	onPosition: (position: TrainingPosition) => void;
 	onAnimation: (durationMs: number) => void;
 }): Promise<boolean> {
-	onAnimation(PATH_SNAP_MS);
+	onAnimation(PATH_STEP_MS);
 	onPosition(position);
 	await wait(PATH_START_HOLD_MS);
 	if (!active()) return false;
@@ -103,7 +95,7 @@ export async function previewPath({
 		active,
 		onPosition,
 		onBeforeStep: (index, total) =>
-			onAnimation(index === total - 1 ? STANDARD_ANIMATION_MS : PATH_SNAP_MS),
+			onAnimation(index === total - 1 ? STANDARD_ANIMATION_MS : PATH_STEP_MS),
 	});
 	if (active()) onAnimation(STANDARD_ANIMATION_MS);
 	return finished && active();

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	PATH_START_HOLD_MS,
-	pathStepDelay,
+	PATH_STEP_MS,
 	previewPath,
 	STANDARD_ANIMATION_MS,
 	walkPath,
@@ -22,19 +22,6 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe("pathStepDelay", () => {
-	it("holds intermediate positions briefly and gives the last move time for standard animation", () => {
-		for (const total of [1, 2, 3, 5, 8, 12]) {
-			const delays = Array.from({ length: total }, (_, i) => pathStepDelay(i, total));
-			expect(delays.at(-1)).toBe(STANDARD_ANIMATION_MS);
-			for (const delay of delays.slice(0, -1)) {
-				expect(delay).toBeGreaterThanOrEqual(65);
-				expect(delay).toBeLessThanOrEqual(90);
-			}
-		}
-	});
-});
-
 describe("walkPath", () => {
 	it("runs steps in order with onBeforeStep and returns true on completion", async () => {
 		const moves = positionAtPath({ chapter, path: ["0", "0.0", "0.0.0"] })!.path;
@@ -49,9 +36,11 @@ describe("walkPath", () => {
 		});
 
 		expect(positions).toHaveLength(1);
-		await vi.advanceTimersByTimeAsync(95);
+		await vi.advanceTimersByTimeAsync(PATH_STEP_MS - 1);
+		expect(positions).toHaveLength(1);
+		await vi.advanceTimersByTimeAsync(1);
 		expect(positions).toHaveLength(2);
-		await vi.advanceTimersByTimeAsync(95);
+		await vi.advanceTimersByTimeAsync(PATH_STEP_MS);
 		expect(positions).toHaveLength(3);
 		expect(positions[2]).toBe(moves.at(-1)!.fen);
 		await vi.advanceTimersByTimeAsync(STANDARD_ANIMATION_MS);
@@ -76,7 +65,7 @@ describe("walkPath", () => {
 });
 
 describe("previewPath", () => {
-	it("uses snap frames before final standard animation and restores duration", async () => {
+	it("plays context moves at 2x speed before final standard animation and restores duration", async () => {
 		const moves = positionAtPath({ chapter, path: ["0", "0.0"] })!.path;
 		const durations: number[] = [];
 		const done = previewPath({
@@ -86,9 +75,15 @@ describe("previewPath", () => {
 			onPosition: () => {},
 			onAnimation: (ms) => durations.push(ms),
 		});
-		expect(durations).toEqual([55]);
+		expect(PATH_STEP_MS * 2).toBe(STANDARD_ANIMATION_MS);
+		expect(durations).toEqual([PATH_STEP_MS]);
 		await vi.advanceTimersByTimeAsync(PATH_START_HOLD_MS + 2000);
 		expect(await done).toBe(true);
-		expect(durations).toEqual([55, 55, STANDARD_ANIMATION_MS, STANDARD_ANIMATION_MS]);
+		expect(durations).toEqual([
+			PATH_STEP_MS,
+			PATH_STEP_MS,
+			STANDARD_ANIMATION_MS,
+			STANDARD_ANIMATION_MS,
+		]);
 	});
 });

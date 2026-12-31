@@ -43,7 +43,7 @@ export async function advanceOpponent({
 
 export function pathStepDelay(index: number, total: number): number {
 	const remaining = total - index;
-	if (remaining === 1) return 260;
+	if (remaining === 1) return STANDARD_ANIMATION_MS;
 
 	const intermediateCount = Math.max(1, total - 1);
 	return Math.max(50, Math.min(75, Math.floor(380 / intermediateCount)));

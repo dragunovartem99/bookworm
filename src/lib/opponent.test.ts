@@ -26,7 +26,7 @@ describe("pathStepDelay", () => {
 	it("holds intermediate positions briefly and gives the last move time for standard animation", () => {
 		for (const total of [1, 2, 3, 5, 8, 12]) {
 			const delays = Array.from({ length: total }, (_, i) => pathStepDelay(i, total));
-			expect(delays.at(-1)).toBe(260);
+			expect(delays.at(-1)).toBe(STANDARD_ANIMATION_MS);
 			for (const delay of delays.slice(0, -1)) {
 				expect(delay).toBeGreaterThanOrEqual(50);
 				expect(delay).toBeLessThanOrEqual(75);
@@ -54,7 +54,7 @@ describe("walkPath", () => {
 		await vi.advanceTimersByTimeAsync(75);
 		expect(positions).toHaveLength(3);
 		expect(positions[2]).toBe(moves.at(-1)!.fen);
-		await vi.advanceTimersByTimeAsync(300);
+		await vi.advanceTimersByTimeAsync(STANDARD_ANIMATION_MS);
 		expect(await done).toBe(true);
 		expect(steps).toEqual([0, 1, 2]);
 	});

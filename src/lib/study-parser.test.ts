@@ -11,6 +11,18 @@ const pgn = (orientation?: string, title = "Repertoire") => `[StudyName "${title
 ${orientation ? `[Orientation "${orientation}"]\n` : ""}
 1. e4 e5 *`;
 
+it("sorts chapters naturally without changing source IDs", () => {
+	const source = ["Line 10", "Line 2", "Атака"]
+		.map((title) => `[ChapterName "${title}"]\n\n1. e4 *`)
+		.join("\n\n");
+	const { chapters } = parseStudy({ id: "abcd1234", url: "", pgn: source });
+	expect(chapters.map(({ title, id }) => [title, id])).toEqual([
+		["Атака", "abcd1234-chapter-3"],
+		["Line 2", "abcd1234-chapter-2"],
+		["Line 10", "abcd1234-chapter-1"],
+	]);
+});
+
 describe("study PGN Orientation header", () => {
 	it("uses Lichess Orientation as the initial study color", () => {
 		expect(parseStudy({ id: "abcd1234", url: "", pgn: pgn("black") }).color).toBe("black");

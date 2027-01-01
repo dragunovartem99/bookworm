@@ -5,6 +5,8 @@ import { i18n } from "../i18n";
 import { buildMoves } from "./pgn-moves";
 import type { BoardColor, Chapter, Study } from "./types";
 
+const chapterOrder = new Intl.Collator("ru", { numeric: true });
+
 function parseOrientation(value: string | undefined): BoardColor | undefined {
 	const normalized = value?.trim().toLowerCase();
 	return normalized === "black" || normalized === "white" ? normalized : undefined;
@@ -63,6 +65,6 @@ export function parseStudy({
 			games[0]?.headers.get("StudyName") ?? i18n.global.t("errors.defaultStudyTitle", { id }),
 		importedAt: now.toISOString(),
 		updatedAt: now.toISOString(),
-		chapters,
+		chapters: chapters.toSorted((a, b) => chapterOrder.compare(a.title, b.title)),
 	};
 }
